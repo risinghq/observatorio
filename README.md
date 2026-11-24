@@ -45,4 +45,6 @@ mise run check    # typecheck + lint/format + la suite de la API sobre D1 y bun:
 ## Documentos
 
 - [docs/arquitectura.md](docs/arquitectura.md) — capas y los dos runtimes.
+- [docs/series.md](docs/series.md) — las series del mapa: fuentes, archivos y
+  cómo reconstruirlas (`mise run series`).
 - Catálogos de dominio en [catalogs/](catalogs/).

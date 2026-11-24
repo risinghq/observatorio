@@ -47,9 +47,13 @@ un `D1Database` real de Miniflare.
 ## Configuración
 
 `src/config.ts` es el único módulo que lee el entorno: `ALLOW_PERSONS`,
-`DB_PATH`, `PORT`, `LOCAL_ADMIN_EMAIL`, `CATALOGS_DIR`, `CF_TEAM_DOMAIN`,
-`CF_ACCESS_AUD`, `CF_CERTS_URL`.
+`DB_PATH`, `PORT`, `LOCAL_ADMIN_EMAIL`, `CATALOGS_DIR`, `SERIES_DIR`,
+`CF_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `CF_CERTS_URL`.
 
 ## pipelines/
 
-Proyecto `uv` vacío con DuckDB para las series oficiales. Vive aparte.
+Proyecto `uv` que arma las series oficiales del mapa con DuckDB: denuncias de
+SIDPOL, población del INEI y límites del IGN. Escribe archivos JSON estáticos;
+la app los sirve en `/api/v1/series/:name` desde R2 (`SERIES`) en la nube o
+desde `SERIES_DIR` en la Base. Fuentes, contrato y reconstrucción en
+[series.md](series.md).

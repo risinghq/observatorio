@@ -22,6 +22,7 @@ import {
   nodeTypes,
 } from "./db/schema.ts";
 import { edgeConfidence, insertNode, RuleError } from "./rules.ts";
+import { seriesRoutes, type SeriesStore } from "./series.ts";
 
 type Env = {
   Variables: { user: AuthUser };
@@ -31,11 +32,14 @@ export function createApi(
   db: AppDatabase,
   config: Config,
   verify?: AccessVerifier,
+  series?: SeriesStore,
 ): Hono<Env> {
   const api = new Hono<Env>();
 
   api.use("/*", auth(db, config, verify));
   api.use("/*", requireRole("reader"));
+
+  api.route("/series", seriesRoutes(series));
 
   api.get("/me", (c) => c.json({ user: c.get("user") }));
 
@@ -316,9 +320,10 @@ export function createApp(
   db: AppDatabase,
   config: Config,
   verify?: AccessVerifier,
+  series?: SeriesStore,
 ): Hono<Env> {
   const app = new Hono<Env>();
-  app.route("/api/v1", createApi(db, config, verify));
+  app.route("/api/v1", createApi(db, config, verify, series));
   return app;
 }
 
