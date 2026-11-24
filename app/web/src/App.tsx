@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+
+const MapPage = lazy(() => import("./map/MapPage.tsx"));
 
 type NodeType = { code: string; colour: string; domain: string };
 type NodeRow = {
@@ -121,7 +123,14 @@ function Soon({ title }: { title: string }) {
 const PAGES: Record<string, { title: string; body: () => React.ReactNode }> = {
   revision: { title: "Revisión", body: () => <Soon title="Revisión" /> },
   red: { title: "Red", body: () => <Red /> },
-  mapa: { title: "Mapa", body: () => <Soon title="Mapa" /> },
+  mapa: {
+    title: "Mapa",
+    body: () => (
+      <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
+        <MapPage />
+      </Suspense>
+    ),
+  },
   gestion: { title: "Gestión", body: () => <Soon title="Gestión" /> },
 };
 
