@@ -55,6 +55,9 @@ export const edgeTypes = sqliteTable(
       .$type<string[]>()
       .notNull(),
     directed: integer("directed", { mode: "boolean" }).notNull().default(true),
+    hasPeriod: integer("has_period", { mode: "boolean" })
+      .notNull()
+      .default(false),
     definition: text("definition").notNull().default(""),
   },
   (t) => [primaryKey({ columns: [t.domain, t.code] })],
@@ -166,9 +169,7 @@ export const edgeEvidence = sqliteTable(
     edgeId: integer("edge_id")
       .notNull()
       .references(() => edges.id, { onDelete: "cascade" }),
-    documentId: integer("document_id")
-      .notNull()
-      .references(() => documents.id),
+    documentId: integer("document_id").references(() => documents.id),
     confidenceDomain: text("confidence_domain").notNull(),
     confidence: text("confidence").notNull(),
     excerpt: text("excerpt").notNull().default(""),
@@ -213,25 +214,44 @@ export const claims = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     documentId: integer("document_id")
       .notNull()
-      .references(() => documents.id),
-    mentionId: integer("mention_id").references(() => mentions.id),
-    subject: text("subject").notNull(),
-    predicate: text("predicate").notNull(),
-    object: text("object").notNull(),
+      .references(() => documents.id, { onDelete: "cascade" }),
+    subjectMentionId: integer("subject_mention_id")
+      .notNull()
+      .references(() => mentions.id, { onDelete: "cascade" }),
+    objectMentionId: integer("object_mention_id")
+      .notNull()
+      .references(() => mentions.id, { onDelete: "cascade" }),
+    typeDomain: text("type_domain").notNull(),
+    type: text("type").notNull(),
+    confidence: text("confidence").notNull(),
+    excerpt: text("excerpt").notNull().default(""),
     status: text("status", { enum: REVIEW_STATUSES })
       .notNull()
       .default("proposed"),
+    edgeId: integer("edge_id").references(() => edges.id),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(datetime('now'))`),
   },
   (t) => [
+    foreignKey({
+      columns: [t.typeDomain, t.type],
+      foreignColumns: [edgeTypes.domain, edgeTypes.code],
+    }),
     check(
       "claims_status",
       sql`${t.status} in ('proposed','linked','confirmed','rejected')`,
     ),
   ],
 );
+
+export const documentExclusions = sqliteTable("document_exclusions", {
+  ref: text("ref").primaryKey(),
+  deletedBy: text("deleted_by").notNull(),
+  deletedAt: text("deleted_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
 
 export const reviewLog = sqliteTable("review_log", {
   id: integer("id").primaryKey({ autoIncrement: true }),

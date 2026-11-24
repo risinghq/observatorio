@@ -1,7 +1,9 @@
+import { eq } from "drizzle-orm";
+
 import type { Config } from "./config.ts";
 import type { AppDatabase } from "./db/index.ts";
 import { ensureLocalAdmin } from "./auth.ts";
-import { nodeAttributes } from "./db/schema.ts";
+import { claims, mentions, nodeAttributes, nodes } from "./db/schema.ts";
 import { getOrCreateDocument, insertEdge, insertNode } from "./rules.ts";
 import { loadCatalogDir } from "./catalogs.ts";
 
@@ -234,7 +236,92 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
     await link(ev, pick(rand, ninoPlaces), "AFFECTS", nino);
   }
 
+  const namedNodes = await db
+    .select({ id: nodes.id, name: nodes.name })
+    .from(nodes)
+    .where(eq(nodes.domain, domain));
+  const someOrg = namedNodes.find((n) => n.id === orgs[0])!;
+  const somePlace = namedNodes.find((n) => n.id === places[0])!;
+  const mentionIds: number[] = [];
+  const mentionSeeds: {
+    name: string;
+    doc: number;
+    nodeId?: number;
+    status?: "proposed" | "linked";
+  }[] = [
+    {
+      name: someOrg.name,
+      doc: docIds[0]!,
+      nodeId: someOrg.id,
+      status: "linked",
+    },
+    {
+      name: somePlace.name,
+      doc: docIds[0]!,
+      nodeId: somePlace.id,
+      status: "linked",
+    },
+    { name: "Clan del Puerto", doc: docIds[1]! },
+    { name: "Los Andes", doc: docIds[2]! },
+    { name: "Transportes Rivera", doc: docIds[3]! },
+    { name: "Terminal Norte", doc: docIds[4]! },
+    { name: "Red del Valle", doc: docIds[5]! },
+    { name: "Banda Chica", doc: docIds[6]! },
+  ];
+  for (const m of mentionSeeds) {
+    const row = await db
+      .insert(mentions)
+      .values({
+        documentId: m.doc,
+        nodeId: m.nodeId ?? null,
+        status: m.status ?? "proposed",
+        proposedName: m.name,
+        excerpt: `…${m.name} aparece mencionado en el texto…`,
+      })
+      .returning({ id: mentions.id })
+      .get();
+    mentionIds.push(row!.id);
+  }
+  await db.insert(claims).values([
+    {
+      documentId: docIds[0]!,
+      subjectMentionId: mentionIds[0]!,
+      objectMentionId: mentionIds[1]!,
+      typeDomain: domain,
+      type: "OPERATES_IN",
+      confidence: "prensa",
+      excerpt: "La organización opera en el lugar, según la nota.",
+    },
+    {
+      documentId: docIds[1]!,
+      subjectMentionId: mentionIds[2]!,
+      objectMentionId: mentionIds[3]!,
+      typeDomain: domain,
+      type: "LEADS",
+      confidence: "investigacion",
+      excerpt: "El clan controla la red, según la investigación.",
+    },
+    {
+      documentId: docIds[3]!,
+      subjectMentionId: mentionIds[4]!,
+      objectMentionId: mentionIds[5]!,
+      typeDomain: domain,
+      type: "OPERATES_IN",
+      confidence: "prensa",
+      excerpt: "La empresa trabaja desde el terminal.",
+    },
+    {
+      documentId: docIds[5]!,
+      subjectMentionId: mentionIds[6]!,
+      objectMentionId: mentionIds[7]!,
+      typeDomain: domain,
+      type: "MEMBER_OF",
+      confidence: "hipotesis",
+      excerpt: "Posible integración de la banda en la red.",
+    },
+  ]);
+
   console.log(
-    `seed: ${orgs.length + companies.length + places.length + events.length + persons.length + ninoOrgs.length + ninoPlaces.length + 8} nodes, ${edgeCount} edges, ${docIds.length} documents`,
+    `seed: ${orgs.length + companies.length + places.length + events.length + persons.length + ninoOrgs.length + ninoPlaces.length + 8} nodes, ${edgeCount} edges, ${docIds.length} documents, ${mentionIds.length} mentions`,
   );
 }

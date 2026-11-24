@@ -4,6 +4,7 @@ import type { Config } from "./config.ts";
 import type { AppDatabase } from "./db/index.ts";
 import {
   aliases,
+  documentExclusions,
   documents,
   edgeEvidence,
   edges,
@@ -55,6 +56,17 @@ export async function getOrCreateDocument(
     throw new RuleError(
       "invalid_ref",
       `document ref must be an http(s) URL or closed:<sha256>, got "${input.ref}"`,
+    );
+  }
+  const excluded = await db
+    .select({ ref: documentExclusions.ref })
+    .from(documentExclusions)
+    .where(eq(documentExclusions.ref, input.ref))
+    .get();
+  if (excluded) {
+    throw new RuleError(
+      "document_excluded",
+      `document ref was deleted before and stays out: "${input.ref}"`,
     );
   }
   const existing = await db
