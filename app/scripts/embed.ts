@@ -31,8 +31,12 @@ async function embedWeb() {
   try {
     files = (await walk(dist)).sort();
   } catch {
-    console.error("web/dist no existe: corre `bun run build:web` primero");
-    process.exit(1);
+    await Bun.write(
+      join(here, "src/web-assets.generated.ts"),
+      "// web/dist is not built; run `bun run build:web` then `bun scripts/embed.ts`\nexport const assets = [];\n",
+    );
+    console.log("web/dist missing: wrote empty web-assets.generated.ts");
+    return;
   }
   const rows: string[] = [];
   for (const f of files) {

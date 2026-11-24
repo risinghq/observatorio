@@ -10,3 +10,4 @@ __pycache__/
 app/observatorio
 app/.dev.vars
 app/series/
+app/src/web-assets.generated.ts
