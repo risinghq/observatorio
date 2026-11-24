@@ -36,6 +36,7 @@ edge_types:
     directed: true
     definition: "El hecho afecta al lugar."
   - code: RESPONDS_TO
+    period: true
     source: [organization]
     target: [event]
     directed: true

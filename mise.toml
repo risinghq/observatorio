@@ -10,6 +10,7 @@ description = "Install app and pipelines dependencies"
 run = """
 cd app && bun install
 cd ../pipelines && uv sync
+cd ../app && bun scripts/embed.ts
 """
 
 [tasks.typecheck]

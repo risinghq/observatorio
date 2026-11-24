@@ -1,67 +1,88 @@
-# Arquitectura
+# Architecture
 
-Una app de TypeScript con un esquema SQLite, servida en dos runtimes.
+A TypeScript app with a SQLite schema, served on two runtimes.
 
-## Capas
+## Layers
 
-- `app/src/db/schema.ts` — tablas Drizzle: catálogos por dominio (`node_types`,
+- `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
   `edge_types`, `confidence_levels`), `documents`, `nodes`, `aliases`,
   `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
-  `review_log`, `users`, `layout`. Un hecho (`event`) es un nodo cuyo tipo
-  desciende de `event`; no hay tabla de eventos.
-- `drizzle-kit generate` produce el SQL en `app/drizzle/*.sql`.
-  `app/src/db/migrations.ts` lo aplica con una tabla `_migrations`; las mismas
-  sentencias van una por línea porque `D1.exec` separa consultas por líneas.
-  `wrangler d1 migrations apply` usa los mismos archivos para D1.
-- `app/src/rules.ts` — reglas del grafo: arista con evidencia obligatoria,
-  confianza = rango más fuerte de su evidencia, tipos validados subiendo por
-  `parent`, alias único por nodo, arista única (source, type, target), y el
-  rechazo de personas cuando `ALLOW_PERSONS=false`.
-- `app/src/catalogs.ts` — carga `catalogs/<dominio>.yaml`. Un dominio nuevo es
-  un archivo nuevo.
-- `app/src/api.ts` — API Hono bajo `/api/v1`: `nodes` con filtros, detalle con
-  vecindad de 1–2 saltos y documentos tras cada arista, `documents`, `catalogs`,
-  `export.zip`, y `POST /nodes` (analista).
-- `app/src/auth.ts` — en local el usuario es el admin de configuración; en la
-  nube el correo del encabezado `Cf-Access-Authenticated-User-Email` sólo se
-  acepta cuando el JWT de Access verifica (`jose`, JWKS del equipo). El rol sale
-  de `users`. En la nube no hay alta automática: el primer admin se inserta a
-  mano sobre el binding de D1 —
+  `document_exclusions`, `review_log`, `users`, `layout`. A fact (`event`) is a
+  node whose type descends from `event`; there is no events table.
+- `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
+  `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
+  one per line because `D1.exec` splits queries by lines.
+  `wrangler d1 migrations apply` uses the same files for D1.
+- `app/src/rules.ts` — graph rules: an edge needs evidence, its confidence is
+  the strongest rank of its evidence, types validated up the `parent` chain,
+  alias unique per node, edge unique by (source, type, target), persons rejected
+  when `ALLOW_PERSONS=false`, and document refs in `document_exclusions` refused
+  on re-ingest.
+- `app/src/catalogs.ts` — loads `catalogs/<domain>.yaml`. A new domain is a new
+  file. An edge type with `period: true` takes `valid_from`/`valid_to` on
+  review.
+- `app/src/review.ts` — the review workflow: queue queries, mention link /
+  create-node / discard, claim confirm (both mentions linked, edge create or
+  reuse plus evidence), node merge (edges, aliases, attributes move to the
+  survivor), document delete (cascades to mentions and claims, unlinks evidence,
+  records the ref), and closed-CSV upload. Every action writes `review_log` with
+  the acting user.
+- `app/src/review-api.ts` — the `/api/v1/review/*` routes: queues for the
+  reader, writes for `analyst`, merges and evidence-backed deletes for
+  `supervisor`.
+- `app/src/model.ts` — the boundary any model provider call goes through. A
+  restricted document never reaches a hosted provider.
+- `app/src/graph.ts` — the filtered graph and footer stats for the Red page.
+- `app/src/layout.ts` — pure-JS layout compute: graphology ForceAtlas2 with
+  deterministic seeding, Louvain communities, degree and betweenness, stored in
+  `layout`. Runs identically on both runtimes.
+- `app/src/api.ts` — Hono API under `/api/v1`: `nodes` with filters (name and
+  alias search), detail with a 1–2 hop neighbourhood and documents behind each
+  edge, `documents`, `catalogs`, `graph`, `stats`, `export.zip`, `POST /nodes`
+  (analyst), `POST /layout/recompute` (admin).
+- `app/src/auth.ts` — locally the user is the configured admin; in the cloud the
+  `Cf-Access-Authenticated-User-Email` header is accepted only when the Access
+  JWT verifies (`jose`, team JWKS). The role comes from `users`. In the cloud
+  there is no auto-provision: the first admin is inserted by hand on the D1
+  binding —
   `wrangler d1 execute DB --remote --command "INSERT INTO users (email, name, role) VALUES ('ana@dominio.pe', 'Ana', 'admin')"`.
-- `app/web/` — React + Vite, navegación en español y la lista de nodos.
+- `app/web/` — React + Vite, Spanish UI: the Revisión page (four review queues)
+  and the Red page (a sigma.js network; edges are drawn on a plain canvas layer
+  so confidence can drive solid, dashed and dotted styles).
 
-## Dos runtimes, un adaptador
+## Two runtimes, one adapter
 
-Todo el código trabaja sobre `D1Database`:
+All code works over `D1Database`:
 
-- Nube: `src/worker.ts` usa el binding `DB` real y `ASSETS` para la web.
-- Base: `src/local.ts` envuelve `bun:sqlite` con `src/db/bun-d1.ts`
-  (`BunSqliteD1`), un adaptador que implementa
-  `prepare/bind/all/run/raw/ batch/exec`. `bun build --compile` lo empaqueta con
-  la web embebida en `web-assets.generated.ts` y el CLI (`migrate`,
-  `catalogs load`, `seed`, `serve` por defecto).
+- Cloud: `src/worker.ts` uses the real `DB` binding and `ASSETS` for the web.
+- Base: `src/local.ts` wraps `bun:sqlite` with `src/db/bun-d1.ts`
+  (`BunSqliteD1`), an adapter implementing
+  `prepare/bind/all/run/raw/batch/exec`. `bun build --compile` packages it with
+  the web embedded in `web-assets.generated.ts` and the CLI (`migrate`,
+  `catalogs load`, `seed`, `serve` by default).
 
-La suite de `app/test` corre la misma API dos veces: sobre `BunSqliteD1` y sobre
-un `D1Database` real de Miniflare.
+The `app/test` suite runs the same API twice: over `BunSqliteD1` and over a real
+`D1Database` from Miniflare.
 
-## Despliegue
+## Deploy
 
-Cada push a `master` corre `.github/workflows/deploy.yml`: `mise run check`,
-`wrangler d1 migrations apply DB --remote` y `wrangler deploy`. El Worker sirve
-`observatorio.rising.sh` (dominio propio en `app/wrangler.toml`) sobre la base
-D1 `observatorio` y el bucket R2 `observatorio-series`. El workflow lee los
-secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` del repositorio.
+Every push to `master` runs `.github/workflows/deploy.yml`: `mise run check`,
+`wrangler d1 migrations apply DB --remote` and `wrangler deploy`. The Worker
+serves `observatorio.rising.sh` (custom domain in `app/wrangler.toml`) over the
+D1 database `observatorio` and the R2 bucket `observatorio-series`. The workflow
+reads the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets from the
+repository.
 
-## Configuración
+## Configuration
 
-`src/config.ts` es el único módulo que lee el entorno: `ALLOW_PERSONS`,
+`src/config.ts` is the only module that reads the environment: `ALLOW_PERSONS`,
 `DB_PATH`, `PORT`, `LOCAL_ADMIN_EMAIL`, `CATALOGS_DIR`, `SERIES_DIR`,
 `CF_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `CF_CERTS_URL`.
 
 ## pipelines/
 
-Proyecto `uv` que arma las series oficiales del mapa con DuckDB: denuncias de
-SIDPOL, población del INEI y límites del IGN. Escribe archivos JSON estáticos;
-la app los sirve en `/api/v1/series/:name` desde R2 (`SERIES`) en la nube o
-desde `SERIES_DIR` en la Base. Fuentes, contrato y reconstrucción en
+`uv` project that builds the map's official series with DuckDB: SIDPOL
+denuncias, INEI population and IGN boundaries. It writes static JSON files; the
+app serves them at `/api/v1/series/:name` from R2 (`SERIES`) in the cloud or
+from `SERIES_DIR` on the Base. Sources, contract and rebuild steps in
 [series.md](series.md).

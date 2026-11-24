@@ -8,6 +8,8 @@ import { users, type UserRole } from "./db/schema.ts";
 
 export type AuthUser = { email: string; role: UserRole };
 
+export type AppEnv = { Variables: { user: AuthUser } };
+
 const ROLE_RANK: Record<UserRole, number> = {
   reader: 1,
   analyst: 2,

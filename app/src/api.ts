@@ -3,13 +3,11 @@ import { strToU8, zipSync } from "fflate";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import {
-  auth,
-  requireRole,
-  type AccessVerifier,
-  type AuthUser,
-} from "./auth.ts";
+import { auth, requireRole, type AccessVerifier, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
+import { filteredGraph, graphStats } from "./graph.ts";
+import { recomputeLayout } from "./layout.ts";
+import { createReviewApi } from "./review-api.ts";
 import type { AppDatabase } from "./db/index.ts";
 import {
   aliases,
@@ -24,9 +22,7 @@ import {
 import { edgeConfidence, insertNode, RuleError } from "./rules.ts";
 import { seriesRoutes, type SeriesStore } from "./series.ts";
 
-type Env = {
-  Variables: { user: AuthUser };
-};
+type Env = AppEnv;
 
 export function createApi(
   db: AppDatabase,
@@ -70,7 +66,15 @@ export function createApi(
     if (q.domain) conds.push(eq(nodes.domain, q.domain));
     if (q.type) conds.push(eq(nodes.type, q.type));
     if (q.departamento) conds.push(eq(nodes.departamento, q.departamento));
-    if (q.q) conds.push(like(nodes.name, `%${q.q}%`));
+    if (q.q) {
+      conds.push(
+        or(
+          like(nodes.name, `%${q.q}%`),
+          sql`exists (select 1 from aliases a
+            where a.node_id = ${nodes.id} and a.alias like ${`%${q.q}%`})`,
+        ),
+      );
+    }
     if (q.from || q.to) {
       const bounds = [
         q.from ? sql`and na.value >= ${q.from}` : sql``,
@@ -181,6 +185,7 @@ export function createApi(
               outlet: documents.outlet,
               published: documents.published,
               title: documents.title,
+              summary: documents.summary,
               restricted: documents.restricted,
               confidence: edgeEvidence.confidence,
               excerpt: edgeEvidence.excerpt,
@@ -227,6 +232,27 @@ export function createApi(
       .limit(500);
     return c.json({ documents: rows });
   });
+
+  api.get("/graph", async (c) => {
+    const q = c.req.query();
+    const result = await filteredGraph(db, {
+      domain: q.domain,
+      type: q.type,
+      departamento: q.departamento,
+      confidence: q.confidence,
+      from: q.from,
+      to: q.to,
+      hops: Math.min(2, Math.max(0, Number(q.hops ?? 1))),
+    });
+    if ("error" in result) return c.json({ error: result.error }, 400);
+    return c.json(result);
+  });
+
+  api.get("/stats", async (c) => c.json(await graphStats(db)));
+
+  api.post("/layout/recompute", requireRole("admin"), async (c) =>
+    c.json(await recomputeLayout(db)),
+  );
 
   api.get("/documents/:id", async (c) => {
     const id = Number(c.req.param("id"));
@@ -304,6 +330,8 @@ export function createApi(
       throw err;
     }
   });
+
+  api.route("/review", createReviewApi(db, config));
 
   api.onError((err, c) => {
     if (err instanceof RuleError) {

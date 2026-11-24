@@ -28,6 +28,7 @@ const catalogSchema = z.object({
         source: z.array(z.string()).min(1),
         target: z.array(z.string()).min(1),
         directed: z.boolean().default(true),
+        period: z.boolean().default(false),
         definition: z.string().default(""),
       }),
     )
@@ -85,6 +86,7 @@ export async function loadCatalog(
         sourceTypes: e.source,
         targetTypes: e.target,
         directed: e.directed,
+        hasPeriod: e.period,
         definition: e.definition,
       })
       .onConflictDoUpdate({
@@ -93,6 +95,7 @@ export async function loadCatalog(
           sourceTypes: e.source,
           targetTypes: e.target,
           directed: e.directed,
+          hasPeriod: e.period,
           definition: e.definition,
         },
       });

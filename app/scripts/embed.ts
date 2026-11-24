@@ -25,14 +25,26 @@ async function walk(dir: string): Promise<string[]> {
   return files;
 }
 
+// The declared type keeps an empty list typed: a bare `[]` infers never[].
+function webModule(rows: string[], note = ""): string {
+  return `${note}export const assets: { path: string; content: string; type: string }[] = [\n${rows.join("\n")}\n];\n`;
+}
+
 async function embedWeb() {
   const dist = join(here, "web/dist");
   let files: string[] = [];
   try {
     files = (await walk(dist)).sort();
   } catch {
-    console.error("web/dist no existe: corre `bun run build:web` primero");
-    process.exit(1);
+    await Bun.write(
+      join(here, "src/web-assets.generated.ts"),
+      webModule(
+        [],
+        "// web/dist is not built; run `bun run build:web` then `bun scripts/embed.ts`\n",
+      ),
+    );
+    console.log("web/dist missing: wrote empty web-assets.generated.ts");
+    return;
   }
   const rows: string[] = [];
   for (const f of files) {
@@ -46,10 +58,7 @@ async function embedWeb() {
     const content = JSON.stringify(await readFile(f, "utf8"));
     rows.push(`  { path: "/${rel}", content: ${content}, type: "${type}" },`);
   }
-  await Bun.write(
-    join(here, "src/web-assets.generated.ts"),
-    `export const assets = [\n${rows.join("\n")}\n];\n`,
-  );
+  await Bun.write(join(here, "src/web-assets.generated.ts"), webModule(rows));
   console.log(`embedded ${rows.length} web assets`);
 }
 

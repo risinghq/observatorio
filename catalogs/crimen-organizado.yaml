@@ -43,16 +43,19 @@ node_types:
 
 edge_types:
   - code: LEADS
+    period: true
     source: [person]
     target: [organization]
     directed: true
     definition: "La persona dirige o controla la organización."
   - code: MEMBER_OF
+    period: true
     source: [person]
     target: [organization]
     directed: true
     definition: "La persona integra la organización."
   - code: OPERATES_IN
+    period: true
     source: [organization]
     target: [place]
     directed: true
