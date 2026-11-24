@@ -1,0 +1,338 @@
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { strToU8, zipSync } from "fflate";
+import { Hono } from "hono";
+import { z } from "zod";
+
+import {
+  auth,
+  requireRole,
+  type AccessVerifier,
+  type AuthUser,
+} from "./auth.ts";
+import type { Config } from "./config.ts";
+import type { AppDatabase } from "./db/index.ts";
+import {
+  aliases,
+  confidenceLevels,
+  documents,
+  edgeEvidence,
+  edges,
+  edgeTypes,
+  nodes,
+  nodeTypes,
+} from "./db/schema.ts";
+import { edgeConfidence, insertNode, RuleError } from "./rules.ts";
+
+type Env = {
+  Variables: { user: AuthUser };
+};
+
+export function createApi(
+  db: AppDatabase,
+  config: Config,
+  verify?: AccessVerifier,
+): Hono<Env> {
+  const api = new Hono<Env>();
+
+  api.use("/*", auth(db, config, verify));
+  api.use("/*", requireRole("reader"));
+
+  api.get("/me", (c) => c.json({ user: c.get("user") }));
+
+  api.get("/catalogs", async (c) => {
+    const domain = c.req.query("domain");
+    const cond = domain ? eq(nodeTypes.domain, domain) : undefined;
+    const condE = domain ? eq(edgeTypes.domain, domain) : undefined;
+    const condC = domain ? eq(confidenceLevels.domain, domain) : undefined;
+    const [nt, et, cl] = await Promise.all([
+      db.select().from(nodeTypes).where(cond),
+      db.select().from(edgeTypes).where(condE),
+      db
+        .select()
+        .from(confidenceLevels)
+        .where(condC)
+        .orderBy(confidenceLevels.rank),
+    ]);
+    return c.json({
+      node_types: nt,
+      edge_types: et,
+      confidence_levels: cl,
+    });
+  });
+
+  api.get("/nodes", async (c) => {
+    const q = c.req.query();
+    const conds = [];
+    if (q.domain) conds.push(eq(nodes.domain, q.domain));
+    if (q.type) conds.push(eq(nodes.type, q.type));
+    if (q.departamento) conds.push(eq(nodes.departamento, q.departamento));
+    if (q.q) conds.push(like(nodes.name, `%${q.q}%`));
+    if (q.from || q.to) {
+      const bounds = [
+        q.from ? sql`and na.value >= ${q.from}` : sql``,
+        q.to ? sql`and na.value <= ${q.to}` : sql``,
+      ];
+      conds.push(
+        sql`exists (select 1 from node_attributes na
+          where na.node_id = ${nodes.id} and na.key = 'date' ${sql.join(bounds, sql` `)})`,
+      );
+    }
+    if (q.confidence) {
+      const level = await db
+        .select({ rank: confidenceLevels.rank })
+        .from(confidenceLevels)
+        .where(
+          and(
+            eq(confidenceLevels.code, q.confidence),
+            q.domain ? eq(confidenceLevels.domain, q.domain) : undefined,
+          ),
+        )
+        .limit(1)
+        .get();
+      if (!level) {
+        return c.json({ error: "unknown_confidence" }, 400);
+      }
+      conds.push(
+        sql`exists (
+          select 1 from edges e
+          join edge_evidence ee on ee.edge_id = e.id
+          join confidence_levels cl
+            on cl.domain = ee.confidence_domain and cl.code = ee.confidence
+          where (e.source_id = ${nodes.id} or e.target_id = ${nodes.id})
+            and cl.rank <= ${level.rank}
+        )`,
+      );
+    }
+    const rows = await db
+      .select({
+        id: nodes.id,
+        name: nodes.name,
+        domain: nodes.domain,
+        type: nodes.type,
+        departamento: nodes.departamento,
+        ubigeo: nodes.ubigeo,
+      })
+      .from(nodes)
+      .where(conds.length ? and(...conds) : undefined)
+      .orderBy(nodes.name)
+      .limit(500);
+    return c.json({ nodes: rows });
+  });
+
+  api.get("/nodes/:id", async (c) => {
+    const id = Number(c.req.param("id"));
+    const hops = Math.min(2, Math.max(1, Number(c.req.query("hops") ?? 1)));
+    const node = await db.select().from(nodes).where(eq(nodes.id, id)).get();
+    if (!node) return c.json({ error: "not_found" }, 404);
+
+    const [nodeAliases, nodeAttributes] = await Promise.all([
+      db.select().from(aliases).where(eq(aliases.nodeId, id)),
+      db.query.nodeAttributes.findMany({
+        where: (t, { eq: e }) => e(t.nodeId, id),
+      }),
+    ]);
+
+    const seen = new Set<number>([id]);
+    let frontier = [id];
+    const foundEdges: (typeof edges.$inferSelect)[] = [];
+    const edgeIds = new Set<number>();
+    for (let h = 0; h < hops; h++) {
+      if (frontier.length === 0) break;
+      const es = await db
+        .select()
+        .from(edges)
+        .where(
+          or(
+            inArray(edges.sourceId, frontier),
+            inArray(edges.targetId, frontier),
+          ),
+        );
+      const next = new Set<number>();
+      for (const e of es) {
+        if (!edgeIds.has(e.id)) {
+          edgeIds.add(e.id);
+          foundEdges.push(e);
+        }
+        for (const end of [e.sourceId, e.targetId]) {
+          if (!seen.has(end)) next.add(end);
+        }
+      }
+      for (const n of next) seen.add(n);
+      frontier = [...next];
+    }
+
+    const otherIds = [...seen].filter((x) => x !== id);
+    const neighbours = otherIds.length
+      ? await db.select().from(nodes).where(inArray(nodes.id, otherIds))
+      : [];
+
+    const ev =
+      foundEdges.length === 0
+        ? []
+        : await db
+            .select({
+              edgeId: edgeEvidence.edgeId,
+              documentId: documents.id,
+              ref: documents.ref,
+              outlet: documents.outlet,
+              published: documents.published,
+              title: documents.title,
+              restricted: documents.restricted,
+              confidence: edgeEvidence.confidence,
+              excerpt: edgeEvidence.excerpt,
+            })
+            .from(edgeEvidence)
+            .innerJoin(documents, eq(documents.id, edgeEvidence.documentId))
+            .where(inArray(edgeEvidence.edgeId, [...edgeIds]));
+
+    const out = await Promise.all(
+      foundEdges.map(async (e) => ({
+        ...e,
+        confidence: await edgeConfidence(db, e.id),
+        evidence: ev.filter((x) => x.edgeId === e.id),
+      })),
+    );
+
+    return c.json({
+      node: { ...node, aliases: nodeAliases, attributes: nodeAttributes },
+      nodes: neighbours,
+      edges: out,
+    });
+  });
+
+  api.get("/documents", async (c) => {
+    const q = c.req.query();
+    const conds = [];
+    if (q.domain) conds.push(eq(documents.domain, q.domain));
+    if (q.from) conds.push(sql`${documents.published} >= ${q.from}`);
+    if (q.to) conds.push(sql`${documents.published} <= ${q.to}`);
+    const rows = await db
+      .select({
+        id: documents.id,
+        ref: documents.ref,
+        outlet: documents.outlet,
+        published: documents.published,
+        title: documents.title,
+        summary: documents.summary,
+        domain: documents.domain,
+        restricted: documents.restricted,
+      })
+      .from(documents)
+      .where(conds.length ? and(...conds) : undefined)
+      .orderBy(desc(documents.published))
+      .limit(500);
+    return c.json({ documents: rows });
+  });
+
+  api.get("/documents/:id", async (c) => {
+    const id = Number(c.req.param("id"));
+    const doc = await db
+      .select()
+      .from(documents)
+      .where(eq(documents.id, id))
+      .get();
+    if (!doc) return c.json({ error: "not_found" }, 404);
+    const { text, ...meta } = doc;
+    return c.json({
+      document: { ...meta, text: doc.restricted ? text : null },
+    });
+  });
+
+  api.get("/export.zip", async () => {
+    const [nodeRows, aliasRows, edgeRows, evidenceRows, docRows] =
+      await Promise.all([
+        db.select().from(nodes).orderBy(nodes.id),
+        db.select().from(aliases).orderBy(aliases.id),
+        db.select().from(edges).orderBy(edges.id),
+        db.select().from(edgeEvidence).orderBy(edgeEvidence.id),
+        db
+          .select({
+            id: documents.id,
+            ref: documents.ref,
+            outlet: documents.outlet,
+            published: documents.published,
+            title: documents.title,
+            summary: documents.summary,
+            domain: documents.domain,
+            restricted: documents.restricted,
+          })
+          .from(documents)
+          .orderBy(documents.id),
+      ]);
+
+    const zip = zipSync({
+      "nodes.csv": strToU8(toCsv(nodeRows)),
+      "aliases.csv": strToU8(toCsv(aliasRows)),
+      "edges.csv": strToU8(toCsv(edgeRows)),
+      "edge_evidence.csv": strToU8(toCsv(evidenceRows)),
+      "documents.csv": strToU8(toCsv(docRows)),
+    });
+    return new Response(zip as unknown as BodyInit, {
+      headers: {
+        "content-type": "application/zip",
+        "content-disposition": 'attachment; filename="observatorio-export.zip"',
+      },
+    });
+  });
+
+  const createNodeSchema = z.object({
+    name: z.string().min(1),
+    domain: z.string().min(1),
+    type: z.string().min(1),
+    departamento: z.string().optional(),
+    ubigeo: z.string().optional(),
+    notes: z.string().optional(),
+    aliases: z.array(z.string()).optional(),
+  });
+
+  api.post("/nodes", requireRole("analyst"), async (c) => {
+    const body = createNodeSchema.safeParse(await c.req.json());
+    if (!body.success) {
+      return c.json({ error: "invalid_body", detail: body.error.issues }, 400);
+    }
+    try {
+      const id = await insertNode(db, config, body.data);
+      return c.json({ id }, 201);
+    } catch (err) {
+      if (err instanceof RuleError) {
+        return c.json({ error: err.code, message: err.message }, 422);
+      }
+      throw err;
+    }
+  });
+
+  api.onError((err, c) => {
+    if (err instanceof RuleError) {
+      return c.json({ error: err.code, message: err.message }, 422);
+    }
+    console.error(err);
+    return c.json({ error: "internal" }, 500);
+  });
+
+  return api;
+}
+
+export function createApp(
+  db: AppDatabase,
+  config: Config,
+  verify?: AccessVerifier,
+): Hono<Env> {
+  const app = new Hono<Env>();
+  app.route("/api/v1", createApi(db, config, verify));
+  return app;
+}
+
+function toCsv(rows: Record<string, unknown>[]): string {
+  if (rows.length === 0) return "";
+  const headers = Object.keys(rows[0]!);
+  const cell = (v: unknown): string => {
+    if (v === null || v === undefined) return "";
+    let s = typeof v === "object" ? JSON.stringify(v) : String(v);
+    if (/^[=+\-@\t]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  };
+  const lines = [headers.join(",")];
+  for (const row of rows)
+    lines.push(headers.map((h) => cell(row[h])).join(","));
+  return `${lines.join("\n")}\n`;
+}

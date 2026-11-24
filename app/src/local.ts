@@ -1,0 +1,41 @@
+import { Database } from "bun:sqlite";
+
+import { Hono } from "hono";
+
+import { createApi } from "./api.ts";
+import { ensureLocalAdmin } from "./auth.ts";
+import { runCli } from "./cli.ts";
+import { resolveConfig } from "./config.ts";
+import { BunSqliteD1 } from "./db/bun-d1.ts";
+import { applyMigrations, openDatabase } from "./db/index.ts";
+import { assets } from "./web-assets.generated.ts";
+
+const config = resolveConfig("local", process.env);
+
+if (await runCli(process.argv.slice(2), config)) {
+  process.exit(0);
+}
+
+const sqlite = new Database(config.dbPath);
+sqlite.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+const d1 = new BunSqliteD1(sqlite);
+await applyMigrations(d1);
+const db = openDatabase(d1);
+await ensureLocalAdmin(db, config);
+
+const byPath = new Map(assets.map((a) => [a.path, a]));
+const index = byPath.get("/index.html");
+
+const app = new Hono();
+app.route("/api/v1", createApi(db, config));
+app.get("*", (c) => {
+  const path = new URL(c.req.url).pathname;
+  const asset = byPath.get(path) ?? index;
+  if (!asset) {
+    return c.text("web no compilado: bun run build:web", 404);
+  }
+  return c.body(asset.content, 200, { "content-type": asset.type });
+});
+
+Bun.serve({ port: config.port, fetch: app.fetch });
+console.log(`observatorio escuchando en http://localhost:${config.port}`);
