@@ -1,0 +1,50 @@
+[tools]
+bun = "1.4.2"
+uv = "latest"
+node = "lts"
+oxlint = "1.94.0"
+oxfmt = "0.79.0"
+
+[tasks.install]
+description = "Install app and pipelines dependencies"
+run = """
+cd app && bun install
+cd ../pipelines && uv sync
+"""
+
+[tasks.typecheck]
+description = "Typecheck the TypeScript app"
+run = "cd app && bun run typecheck"
+
+[tasks.lint]
+description = "Lint and format-check the repository"
+run = """
+oxlint app
+oxfmt --check 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md' 'catalogs/*.yaml' '!**/*.generated.ts'
+"""
+
+[tasks.fix]
+description = "Format the repository with oxfmt"
+run = "oxfmt 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md' 'catalogs/*.yaml' '!**/*.generated.ts'"
+
+# bun:test over vitest: bun:sqlite only exists under the Bun runtime,
+# and the suite must drive it next to real D1.
+[tasks.test]
+description = "Run the API suite against both runtimes"
+run = "cd app && bun test --timeout=15000"
+
+[tasks.check]
+description = "Typecheck, lint and test"
+run = "mise run typecheck && mise run lint && mise run test"
+
+[tasks.dev]
+description = "Run the API over a local SQLite file and the web dev server"
+run = "cd app && bun run dev"
+
+[tasks."dev:worker"]
+description = "Run the app as a Cloudflare Worker over local D1"
+run = "cd app && bun run dev:worker"
+
+[tasks.build]
+description = "Build the web app and compile the single executable"
+run = "cd app && bun run build"

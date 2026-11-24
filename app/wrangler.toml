@@ -1,0 +1,17 @@
+name = "observatorio"
+main = "src/worker.ts"
+compatibility_date = "2026-08-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOW_PERSONS = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "observatorio"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "drizzle"
+
+[assets]
+directory = "web/dist"
+binding = "ASSETS"
