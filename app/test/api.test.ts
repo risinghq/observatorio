@@ -156,20 +156,22 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
 
     test("a reader cannot write", async () => {
       db = await makeDb();
-      app = createApp(
-        db,
-        testConfig({ mode: "cloud" }),
-        async () => "reader@x.pe",
-      );
+      app = createApp(db, testConfig({ mode: "cloud" }));
       const { users } = await import("../src/db/schema.ts");
+      const { createSession } = await import("../src/accounts.ts");
+      const { SESSION_COOKIE } = await import("../src/auth.ts");
       await db
         .insert(users)
         .values({ email: "reader@x.pe", role: "reader" })
         .onConflictDoNothing();
+      const token = await createSession(db, "reader@x.pe", Date.now());
       const res = await app.fetch(
         new Request("http://t/api/v1/nodes", {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            cookie: `${SESSION_COOKIE}=${token}`,
+          },
           body: JSON.stringify({
             name: "X",
             domain: "crimen-organizado",

@@ -8,7 +8,7 @@ sobre D1, y como un ejecutable único de Bun sobre un archivo SQLite local.
 ## Requisitos
 
 - [mise](https://mise.jdx.dev) para las herramientas (`mise install`).
-- El CLI corre con Bun; el despliegue en la nube usa Wrangler. El alta del
+- El CLI corre con Bun; el despliegue en la nube usa Wrangler. Cómo entra el
   primer admin en la nube está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Correr local

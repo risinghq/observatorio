@@ -97,7 +97,7 @@ describe("web ui", () => {
 
   test("the real /me shape gives an admin the recompute control", async () => {
     installFetch([
-      [ME_URL, { user: { email: "a@b.c", role: "admin" } }],
+      [ME_URL, { user: { email: "a@b.c", role: "admin" }, mode: "local" }],
       [
         /\/api\/v1\/review\//,
         { mentions: [], claims: [], pairs: [], documents: [] },
@@ -111,9 +111,14 @@ describe("web ui", () => {
       [/\/api\/v1\/graph/, { nodes: [], edges: [] }],
     ]);
     const { App } = await import("../web/src/App.tsx");
+    const { Gate } = await import("../web/src/auth/Gate.tsx");
     const { el, root } = render();
     await act(async () => {
-      root.render(<App />);
+      root.render(
+        <Gate>
+          {(session, logout) => <App session={session} logout={logout} />}
+        </Gate>,
+      );
     });
     await until(() =>
       [...el.querySelectorAll("button")].some((b) => b.textContent === "Red"),
