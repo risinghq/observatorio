@@ -13,6 +13,8 @@
     "build:web": "vite build",
     "build:bin": "bun scripts/embed.ts && bun build --compile --minify src/local.ts --outfile observatorio",
     "db:generate": "drizzle-kit generate && bun scripts/gen-migrations.ts",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "bun run build:web && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

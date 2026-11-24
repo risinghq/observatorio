@@ -44,6 +44,14 @@ Todo el código trabaja sobre `D1Database`:
 La suite de `app/test` corre la misma API dos veces: sobre `BunSqliteD1` y sobre
 un `D1Database` real de Miniflare.
 
+## Despliegue
+
+Cada push a `master` corre `.github/workflows/deploy.yml`: `mise run check`,
+`wrangler d1 migrations apply DB --remote` y `wrangler deploy`. El Worker sirve
+`observatorio.rising.sh` (dominio propio en `app/wrangler.toml`) sobre la base
+D1 `observatorio` y el bucket R2 `observatorio-series`. El workflow lee los
+secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` del repositorio.
+
 ## Configuración
 
 `src/config.ts` es el único módulo que lee el entorno: `ALLOW_PERSONS`,
