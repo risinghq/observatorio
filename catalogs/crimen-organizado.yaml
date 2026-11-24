@@ -1,0 +1,87 @@
+domain: crimen-organizado
+
+node_types:
+  - code: organization
+    prefix: ORG
+    colour: "#7a4f2e"
+    is_person: false
+  - code: person
+    prefix: PER
+    colour: "#8a3324"
+    is_person: true
+  - code: company
+    prefix: EMP
+    colour: "#5f6f52"
+    is_person: false
+  - code: place
+    prefix: UBI
+    colour: "#3d5a6c"
+    is_person: false
+  - code: typology
+    prefix: TIP
+    colour: "#6b5b73"
+    is_person: false
+  - code: event
+    prefix: HECHO
+    colour: "#a0574a"
+    is_person: false
+  - code: extorsion
+    parent: event
+    prefix: HECHO
+    colour: "#a0574a"
+    is_person: false
+  - code: homicidio
+    parent: event
+    prefix: HECHO
+    colour: "#8a3324"
+    is_person: false
+  - code: incautacion
+    parent: event
+    prefix: HECHO
+    colour: "#5f6f52"
+    is_person: false
+
+edge_types:
+  - code: LEADS
+    source: [person]
+    target: [organization]
+    directed: true
+    definition: "La persona dirige o controla la organización."
+  - code: MEMBER_OF
+    source: [person]
+    target: [organization]
+    directed: true
+    definition: "La persona integra la organización."
+  - code: OPERATES_IN
+    source: [organization]
+    target: [place]
+    directed: true
+    definition: "La organización opera en el lugar."
+  - code: EXECUTES
+    source: [person, organization]
+    target: [event]
+    directed: true
+    definition: "El actor ejecuta el hecho."
+  - code: PARTICIPATES_IN
+    source: [person, organization]
+    target: [event]
+    directed: true
+    definition: "El actor participa en el hecho sin dirigirlo."
+
+confidence_levels:
+  - code: judicial
+    rank: 1
+    criterion: "Sentencia firme o resolución judicial."
+    line_style: solid
+  - code: investigacion
+    rank: 2
+    criterion: "Investigación fiscal o policial formalizada."
+    line_style: solid
+  - code: prensa
+    rank: 3
+    criterion: "Reportaje periodístico con fuentes identificables."
+    line_style: dashed
+  - code: hipotesis
+    rank: 4
+    criterion: "Hipótesis de trabajo del analista."
+    line_style: dotted

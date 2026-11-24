@@ -1,0 +1,272 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  foreignKey,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+export const REVIEW_STATUSES = [
+  "proposed",
+  "linked",
+  "confirmed",
+  "rejected",
+] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
+export const USER_ROLES = ["reader", "analyst", "supervisor", "admin"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const nodeTypes = sqliteTable(
+  "node_types",
+  {
+    domain: text("domain").notNull(),
+    code: text("code").notNull(),
+    parent: text("parent"),
+    prefix: text("prefix").notNull(),
+    colour: text("colour").notNull(),
+    isPerson: integer("is_person", { mode: "boolean" })
+      .notNull()
+      .default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.domain, t.code] }),
+    foreignKey({
+      columns: [t.domain, t.parent],
+      foreignColumns: [t.domain, t.code],
+    }),
+  ],
+);
+
+export const edgeTypes = sqliteTable(
+  "edge_types",
+  {
+    domain: text("domain").notNull(),
+    code: text("code").notNull(),
+    sourceTypes: text("source_types", { mode: "json" })
+      .$type<string[]>()
+      .notNull(),
+    targetTypes: text("target_types", { mode: "json" })
+      .$type<string[]>()
+      .notNull(),
+    directed: integer("directed", { mode: "boolean" }).notNull().default(true),
+    definition: text("definition").notNull().default(""),
+  },
+  (t) => [primaryKey({ columns: [t.domain, t.code] })],
+);
+
+export const confidenceLevels = sqliteTable(
+  "confidence_levels",
+  {
+    domain: text("domain").notNull(),
+    code: text("code").notNull(),
+    rank: integer("rank").notNull(),
+    criterion: text("criterion").notNull().default(""),
+    lineStyle: text("line_style").notNull().default("solid"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.domain, t.code] }),
+    unique("confidence_levels_domain_rank").on(t.domain, t.rank),
+  ],
+);
+
+export const documents = sqliteTable("documents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ref: text("ref").notNull().unique(),
+  outlet: text("outlet"),
+  published: text("published"),
+  title: text("title").notNull(),
+  summary: text("summary"),
+  domain: text("domain").notNull(),
+  restricted: integer("restricted", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  text: text("text"),
+});
+
+export const nodes = sqliteTable(
+  "nodes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    domain: text("domain").notNull(),
+    type: text("type").notNull(),
+    departamento: text("departamento"),
+    ubigeo: text("ubigeo"),
+    notes: text("notes"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.domain, t.type],
+      foreignColumns: [nodeTypes.domain, nodeTypes.code],
+    }),
+  ],
+);
+
+export const aliases = sqliteTable(
+  "aliases",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    nodeId: integer("node_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+    alias: text("alias").notNull(),
+  },
+  (t) => [uniqueIndex("aliases_alias").on(sql`lower(${t.alias})`)],
+);
+
+export const nodeAttributes = sqliteTable("node_attributes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nodeId: integer("node_id")
+    .notNull()
+    .references(() => nodes.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  value: text("value").notNull(),
+  documentId: integer("document_id").references(() => documents.id),
+});
+
+export const edges = sqliteTable(
+  "edges",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sourceId: integer("source_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+    typeDomain: text("type_domain").notNull(),
+    type: text("type").notNull(),
+    targetId: integer("target_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+    validFrom: text("valid_from"),
+    validTo: text("valid_to"),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.typeDomain, t.type],
+      foreignColumns: [edgeTypes.domain, edgeTypes.code],
+    }),
+    uniqueIndex("edges_source_type_target").on(
+      t.sourceId,
+      t.typeDomain,
+      t.type,
+      t.targetId,
+    ),
+  ],
+);
+
+export const edgeEvidence = sqliteTable(
+  "edge_evidence",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    edgeId: integer("edge_id")
+      .notNull()
+      .references(() => edges.id, { onDelete: "cascade" }),
+    documentId: integer("document_id")
+      .notNull()
+      .references(() => documents.id),
+    confidenceDomain: text("confidence_domain").notNull(),
+    confidence: text("confidence").notNull(),
+    excerpt: text("excerpt").notNull().default(""),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.confidenceDomain, t.confidence],
+      foreignColumns: [confidenceLevels.domain, confidenceLevels.code],
+    }),
+    uniqueIndex("edge_evidence_edge_document").on(t.edgeId, t.documentId),
+  ],
+);
+
+export const mentions = sqliteTable(
+  "mentions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    documentId: integer("document_id")
+      .notNull()
+      .references(() => documents.id),
+    excerpt: text("excerpt").notNull().default(""),
+    proposedName: text("proposed_name").notNull(),
+    nodeId: integer("node_id").references(() => nodes.id),
+    status: text("status", { enum: REVIEW_STATUSES })
+      .notNull()
+      .default("proposed"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [
+    check(
+      "mentions_status",
+      sql`${t.status} in ('proposed','linked','confirmed','rejected')`,
+    ),
+  ],
+);
+
+export const claims = sqliteTable(
+  "claims",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    documentId: integer("document_id")
+      .notNull()
+      .references(() => documents.id),
+    mentionId: integer("mention_id").references(() => mentions.id),
+    subject: text("subject").notNull(),
+    predicate: text("predicate").notNull(),
+    object: text("object").notNull(),
+    status: text("status", { enum: REVIEW_STATUSES })
+      .notNull()
+      .default("proposed"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [
+    check(
+      "claims_status",
+      sql`${t.status} in ('proposed','linked','confirmed','rejected')`,
+    ),
+  ],
+);
+
+export const reviewLog = sqliteTable("review_log", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  actor: text("actor").notNull(),
+  action: text("action").notNull(),
+  objectType: text("object_type").notNull(),
+  objectId: text("object_id").notNull(),
+  detail: text("detail"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const users = sqliteTable(
+  "users",
+  {
+    email: text("email").primaryKey(),
+    name: text("name"),
+    role: text("role", { enum: USER_ROLES }).notNull().default("reader"),
+  },
+  (t) => [
+    check(
+      "users_role",
+      sql`${t.role} in ('reader','analyst','supervisor','admin')`,
+    ),
+  ],
+);
+
+export const layout = sqliteTable("layout", {
+  nodeId: integer("node_id")
+    .primaryKey()
+    .references(() => nodes.id, { onDelete: "cascade" }),
+  x: real("x").notNull(),
+  y: real("y").notNull(),
+  community: integer("community"),
+  degree: integer("degree"),
+  betweenness: real("betweenness"),
+});

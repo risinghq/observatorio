@@ -1,0 +1,56 @@
+domain: el-nino
+
+node_types:
+  - code: organization
+    prefix: ORG
+    colour: "#3d5a6c"
+    is_person: false
+  - code: place
+    prefix: UBI
+    colour: "#5f6f52"
+    is_person: false
+  - code: event
+    prefix: HECHO
+    colour: "#a0574a"
+    is_person: false
+  - code: alerta
+    parent: event
+    prefix: HECHO
+    colour: "#c08b3e"
+    is_person: false
+  - code: emergencia
+    parent: event
+    prefix: HECHO
+    colour: "#8a3324"
+    is_person: false
+
+edge_types:
+  - code: EMITS
+    source: [organization]
+    target: [event]
+    directed: true
+    definition: "La institución emite la alerta o declara la emergencia."
+  - code: AFFECTS
+    source: [event]
+    target: [place]
+    directed: true
+    definition: "El hecho afecta al lugar."
+  - code: RESPONDS_TO
+    source: [organization]
+    target: [event]
+    directed: true
+    definition: "La institución atiende el hecho."
+
+confidence_levels:
+  - code: oficial
+    rank: 1
+    criterion: "Comunicado o norma oficial publicada."
+    line_style: solid
+  - code: tecnica
+    rank: 2
+    criterion: "Informe técnico de una institución competente."
+    line_style: dashed
+  - code: prensa
+    rank: 3
+    criterion: "Reportaje periodístico con fuentes identificables."
+    line_style: dotted
