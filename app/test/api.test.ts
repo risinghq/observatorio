@@ -1,0 +1,186 @@
+import { describe, expect, test } from "bun:test";
+
+import { unzipSync, strFromU8 } from "fflate";
+
+import { createApp } from "../src/api.ts";
+import type { AppDatabase } from "../src/db/index.ts";
+import {
+  d1Db,
+  fixture,
+  sqliteDb,
+  testConfig,
+  type Fixture,
+} from "./helpers.ts";
+
+function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
+  describe(`api over ${label}`, () => {
+    let app: ReturnType<typeof createApp>;
+    let db: AppDatabase;
+    let fx: Fixture;
+
+    const get = async (path: string) => {
+      const res = await app.fetch(new Request(`http://t${path}`));
+      return { status: res.status, body: (await res.json()) as any } as const;
+    };
+
+    const setup = async () => {
+      db = await makeDb();
+      const config = testConfig();
+      app = createApp(db, config);
+      fx = await fixture(db, config);
+    };
+
+    test("catalogs lists the loaded domains", async () => {
+      await setup();
+      const { status, body } = await get("/api/v1/catalogs");
+      expect(status).toBe(200);
+      const domains = new Set(body.node_types.map((t: any) => t.domain));
+      expect(domains).toEqual(new Set(["crimen-organizado", "el-nino"]));
+      expect(
+        body.confidence_levels.find((c: any) => c.code === "judicial").rank,
+      ).toBe(1);
+    });
+
+    test("nodes lists and filters", async () => {
+      await setup();
+      let r = await get("/api/v1/nodes?domain=crimen-organizado");
+      expect(r.status).toBe(200);
+      expect(r.body.nodes.length).toBe(3);
+
+      r = await get("/api/v1/nodes?domain=crimen-organizado&type=place");
+      expect(r.body.nodes.map((n: any) => n.name)).toEqual(["Zona Portuaria"]);
+
+      r = await get("/api/v1/nodes?departamento=Callao");
+      expect(r.body.nodes.length).toBe(3);
+
+      r = await get(
+        "/api/v1/nodes?domain=crimen-organizado&confidence=judicial",
+      );
+      expect(r.body.nodes.map((n: any) => n.id).sort()).toEqual(
+        [fx.orgId, fx.placeId].sort((a, b) => a - b),
+      );
+
+      r = await get(
+        "/api/v1/nodes?domain=crimen-organizado&confidence=hipotesis",
+      );
+      expect(r.body.nodes.length).toBe(2);
+    });
+
+    test("node detail returns neighbourhood and evidence", async () => {
+      await setup();
+      const { status, body } = await get(`/api/v1/nodes/${fx.orgId}?hops=1`);
+      expect(status).toBe(200);
+      expect(body.node.name).toBe("Clan Norte");
+      expect(body.node.aliases.map((a: any) => a.alias)).toEqual([
+        "los del norte",
+      ]);
+      expect(body.edges).toHaveLength(1);
+      const edge = body.edges[0];
+      expect(edge.confidence.code).toBe("judicial");
+      expect(edge.evidence).toHaveLength(2);
+      expect(edge.evidence[0].ref).toBe("https://example.org/nota-1");
+
+      const two = await get(`/api/v1/nodes/${fx.orgId}?hops=2`);
+      expect(two.status).toBe(200);
+    });
+
+    test("node detail rejects unknown id", async () => {
+      await setup();
+      const { status } = await get("/api/v1/nodes/99999");
+      expect(status).toBe(404);
+    });
+
+    test("documents list hides article text", async () => {
+      await setup();
+      const { status, body } = await get("/api/v1/documents");
+      expect(status).toBe(200);
+      expect(body.documents).toHaveLength(2);
+      expect(body.documents[0].text).toBeUndefined();
+    });
+
+    test("export.zip contains one csv per table", async () => {
+      await setup();
+      const res = await app.fetch(new Request("http://t/api/v1/export.zip"));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("application/zip");
+      const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+      expect(Object.keys(files).sort()).toEqual([
+        "aliases.csv",
+        "documents.csv",
+        "edge_evidence.csv",
+        "edges.csv",
+        "nodes.csv",
+      ]);
+      const csv = strFromU8(files["nodes.csv"]!);
+      expect(csv).toContain("Clan Norte");
+      expect(csv.split("\n")[0]).toBe(
+        "id,name,domain,type,departamento,ubigeo,notes",
+      );
+    });
+
+    test("export neutralises spreadsheet formulas", async () => {
+      await setup();
+      const { insertNode } = await import("../src/rules.ts");
+      await insertNode(db, testConfig(), {
+        name: "=cmd|'/c calc'!A0",
+        domain: "crimen-organizado",
+        type: "place",
+      });
+      const res = await app.fetch(new Request("http://t/api/v1/export.zip"));
+      const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+      const csv = strFromU8(files["nodes.csv"]!);
+      const line = csv.split("\n").find((l) => l.includes("calc"))!;
+      expect(line.startsWith("'=")).toBe(false); // cell text, not formula
+      expect(line).toContain("'=cmd");
+    });
+
+    test("writing a person is refused when ALLOW_PERSONS is false", async () => {
+      db = await makeDb();
+      app = createApp(db, testConfig({ allowPersons: false }));
+      await fixture(db, testConfig());
+      const res = await app.fetch(
+        new Request("http://t/api/v1/nodes", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Persona Sintetica",
+            domain: "crimen-organizado",
+            type: "person",
+          }),
+        }),
+      );
+      expect(res.status).toBe(422);
+      const body = (await res.json()) as any;
+      expect(body.error).toBe("persons_disabled");
+    });
+
+    test("a reader cannot write", async () => {
+      db = await makeDb();
+      app = createApp(
+        db,
+        testConfig({ mode: "cloud" }),
+        async () => "reader@x.pe",
+      );
+      const { users } = await import("../src/db/schema.ts");
+      await db
+        .insert(users)
+        .values({ email: "reader@x.pe", role: "reader" })
+        .onConflictDoNothing();
+      const res = await app.fetch(
+        new Request("http://t/api/v1/nodes", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "X",
+            domain: "crimen-organizado",
+            type: "place",
+          }),
+        }),
+      );
+      expect(res.status).toBe(403);
+    });
+  });
+}
+
+apiSuite("bun:sqlite", sqliteDb);
+apiSuite("D1", d1Db);
