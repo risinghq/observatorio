@@ -28,10 +28,7 @@ const byPath = new Map(assets.map((a) => [a.path, a]));
 const index = byPath.get("/index.html");
 
 const app = new Hono();
-app.route(
-  "/api/v1",
-  createApi(db, config, undefined, dirSeries(config.seriesDir)),
-);
+app.route("/api/v1", createApi(db, config, dirSeries(config.seriesDir)));
 app.get("*", (c) => {
   const path = new URL(c.req.url).pathname;
   const asset = byPath.get(path) ?? index;

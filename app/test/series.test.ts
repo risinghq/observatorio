@@ -15,7 +15,7 @@ async function appWith(store: SeriesStore) {
   const db = await sqliteDb();
   const config = testConfig();
   await ensureLocalAdmin(db, config);
-  return createApp(db, config, undefined, store);
+  return createApp(db, config, store);
 }
 
 const FILES: Record<string, string> = {

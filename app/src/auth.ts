@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { getCookie } from "hono/cookie";
 
+import { sessionUser } from "./accounts.ts";
 import type { Config } from "./config.ts";
 import type { AppDatabase } from "./db/index.ts";
 import { users, type UserRole } from "./db/schema.ts";
@@ -9,6 +10,10 @@ import { users, type UserRole } from "./db/schema.ts";
 export type AuthUser = { email: string; role: UserRole };
 
 export type AppEnv = { Variables: { user: AuthUser } };
+
+// The __Host- prefix makes the browser refuse the cookie unless it is Secure,
+// has Path=/ and no Domain, so a subdomain cannot plant a session.
+export const SESSION_COOKIE = "__Host-sesion";
 
 const ROLE_RANK: Record<UserRole, number> = {
   reader: 1,
@@ -19,40 +24,6 @@ const ROLE_RANK: Record<UserRole, number> = {
 
 export function hasRole(user: AuthUser, min: UserRole): boolean {
   return ROLE_RANK[user.role] >= ROLE_RANK[min];
-}
-
-export type AccessVerifier = (request: Request) => Promise<string | null>;
-
-export function cloudflareAccessVerifier(config: Config): AccessVerifier {
-  const jwks: JWTVerifyGetKey | null = config.cfCertsUrl
-    ? createRemoteJWKSet(new URL(config.cfCertsUrl))
-    : null;
-
-  return async (request) => {
-    if (!jwks || !config.cfAccessAud || !config.cfTeamDomain) return null;
-    const token =
-      request.headers.get("Cf-Access-Jwt-Assertion") ??
-      readCookie(request.headers.get("cookie"), "CF_Authorization");
-    if (!token) return null;
-    try {
-      await jwtVerify(token, jwks, {
-        audience: config.cfAccessAud,
-        issuer: `https://${config.cfTeamDomain}.cloudflareaccess.com`,
-      });
-    } catch {
-      return null;
-    }
-    return request.headers.get("Cf-Access-Authenticated-User-Email");
-  };
-}
-
-function readCookie(header: string | null, name: string): string | null {
-  if (!header) return null;
-  for (const part of header.split(";")) {
-    const [k, ...rest] = part.trim().split("=");
-    if (k === name) return rest.join("=");
-  }
-  return null;
 }
 
 async function lookupUser(
@@ -82,17 +53,17 @@ export function ensureLocalAdmin(
     .then(() => {});
 }
 
-export function auth(
-  db: AppDatabase,
-  config: Config,
-  verify: AccessVerifier = cloudflareAccessVerifier(config),
-): MiddlewareHandler {
+// Local mode has one user and no login: the Base build runs on the analyst's
+// own machine. The cloud reads the session cookie.
+export function auth(db: AppDatabase, config: Config): MiddlewareHandler {
   return async (c, next) => {
-    const email =
-      config.mode === "local"
-        ? config.localAdminEmail
-        : await verify(c.req.raw);
-    const user = email ? await lookupUser(db, email) : null;
+    let user: AuthUser | null = null;
+    if (config.mode === "local") {
+      user = await lookupUser(db, config.localAdminEmail);
+    } else {
+      const token = getCookie(c, SESSION_COOKIE);
+      user = token ? await sessionUser(db, token, Date.now()) : null;
+    }
     if (!user) {
       return c.json({ error: "unauthorized" }, 401);
     }

@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
-const MapPage = lazy(() => import("./map/MapPage.tsx"));
-
-import { apiGet, type Me } from "./api.ts";
+import type { Session } from "./auth/session.ts";
+import { Users } from "./auth/Users.tsx";
 import { RedPage } from "./pages/Red.tsx";
 import { RevisionPage } from "./pages/Revision.tsx";
+
+const MapPage = lazy(() => import("./map/MapPage.tsx"));
 
 function Soon({ title }: { title: string }) {
   return (
@@ -15,6 +16,13 @@ function Soon({ title }: { title: string }) {
   );
 }
 
+function Gestion({ session }: { session: Session }) {
+  if (session.mode === "cloud" && session.user.role === "admin") {
+    return <Users me={session.user} />;
+  }
+  return <Soon title="Gestión" />;
+}
+
 const PAGES: Record<string, { title: string }> = {
   revision: { title: "Revisión" },
   red: { title: "Red" },
@@ -22,14 +30,15 @@ const PAGES: Record<string, { title: string }> = {
   gestion: { title: "Gestión" },
 };
 
-export function App() {
+export function App({
+  session,
+  logout,
+}: {
+  session: Session;
+  logout: () => void;
+}) {
   const [page, setPage] = useState("revision");
-  const [me, setMe] = useState<Me | null>(null);
-  useEffect(() => {
-    apiGet<{ user: Me }>("/api/v1/me")
-      .then(({ user }) => setMe(user))
-      .catch(() => {});
-  }, []);
+  const me = session.user;
   return (
     <div className="app">
       <header className="topbar">
@@ -46,6 +55,11 @@ export function App() {
             </button>
           ))}
         </nav>
+        {session.mode === "cloud" && (
+          <button type="button" className="signout" onClick={logout}>
+            Salir
+          </button>
+        )}
       </header>
       <main>
         {page === "revision" && <RevisionPage me={me} />}
@@ -55,7 +69,7 @@ export function App() {
             <MapPage />
           </Suspense>
         )}
-        {page === "gestion" && <Soon title="Gestión" />}
+        {page === "gestion" && <Gestion session={session} />}
       </main>
     </div>
   );

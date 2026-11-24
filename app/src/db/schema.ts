@@ -271,6 +271,11 @@ export const users = sqliteTable(
     email: text("email").primaryKey(),
     name: text("name"),
     role: text("role", { enum: USER_ROLES }).notNull().default("reader"),
+    // Null until the user sets a password through an invite link, and again
+    // after an admin removes their access.
+    passwordHash: text("password_hash"),
+    failedLogins: integer("failed_logins").notNull().default(0),
+    lockedUntil: integer("locked_until"),
   },
   (t) => [
     check(
@@ -279,6 +284,24 @@ export const users = sqliteTable(
     ),
   ],
 );
+
+// Sessions and invites store the SHA-256 of their token, so a read of the
+// database cannot sign anyone in. Expiries are Unix milliseconds.
+export const sessions = sqliteTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  email: text("email")
+    .notNull()
+    .references(() => users.email, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+export const invites = sqliteTable("invites", {
+  tokenHash: text("token_hash").primaryKey(),
+  email: text("email")
+    .notNull()
+    .references(() => users.email, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+});
 
 export const layout = sqliteTable("layout", {
   nodeId: integer("node_id")

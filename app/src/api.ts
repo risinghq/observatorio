@@ -3,7 +3,8 @@ import { strToU8, zipSync } from "fflate";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { auth, requireRole, type AccessVerifier, type AppEnv } from "./auth.ts";
+import { sessionRoutes, userRoutes } from "./account-api.ts";
+import { auth, requireRole, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { filteredGraph, graphStats } from "./graph.ts";
 import { recomputeLayout } from "./layout.ts";
@@ -27,17 +28,21 @@ type Env = AppEnv;
 export function createApi(
   db: AppDatabase,
   config: Config,
-  verify?: AccessVerifier,
   series?: SeriesStore,
 ): Hono<Env> {
   const api = new Hono<Env>();
 
-  api.use("/*", auth(db, config, verify));
+  // Hono runs handlers in the order they are added, so the routes added
+  // before auth answer without a session.
+  api.route("/auth", sessionRoutes(db));
+
+  api.use("/*", auth(db, config));
   api.use("/*", requireRole("reader"));
 
   api.route("/series", seriesRoutes(series));
+  api.route("/users", userRoutes(db));
 
-  api.get("/me", (c) => c.json({ user: c.get("user") }));
+  api.get("/me", (c) => c.json({ user: c.get("user"), mode: config.mode }));
 
   api.get("/catalogs", async (c) => {
     const domain = c.req.query("domain");
@@ -347,11 +352,10 @@ export function createApi(
 export function createApp(
   db: AppDatabase,
   config: Config,
-  verify?: AccessVerifier,
   series?: SeriesStore,
 ): Hono<Env> {
   const app = new Hono<Env>();
-  app.route("/api/v1", createApi(db, config, verify, series));
+  app.route("/api/v1", createApi(db, config, series));
   return app;
 }
 

@@ -11,19 +11,10 @@ type Bindings = {
   SERIES?: R2Bucket;
   ALLOW_PERSONS?: string;
   LOCAL_ADMIN_EMAIL?: string;
-  CF_TEAM_DOMAIN?: string;
-  CF_ACCESS_AUD?: string;
-  CF_CERTS_URL?: string;
 };
 
 function configKey(config: Config): string {
-  return [
-    config.allowPersons,
-    config.localAdminEmail,
-    config.cfTeamDomain,
-    config.cfAccessAud,
-    config.cfCertsUrl,
-  ].join("|");
+  return [config.allowPersons, config.localAdminEmail].join("|");
 }
 
 let isolate: { key: string; app: Hono } | null = null;
@@ -37,12 +28,7 @@ export default {
       const app = new Hono();
       app.route(
         "/api/v1",
-        createApi(
-          db,
-          config,
-          undefined,
-          env.SERIES ? r2Series(env.SERIES) : undefined,
-        ),
+        createApi(db, config, env.SERIES ? r2Series(env.SERIES) : undefined),
       );
       app.all("*", (c) => env.ASSETS.fetch(c.req.raw));
       isolate = { key, app };
