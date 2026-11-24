@@ -8,6 +8,7 @@ import { runCli } from "./cli.ts";
 import { resolveConfig } from "./config.ts";
 import { BunSqliteD1 } from "./db/bun-d1.ts";
 import { applyMigrations, openDatabase } from "./db/index.ts";
+import { dirSeries } from "./series-dir.ts";
 import { assets } from "./web-assets.generated.ts";
 
 const config = resolveConfig("local", process.env);
@@ -27,7 +28,10 @@ const byPath = new Map(assets.map((a) => [a.path, a]));
 const index = byPath.get("/index.html");
 
 const app = new Hono();
-app.route("/api/v1", createApi(db, config));
+app.route(
+  "/api/v1",
+  createApi(db, config, undefined, dirSeries(config.seriesDir)),
+);
 app.get("*", (c) => {
   const path = new URL(c.req.url).pathname;
   const asset = byPath.get(path) ?? index;

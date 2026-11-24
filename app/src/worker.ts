@@ -3,10 +3,12 @@ import { Hono } from "hono";
 import { createApi } from "./api.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { openDatabase } from "./db/index.ts";
+import { r2Series } from "./series.ts";
 
 type Bindings = {
   DB: D1Database;
   ASSETS: Fetcher;
+  SERIES?: R2Bucket;
   ALLOW_PERSONS?: string;
   LOCAL_ADMIN_EMAIL?: string;
   CF_TEAM_DOMAIN?: string;
@@ -33,7 +35,15 @@ export default {
     if (!isolate || isolate.key !== key) {
       const db = openDatabase(env.DB);
       const app = new Hono();
-      app.route("/api/v1", createApi(db, config));
+      app.route(
+        "/api/v1",
+        createApi(
+          db,
+          config,
+          undefined,
+          env.SERIES ? r2Series(env.SERIES) : undefined,
+        ),
+      );
       app.all("*", (c) => env.ASSETS.fetch(c.req.raw));
       isolate = { key, app };
     }

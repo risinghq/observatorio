@@ -7,6 +7,7 @@ export type Config = {
   port: number;
   localAdminEmail: string;
   catalogsDir: string | null;
+  seriesDir: string;
   cfTeamDomain: string | null;
   cfAccessAud: string | null;
   cfCertsUrl: string | null;
@@ -29,6 +30,7 @@ export function resolveConfig(mode: RuntimeMode, env: Env): Config {
     localAdminEmail:
       str(env, "LOCAL_ADMIN_EMAIL") ?? "admin@observatorio.local",
     catalogsDir: str(env, "CATALOGS_DIR") ?? null,
+    seriesDir: str(env, "SERIES_DIR") ?? "series",
     cfTeamDomain,
     cfAccessAud: str(env, "CF_ACCESS_AUD") ?? null,
     cfCertsUrl:

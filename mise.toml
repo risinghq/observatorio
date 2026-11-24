@@ -21,6 +21,7 @@ description = "Lint and format-check the repository"
 run = """
 oxlint app
 oxfmt --check 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md' 'catalogs/*.yaml' '!**/*.generated.ts'
+cd pipelines && uv run ruff check && uv run ruff format --check
 """
 
 [tasks.fix]
@@ -30,8 +31,19 @@ run = "oxfmt 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.
 # bun:test over vitest: bun:sqlite only exists under the Bun runtime,
 # and the suite must drive it next to real D1.
 [tasks.test]
-description = "Run the API suite against both runtimes"
-run = "cd app && bun test --timeout=15000"
+description = "Run the API suite against both runtimes and the pipeline tests"
+run = """
+cd app && bun test --timeout=15000
+cd ../pipelines && uv run pytest -q
+"""
+
+[tasks.series]
+description = "Download SIDPOL, INEI and IGN and write the map series to app/series"
+run = "cd pipelines && uv run python -m pipelines.series ../app/series"
+
+[tasks."series:push"]
+description = "Upload app/series to the observatorio-series R2 bucket"
+run = "cd app && bun scripts/push-series.ts series"
 
 [tasks.check]
 description = "Typecheck, lint and test"
