@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - run: mise run install
+      - run: mise run check
+
+  binary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - run: cd app && bun install
+      - run: cd app && bun run build
+      - name: smoke run
+        run: |
+          cd app
+          DB_PATH=/tmp/ci.db PORT=8787 ./observatorio seed
+          DB_PATH=/tmp/ci.db PORT=8787 ./observatorio &
+          for i in $(seq 1 30); do
+            sleep 1
+            if curl -sf http://localhost:8787/api/v1/catalogs > /tmp/catalogs.json; then break; fi
+          done
+          kill %1
+          grep -q '"crimen-organizado"' /tmp/catalogs.json
