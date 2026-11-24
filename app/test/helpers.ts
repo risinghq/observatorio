@@ -30,15 +30,36 @@ export async function sqliteDb(): Promise<AppDatabase> {
   return openDatabase(d1);
 }
 
+// One Miniflare per test process: each instance starts a workerd with about
+// fifteen threads, and one per test exhausted the host's task limit.
+// test/setup.ts disposes it after the run.
+let miniflare: Miniflare | undefined;
+
+export async function disposeMiniflare() {
+  await miniflare?.dispose();
+  miniflare = undefined;
+}
+
+/** The shared D1, migrated and emptied of rows, so each test starts clean. */
 export async function d1Db(): Promise<AppDatabase> {
-  const mf = new Miniflare({
+  miniflare ??= new Miniflare({
     modules: true,
     script: "export default {}",
     compatibilityDate: "2026-08-01",
     d1Databases: ["DB"],
   });
-  const d1 = await mf.getD1Database("DB");
+  const d1 = await miniflare.getD1Database("DB");
   await applyMigrations(d1);
+  const { results } = await d1
+    .prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table'
+       AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != '_migrations'`,
+    )
+    .all<{ name: string }>();
+  await d1.batch([
+    d1.prepare("PRAGMA defer_foreign_keys = on"),
+    ...results.map((t) => d1.prepare(`DELETE FROM "${t.name}"`)),
+  ]);
   return openDatabase(d1);
 }
 
