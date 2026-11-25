@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 
 import { parseCatalog } from "../src/catalogs.ts";
 import { harvestDocument } from "../src/harvest.ts";
+import {
+  ARCHIVES,
+  months,
+  parseArchive,
+  withPageMeta,
+  type Archive,
+} from "../scripts/harvest/archives.ts";
 import { articleText, decodeBody } from "../scripts/harvest/article.ts";
 import {
   buildTask,
@@ -81,6 +88,75 @@ describe("feeds", () => {
 
   test("a non-web link has no ref", () => {
     expect(canonicalRef("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("archives", () => {
+  const [infobae, exitosa] = ARCHIVES as [Archive, Archive];
+
+  test("months run newest first across a year", () => {
+    expect(months("2025-11", "2026-02")).toEqual([
+      "2026-02",
+      "2026-01",
+      "2025-12",
+      "2025-11",
+    ]);
+  });
+
+  test("Infobae lists one sitemap per day of the month", () => {
+    const urls = infobae.urls("2024-02");
+    expect(urls).toHaveLength(29);
+    expect(urls[28]).toBe(
+      "https://www.infobae.com/arc/outboundfeeds/sitemap/2024-02-29/",
+    );
+  });
+
+  test("an Infobae day keeps Peru stories of its month only", () => {
+    const xml = `<urlset>
+<url><loc>https://www.infobae.com/peru/2024/03/12/extorsionadores-atacan-una-combi/</loc><lastmod>2024-03-12T10:00:00Z</lastmod></url>
+<url><loc>https://www.infobae.com/peru/2023/11/02/nota-actualizada/</loc></url>
+<url><loc>https://www.infobae.com/america/2024/03/12/otra/</loc></url>
+</urlset>`;
+    expect(parseArchive(xml, infobae, "2024-03")).toEqual([
+      {
+        ref: "https://www.infobae.com/peru/2024/03/12/extorsionadores-atacan-una-combi/",
+        outlet: "Infobae",
+        title: "extorsionadores atacan una combi",
+        published: "2024-03-12",
+        description: "",
+      },
+    ]);
+  });
+
+  test("an Exitosa month keeps stories, whose slug lacks a date", () => {
+    const xml = `<urlset>
+<url><loc>https://www.exitosanoticias.pe/policiales/sicarios-asesinan-a-chofer-n123873</loc></url>
+<url><loc>https://www.exitosanoticias.pe/policiales/</loc></url>
+</urlset>`;
+    const [item, ...rest] = parseArchive(xml, exitosa, "2024-03");
+    expect(rest).toEqual([]);
+    expect(item?.title).toBe("sicarios asesinan a chofer");
+    expect(item?.published).toBeUndefined();
+  });
+
+  test("the page's title, description and Lima day replace the slug's", () => {
+    const html = `<head>
+<meta property="og:title" content="Fuerza Popular: &quot;voces oportunistas&quot;" />
+<meta property="og:description" content='Dice que es "grave"' />
+<meta property="article:published_time" content="2024-03-13T03:45:02.250Z"/>
+</head>`;
+    const item = {
+      ref: "https://x.pe/a-n1",
+      outlet: "Exitosa",
+      title: "fuerza popular",
+      description: "",
+    };
+    expect(withPageMeta(item, html)).toEqual({
+      ...item,
+      title: 'Fuerza Popular: "voces oportunistas"',
+      description: 'Dice que es "grave"',
+      published: "2024-03-12",
+    });
   });
 });
 

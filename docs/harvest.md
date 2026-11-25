@@ -61,6 +61,34 @@ bun run harvest --tagger deepseek --model deepseek-flash
 ```
 
 A failed story is not recorded, so the next run tries it again.
+
+## Archives
+
+`--from YYYY-MM` reads the outlets' monthly archives instead of their feeds,
+from `--to` (the current month by default) back to `--from`. The archives are
+fixed in `app/scripts/harvest/archives.ts`, not in the `sources` table, because
+each one is a URL pattern per month:
+
+- Infobae: one sitemap per day for the whole site,
+  `https://www.infobae.com/arc/outboundfeeds/sitemap/YYYY-MM-DD/`, filtered to
+  `/peru/`. A story is listed again on the day it changed, so the date in its
+  URL decides its month.
+- Exitosa: `https://www.exitosanoticias.pe/sitemapNoticias{YYYYMM}.xml`, about
+  2,000 stories a month back to at least 2019-01.
+
+The other outlets' sitemaps list the last days only; dated sitemap paths
+answered 404 on 2026-11-25. An archive entry carries only its URL, so the
+keyword filter reads the slug as the title. Before tagging, the page's
+`og:title`, `og:description` and `article:published_time` replace it.
+
+The run goes month by month, newest first. `--limit` caps the stories for the
+whole run. A story it finished is known to the API, so a stopped run resumes
+when it is started again with the same range. March 2024 listed 5,651 stories,
+and 714 named a domain's keyword.
+
+```sh
+bun run harvest --from 2024-01 --to 2026-11 --limit 2000 --concurrency 8
+```
 `OBSERVATORIO_URL` points it at another deployment. The script fetches with a
 browser User-Agent because some outlets refuse a bot's.
 
@@ -79,10 +107,5 @@ database. The deploy writes `catalogs/*.yaml` to D1 on every push to `master`.
   seeded the feeds that answered on 2026-11-24. Perú21 refuses scripted reads,
   and Ojo Público and Canal N publish no feed. Exitosa has no feed either, so
   its news sitemap is read on every run (`0008_exitosa_source.sql`).
-- Exitosa keeps a full archive in monthly sitemaps,
-  `https://www.exitosanoticias.pe/sitemapNoticias{YYYYMM}.xml`, about 2,000
-  stories a month back to at least 2019-01. Its entries carry a URL and no title
-  or date; the slug holds the title. No source reads it yet: a backfill of years
-  would bury the review queue.
 - The harvest decodes each page in the charset its `Content-Type` names. Exitosa
   serves its articles in ISO-8859-1.
