@@ -4,7 +4,9 @@
 //
 //   bun scripts/harvest.ts [--tagger sonnet|deepseek] [--model M]
 //                          [--limit 40] [--concurrency 3] [--backfill]
-//                          [--dry-run]
+//                          [--from YYYY-MM [--to YYYY-MM]] [--dry-run]
+//
+// --from reads the outlets' monthly archives instead of their feeds.
 //
 // HARVEST_TOKEN and DEEPSEEK_API_KEY, or the files harvest.token and
 // deepseek.key in ~/.config/observatorio, hold the keys. OBSERVATORIO_URL
@@ -16,6 +18,12 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { parseCatalog, type Catalog } from "../src/catalogs.ts";
+import {
+  ARCHIVES,
+  months,
+  parseArchive,
+  withPageMeta,
+} from "./harvest/archives.ts";
 import { articleText, decodeBody } from "./harvest/article.ts";
 import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
 import { parseFeed, type FeedItem, type Source } from "./harvest/feeds.ts";
@@ -39,6 +47,8 @@ const { values: args } = parseArgs({
     limit: { type: "string", default: "40" },
     concurrency: { type: "string", default: "3" },
     backfill: { type: "boolean", default: false },
+    from: { type: "string" },
+    to: { type: "string" },
     "dry-run": { type: "boolean", default: false },
   },
 });
@@ -138,29 +148,21 @@ async function pool<T>(
   );
 }
 
-async function main(): Promise<void> {
-  // A dry run also needs the token: the sources live in the database.
-  const token = await readSecret("HARVEST_TOKEN", "harvest.token");
-  if (!token) throw new Error("no HARVEST_TOKEN");
-  const call = api(token);
-  const { allowPersons } = await call<{ allowPersons: boolean }>("/setup");
+type Call = ReturnType<typeof api>;
+type Candidate = { item: FeedItem; domains: string[] };
+type Tally = { stored: number; skipped: number; failed: number };
+type Terms = Parameters<typeof pickDomains>[2];
 
-  const catalogs = await loadCatalogs();
-  const tasks = new Map(
-    catalogs.map((c) => [c.domain, buildTask(c, allowPersons)]),
-  );
-  const terms = catalogs.map((c) => ({
-    domain: c.domain,
-    keywords: c.harvest!.keywords,
-    exclude: c.harvest!.exclude,
-  }));
-
+/** The items a domain names that the API has not stored or skipped for it. */
+async function selectFresh(
+  call: Call,
+  items: FeedItem[],
+  terms: Terms,
+  max: number,
+): Promise<Candidate[]> {
   const seen = new Set<string>();
-  const candidates: { item: FeedItem; domains: string[] }[] = [];
-  const { sources } = await call<{ sources: Source[] }>(
-    args.backfill ? "/sources?backfill=1" : "/sources",
-  );
-  for (const item of await readFeeds(sources)) {
+  const candidates: Candidate[] = [];
+  for (const item of items) {
     if (seen.has(item.ref)) continue;
     seen.add(item.ref);
     const domains = pickDomains(item.title, item.description, terms);
@@ -186,65 +188,145 @@ async function main(): Promise<void> {
     .sort((a, b) =>
       (b.item.published ?? "").localeCompare(a.item.published ?? ""),
     )
-    .slice(0, limit);
+    .slice(0, max);
   console.log(
     `${seen.size} items, ${candidates.length} on a domain, ${fresh.length} new`,
   );
+  return fresh;
+}
 
-  const tally = { stored: 0, skipped: 0, failed: 0 };
+/** An archive month's stories, from every outlet whose sitemap answers. */
+async function readMonth(month: string): Promise<FeedItem[]> {
+  const items: FeedItem[] = [];
+  for (const archive of ARCHIVES) {
+    const lists = await Promise.allSettled(
+      archive
+        .urls(month)
+        .map(async (url) => parseArchive(await get(url), archive, month)),
+    );
+    lists.forEach((r, i) => {
+      if (r.status === "fulfilled") items.push(...r.value);
+      else console.error(`archive ${archive.urls(month)[i]}: ${r.reason}`);
+    });
+  }
+  return items;
+}
+
+async function tagAll(
+  call: Call,
+  tagger: Tagger,
+  tasks: Map<string, ReturnType<typeof buildTask>>,
+  fresh: Candidate[],
+  tally: Tally,
+  // An archive item carries only its URL; its page names the story.
+  fromArchive: boolean,
+): Promise<void> {
+  await pool(fresh, concurrency, async ({ item: listed, domains }) => {
+    let item = listed;
+    try {
+      let text = "";
+      try {
+        const html = await get(item.ref);
+        if (fromArchive) item = withPageMeta(item, html);
+        text = await articleText(html);
+      } catch (err) {
+        console.error(`article ${item.ref}: ${err}`);
+      }
+      if (text.length < MIN_TEXT && item.description.length > text.length) {
+        text = item.description;
+      }
+      for (const domain of domains) {
+        const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
+        const doc = toDocument(item, domain, x);
+        if (dryRun) {
+          console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
+          continue;
+        }
+        if (!x.relevant) {
+          await call("/skip", {
+            ref: item.ref,
+            domain,
+            reason: `off ${domain}`,
+          });
+          tally.skipped++;
+          console.log(`skip ${item.ref}`);
+          continue;
+        }
+        const r = await call<{
+          mentions: number;
+          claims: number;
+          dropped: string[];
+        }>("/documents", doc);
+        tally.stored++;
+        console.log(
+          `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
+            (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+        );
+      }
+    } catch (err) {
+      tally.failed++;
+      console.error(`failed ${item.ref}: ${err}`);
+    }
+  });
+}
+
+async function main(): Promise<void> {
+  // A dry run also needs the token: the sources live in the database.
+  const token = await readSecret("HARVEST_TOKEN", "harvest.token");
+  if (!token) throw new Error("no HARVEST_TOKEN");
+  const call = api(token);
+  const { allowPersons } = await call<{ allowPersons: boolean }>("/setup");
+
+  const catalogs = await loadCatalogs();
+  const tasks = new Map(
+    catalogs.map((c) => [c.domain, buildTask(c, allowPersons)]),
+  );
+  const terms = catalogs.map((c) => ({
+    domain: c.domain,
+    keywords: c.harvest!.keywords,
+    exclude: c.harvest!.exclude,
+  }));
+
+  const tally: Tally = { stored: 0, skipped: 0, failed: 0 };
+  let tried = 0;
   const tagger = await openTagger();
   try {
-    await pool(fresh, concurrency, async ({ item, domains }) => {
-      try {
-        let text = "";
-        try {
-          text = await articleText(await get(item.ref));
-        } catch (err) {
-          console.error(`article ${item.ref}: ${err}`);
-        }
-        if (text.length < MIN_TEXT && item.description.length > text.length) {
-          text = item.description;
-        }
-        for (const domain of domains) {
-          const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
-          const doc = toDocument(item, domain, x);
-          if (dryRun) {
-            console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
-            continue;
-          }
-          if (!x.relevant) {
-            await call("/skip", {
-              ref: item.ref,
-              domain,
-              reason: `off ${domain}`,
-            });
-            tally.skipped++;
-            console.log(`skip ${item.ref}`);
-            continue;
-          }
-          const r = await call<{
-            mentions: number;
-            claims: number;
-            dropped: string[];
-          }>("/documents", doc);
-          tally.stored++;
-          console.log(
-            `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-              (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
-          );
-        }
-      } catch (err) {
-        tally.failed++;
-        console.error(`failed ${item.ref}: ${err}`);
+    if (args.from) {
+      const to = args.to ?? new Date().toISOString().slice(0, 7);
+      // Newest month first, so an interrupted run resumes where it stopped:
+      // the stories it finished are known to the API and are not read again.
+      for (const month of months(args.from, to)) {
+        if (tried >= limit) break;
+        console.log(`month ${month}`);
+        const fresh = await selectFresh(
+          call,
+          await readMonth(month),
+          terms,
+          limit - tried,
+        );
+        tried += fresh.length;
+        await tagAll(call, tagger, tasks, fresh, tally, true);
       }
-    });
+    } else {
+      const { sources } = await call<{ sources: Source[] }>(
+        args.backfill ? "/sources?backfill=1" : "/sources",
+      );
+      const fresh = await selectFresh(
+        call,
+        await readFeeds(sources),
+        terms,
+        limit,
+      );
+      tried = fresh.length;
+      await tagAll(call, tagger, tasks, fresh, tally, false);
+    }
   } finally {
     await tagger.close();
   }
   console.log(
     `stored ${tally.stored}, skipped ${tally.skipped}, failed ${tally.failed}`,
   );
-  if (fresh.length > 0 && tally.failed === fresh.length) process.exit(1);
+  if (tried > 0 && tally.failed === tried) process.exit(1);
 }
 
 await main();
