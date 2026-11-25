@@ -150,6 +150,36 @@ type Mention = {
   domain: string;
 };
 
+function QueuePages({
+  page,
+  count,
+  onPage,
+}: {
+  page: number;
+  count: number;
+  onPage: (page: number) => void;
+}) {
+  return (
+    <nav aria-label="Páginas de la cola" className="filter-bar">
+      <button
+        type="button"
+        disabled={page === 0}
+        onClick={() => onPage(page - 1)}
+      >
+        Anterior
+      </button>
+      <span>Página {page + 1}</span>
+      <button
+        type="button"
+        disabled={count < 100}
+        onClick={() => onPage(page + 1)}
+      >
+        Siguiente
+      </button>
+    </nav>
+  );
+}
+
 function MentionsQueue({
   me,
   catalogs,
@@ -158,6 +188,7 @@ function MentionsQueue({
   catalogs: Catalogs;
 }) {
   const [rows, setRows] = useState<Mention[]>([]);
+  const [page, setPage] = useState(0);
   const [sel, toggle, clear] = useSelection();
   const [result, setResult] = useState<BatchResult | null>(null);
   const [search, setSearch] = useState("");
@@ -166,10 +197,10 @@ function MentionsQueue({
   const canWrite = hasRole(me, "analyst");
 
   const load = useCallback(() => {
-    apiGet<{ mentions: Mention[] }>("/api/v1/review/mentions")
+    apiGet<{ mentions: Mention[] }>(`/api/v1/review/mentions?page=${page}`)
       .then((d) => setRows(d.mentions))
       .catch(() => setRows([]));
-  }, []);
+  }, [page]);
   useEffect(load, [load]);
 
   const single = sel.size === 1 ? rows.find((r) => r.id === [...sel][0]) : null;
@@ -213,6 +244,14 @@ function MentionsQueue({
         </div>
       )}
       <ResultLine result={result} />
+      <QueuePages
+        page={page}
+        count={rows.length}
+        onPage={(next) => {
+          clear();
+          setPage(next);
+        }}
+      />
       <table>
         <thead>
           <tr>
@@ -351,6 +390,7 @@ type Claim = {
 
 function ClaimsQueue({ me }: { me: Me | null }) {
   const [rows, setRows] = useState<Claim[]>([]);
+  const [page, setPage] = useState(0);
   const [sel, toggle, clear] = useSelection();
   const [result, setResult] = useState<BatchResult | null>(null);
   const [validFrom, setValidFrom] = useState("");
@@ -358,10 +398,10 @@ function ClaimsQueue({ me }: { me: Me | null }) {
   const canWrite = hasRole(me, "analyst");
 
   const load = useCallback(() => {
-    apiGet<{ claims: Claim[] }>("/api/v1/review/claims")
+    apiGet<{ claims: Claim[] }>(`/api/v1/review/claims?page=${page}`)
       .then((d) => setRows(d.claims))
       .catch(() => setRows([]));
-  }, []);
+  }, [page]);
   useEffect(load, [load]);
 
   const single = sel.size === 1 ? rows.find((r) => r.id === [...sel][0]) : null;
@@ -411,6 +451,14 @@ function ClaimsQueue({ me }: { me: Me | null }) {
         </div>
       )}
       <ResultLine result={result} />
+      <QueuePages
+        page={page}
+        count={rows.length}
+        onPage={(next) => {
+          clear();
+          setPage(next);
+        }}
+      />
       <table>
         <thead>
           <tr>
@@ -614,6 +662,7 @@ function DocumentsQueue({
   catalogs: Catalogs;
 }) {
   const [rows, setRows] = useState<ReviewDoc[]>([]);
+  const [page, setPage] = useState(0);
   const [q, setQ] = useState("");
   const [pending, setPending] = useState(false);
   const [note, setNote] = useState("");
@@ -625,10 +674,11 @@ function DocumentsQueue({
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (pending) params.set("pending", "1");
+    params.set("page", String(page));
     apiGet<{ documents: ReviewDoc[] }>(`/api/v1/review/documents?${params}`)
       .then((d) => setRows(d.documents))
       .catch(() => setRows([]));
-  }, [q, pending]);
+  }, [q, pending, page]);
   useEffect(() => {
     const t = setTimeout(load, 200);
     return () => clearTimeout(t);
@@ -698,19 +748,26 @@ function DocumentsQueue({
           <input
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setPage(0);
+              setQ(e.target.value);
+            }}
           />
         </label>
         <label className="check">
           <input
             type="checkbox"
             checked={pending}
-            onChange={(e) => setPending(e.target.checked)}
+            onChange={(e) => {
+              setPage(0);
+              setPending(e.target.checked);
+            }}
           />
           Con propuestas pendientes
         </label>
       </div>
       {note && <output className="batch-result">{note}</output>}
+      <QueuePages page={page} count={rows.length} onPage={setPage} />
       <table>
         <thead>
           <tr>
