@@ -8,43 +8,11 @@ import { RedPage } from "../src/pages/Red.tsx";
 import { RevisionPage } from "../src/pages/Revision.tsx";
 import { VistasPage, weekBars } from "../src/pages/Vistas.tsx";
 
-const sigmaCalls = vi.hoisted(() => ({
-  ctor: 0,
-  order: 0,
-  refresh: 0,
-  handlers: new Map<string, (e: Record<string, unknown>) => void>(),
-}));
-
-// The focus test counts constructions and refreshes, so sigma is replaced
-// with a recorder; the edge layer still draws on Chromium's real canvas.
-vi.mock("sigma", () => ({
-  default: class {
-    constructor(graph: { order: number }) {
-      sigmaCalls.ctor++;
-      sigmaCalls.order = graph.order;
-    }
-    setSetting() {}
-    on(name: string, fn: (e: Record<string, unknown>) => void) {
-      sigmaCalls.handlers.set(name, fn);
-    }
-    getCamera() {
-      return { on: () => {} };
-    }
-    refresh() {
-      sigmaCalls.refresh++;
-    }
-    graphToViewport() {
-      return { x: 0, y: 0 };
-    }
-    kill() {}
-  },
-}));
-
 type Req = { url: string; body?: string; contentType?: string };
 
 let captured: Req[] = [];
 
-function installFetch(routes: [RegExp, unknown][]) {
+function installFetch(routes: [RegExp, unknown, number?][]) {
   captured = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     captured.push({
@@ -53,13 +21,15 @@ function installFetch(routes: [RegExp, unknown][]) {
       contentType: (init?.headers as Record<string, string>)?.["content-type"],
     });
     const hit = routes.find(([re]) => re.test(url));
-    return Response.json(hit?.[1] ?? {});
+    return Response.json(hit?.[1] ?? {}, { status: hit?.[2] ?? 200 });
   });
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  history.replaceState(null, "", "/");
+  localStorage.clear();
 });
 
 function render() {
@@ -82,20 +52,36 @@ const CATALOGS = {
 };
 
 describe("web ui", () => {
-  test("the real /me shape gives an admin the recompute control", async () => {
+  test("a reader's nav holds only the pages a reader can use", async () => {
+    installFetch([
+      [ME_URL, { user: { email: "a@b.c", role: "reader" }, mode: "local" }],
+      [/\/api\/v1\/views$/, { views: [] }],
+      [/\/api\/v1\/actors/, { actors: [] }],
+    ]);
+    history.replaceState(null, "", "/gestion");
+    const { el, root } = render();
+    root.render(
+      <Gate>
+        {(session, logout) => <App session={session} logout={logout} />}
+      </Gate>,
+    );
+    const nav = () =>
+      [...el.querySelectorAll(".nav button")].map((b) => b.textContent);
+    await vi.waitFor(() => expect(nav()).toEqual(["Vistas", "Red", "Mapa"]));
+    // A link to a page beyond the role lands on Vistas, not on a refusal.
+    expect(el.querySelector(".nav [aria-current=page]")?.textContent).toBe(
+      "Vistas",
+    );
+
+    button(el, "Red")!.click();
+    await vi.waitFor(() => expect(location.pathname).toBe("/red"));
+    expect(el.querySelector("h1")?.textContent).toBe("Red");
+    root.unmount();
+  });
+
+  test("an admin's nav reaches review, the manual and the catalog", async () => {
     installFetch([
       [ME_URL, { user: { email: "a@b.c", role: "admin" }, mode: "local" }],
-      [
-        /\/api\/v1\/review\//,
-        { mentions: [], claims: [], pairs: [], documents: [] },
-      ],
-      [/\/api\/v1\/catalogs/, CATALOGS],
-      [
-        /\/api\/v1\/stats/,
-        { nodes: 0, edges: 0, documents: 0, edgesByTopConfidence: {} },
-      ],
-      [/\/api\/v1\/nodes/, { nodes: [] }],
-      [/\/api\/v1\/graph/, { nodes: [], edges: [] }],
       [/\/api\/v1\/views$/, { views: [] }],
     ]);
     const { el, root } = render();
@@ -104,11 +90,171 @@ describe("web ui", () => {
         {(session, logout) => <App session={session} logout={logout} />}
       </Gate>,
     );
-    await vi.waitFor(() => expect(button(el, "Red")).toBeDefined());
-    button(el, "Red")!.click();
     await vi.waitFor(() =>
-      expect(el.textContent).toContain("Recalcular disposición"),
+      expect(
+        [...el.querySelectorAll(".nav button")].map((b) => b.textContent),
+      ).toEqual(["Vistas", "Red", "Mapa", "Revisión", "Manual", "Gestión"]),
     );
+    root.unmount();
+  });
+
+  test("Red lists the most connected, then searches what the reader types", async () => {
+    installFetch([
+      [
+        /\/api\/v1\/actors/,
+        {
+          actors: [
+            {
+              id: 1,
+              name: "Clan Norte",
+              type: "organization",
+              departamento: "La Libertad",
+              degree: 4,
+            },
+          ],
+        },
+      ],
+      [/\/api\/v1\/nodes\?/, { nodes: [] }],
+    ]);
+    const go = vi.fn();
+    const { el, root } = render();
+    root.render(<RedPage go={go} area="crimen-organizado" />);
+
+    await vi.waitFor(() => expect(el.textContent).toContain("Clan Norte"));
+    expect(captured.at(-1)!.url).toBe(
+      "/api/v1/actors?domain=crimen-organizado&limit=12",
+    );
+    const link = [
+      ...el.querySelectorAll<HTMLAnchorElement>(".node-list a"),
+    ][0]!;
+    expect(link.getAttribute("href")).toBe("/red/1");
+    expect(el.textContent).toContain("Organización · La Libertad");
+    link.click();
+    expect(go).toHaveBeenLastCalledWith({ page: "red", node: 1 });
+
+    const input = el.querySelector<HTMLInputElement>("input[type=search]")!;
+    const set = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!;
+    set.call(input, "zzz");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(el.textContent).toContain("Nada coincide con «zzz»"),
+    );
+    expect(captured.at(-1)!.url).toBe(
+      "/api/v1/nodes?domain=crimen-organizado&q=zzz",
+    );
+    root.unmount();
+  });
+
+  test("a profile groups relations as sentences and shows their sources", async () => {
+    const evidence = {
+      edgeId: 10,
+      documentId: 9,
+      ref: "https://diario.pe/nota",
+      outlet: "Diario",
+      published: "2026-11-20",
+      title: "Capturan a cabecilla",
+      restricted: false,
+      confidence: "prensa",
+      rank: 3,
+      reviewed: true,
+      excerpt: "El clan cobraba cupos en el puerto.",
+    };
+    installFetch([
+      [
+        /\/api\/v1\/nodes\/1$/,
+        {
+          node: {
+            id: 1,
+            name: "Clan Norte",
+            type: "organization",
+            departamento: "La Libertad",
+            ubigeo: null,
+            notes: null,
+            domains: ["crimen-organizado"],
+            aliases: ["Los del Norte"],
+            attributes: [],
+          },
+          relations: [
+            {
+              id: 10,
+              typeDomain: "crimen-organizado",
+              type: "OPERATES_IN",
+              direction: "out",
+              other: {
+                id: 2,
+                name: "Trujillo",
+                type: "place",
+                departamento: "La Libertad",
+              },
+              validFrom: null,
+              validTo: null,
+              confidence: "prensa",
+              reviewed: true,
+              evidence: [evidence],
+            },
+            {
+              id: 11,
+              typeDomain: "crimen-organizado",
+              type: "LEADS",
+              direction: "in",
+              other: {
+                id: 3,
+                name: "Alias Gordo",
+                type: "person",
+                departamento: null,
+              },
+              validFrom: null,
+              validTo: null,
+              confidence: "prensa",
+              reviewed: false,
+              evidence: [
+                {
+                  ...evidence,
+                  edgeId: 11,
+                  documentId: null,
+                  title: null,
+                  reviewed: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    ]);
+    const go = vi.fn();
+    const { el, root } = render();
+    root.render(<RedPage go={go} node={1} />);
+
+    await vi.waitFor(() =>
+      expect(el.querySelector("h1")?.textContent).toBe("Clan Norte"),
+    );
+    expect(el.textContent).toContain("También: Los del Norte");
+    const headings = [...el.querySelectorAll(".relation-group h2")].map(
+      (h) => h.firstChild?.textContent,
+    );
+    expect(headings).toEqual(["Clan Norte opera en", "Dirige Clan Norte"]);
+    expect(el.querySelector(".relation .warn")?.textContent).toBe(
+      "Sin revisar",
+    );
+    expect(el.textContent).toContain("Capturan a cabecilla");
+    expect(el.textContent).toContain("Fuente eliminada");
+    // One SVG link per neighbour steps to its profile.
+    expect(el.querySelectorAll(".ego-node")).toHaveLength(2);
+    expect(el.querySelector(".ego-edge.unreviewed")).not.toBeNull();
+    root.unmount();
+  });
+
+  test("a merged-away node explains itself instead of failing", async () => {
+    installFetch([[/\/api\/v1\/nodes\/7$/, { error: "not_found" }, 404]]);
+    const { el, root } = render();
+    root.render(<RedPage go={vi.fn()} node={7} />);
+    await vi.waitFor(() =>
+      expect(el.textContent).toContain("Pudo fusionarse con otro"),
+    );
+    expect(el.querySelector(".back-link")?.getAttribute("href")).toBe("/red");
     root.unmount();
   });
 
@@ -412,87 +558,6 @@ describe("web ui", () => {
     root.unmount();
   });
 
-  test("focus changes refresh sigma instead of rebuilding it", async () => {
-    sigmaCalls.ctor = 0;
-    sigmaCalls.order = 0;
-    sigmaCalls.refresh = 0;
-    sigmaCalls.handlers.clear();
-    installFetch([
-      [/\/api\/v1\/catalogs/, CATALOGS],
-      [
-        /\/api\/v1\/stats/,
-        { nodes: 2, edges: 1, documents: 0, edgesByTopConfidence: {} },
-      ],
-      [
-        /\/api\/v1\/nodes\/1/,
-        {
-          node: {
-            id: 1,
-            name: "A",
-            type: "person",
-            domains: ["crimen-organizado"],
-            departamento: null,
-            aliases: [],
-            attributes: [],
-          },
-          nodes: [],
-          edges: [],
-        },
-      ],
-      [/\/api\/v1\/nodes/, { nodes: [] }],
-      [
-        /\/api\/v1\/graph/,
-        {
-          nodes: [
-            {
-              id: 1,
-              name: "A",
-              type: "person",
-              domain: "crimen-organizado",
-              degree: 1,
-              colour: "#ffffff",
-              x: 1,
-              y: 1,
-            },
-            {
-              id: 2,
-              name: "B",
-              type: "person",
-              domain: "crimen-organizado",
-              degree: 1,
-              colour: "#ffffff",
-              x: 2,
-              y: 2,
-            },
-          ],
-          edges: [
-            { id: 1, source: 1, target: 2, confidence: { lineStyle: "solid" } },
-          ],
-        },
-      ],
-    ]);
-    const { el, root } = render();
-    root.render(<RedPage me={null} />);
-    // Sigma is built once empty at mount and again when the graph arrives.
-    await vi.waitFor(() => expect(sigmaCalls.order).toBe(2));
-    const built = sigmaCalls.ctor;
-    const refreshes = sigmaCalls.refresh;
-
-    sigmaCalls.handlers.get("clickNode")!({ node: "1" });
-    await vi.waitFor(() =>
-      expect(sigmaCalls.refresh).toBeGreaterThan(refreshes),
-    );
-    expect(sigmaCalls.ctor).toBe(built);
-
-    await vi.waitFor(() =>
-      expect(captured.some((r) => r.url.includes("/api/v1/nodes/1"))).toBe(
-        true,
-      ),
-    );
-    expect(el.querySelector("canvas")).not.toBeNull();
-    root.unmount();
-  });
-
   test("a view sums up its domain and opens the red and the map with it", async () => {
     installFetch([
       [
@@ -566,13 +631,82 @@ describe("web ui", () => {
     await vi.waitFor(() => expect(el.textContent).toContain("Fuente: SIDPOL"));
     expect(el.textContent).toContain("Total: 9.");
 
-    button(el, "Abrir en la red")!.click();
-    expect(go).toHaveBeenLastCalledWith("red", "crimen-organizado");
-    button(el, "Ver en el mapa")!.click();
-    expect(go).toHaveBeenLastCalledWith("mapa", "Extorsión");
+    const link = (text: string) =>
+      [...el.querySelectorAll("a")].find((a) => a.textContent === text)!;
+    expect(link("Clan Norte").getAttribute("href")).toBe("/red/1");
+    link("Clan Norte").click();
+    expect(go).toHaveBeenLastCalledWith({ page: "red", node: 1 });
+    link("Ver por departamento en el mapa").click();
+    expect(go).toHaveBeenLastCalledWith({
+      page: "mapa",
+      modalidad: "Extorsión",
+    });
+    link("Buscar en la red de esta área").click();
+    expect(go).toHaveBeenLastCalledWith({
+      page: "red",
+      area: "crimen-organizado",
+    });
+    expect(el.textContent).toContain("7 notas esperan revisión");
     button(el, "Revisar")!.click();
-    expect(go).toHaveBeenLastCalledWith("revision");
+    expect(go).toHaveBeenLastCalledWith({ page: "revision" });
+    link("Fenómeno El Niño").click();
+    expect(go).toHaveBeenLastCalledWith({
+      page: "vistas",
+      domain: "el-nino",
+      code: "el-nino",
+    });
     root.unmount();
+  });
+
+  test("the URL picks the view, and the last one opened is the default", async () => {
+    installFetch([
+      [
+        /\/api\/v1\/views$/,
+        {
+          views: [
+            {
+              domain: "a",
+              code: "a",
+              name: "Vista A",
+              description: "",
+              series: null,
+            },
+            {
+              domain: "b",
+              code: "b",
+              name: "Vista B",
+              description: "",
+              series: null,
+            },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/views\/[ab]\/[ab]$/,
+        {
+          figures: { stories: 0, pending: 0, nodes: 0, edges: 0 },
+          storiesByWeek: [],
+          factsByType: [],
+          actors: [],
+          recent: [],
+        },
+      ],
+    ]);
+    const first = render();
+    first.root.render(
+      <VistasPage me={null} go={vi.fn()} domain="b" code="b" />,
+    );
+    await vi.waitFor(() =>
+      expect(first.el.querySelector("h1")?.textContent).toBe("Vista B"),
+    );
+    first.root.unmount();
+
+    const again = render();
+    again.root.render(<VistasPage me={null} go={vi.fn()} />);
+    await vi.waitFor(() =>
+      expect(again.el.querySelector("h1")?.textContent).toBe("Vista B"),
+    );
+    again.root.unmount();
   });
 
   test("the analyst's summary reaches the printable cover and the button calls print", async () => {
@@ -634,6 +768,8 @@ describe("web ui", () => {
     );
 
     await vi.waitFor(() => expect(el.textContent).toContain("Clan Norte"));
+    button(el, "Imprimir informe")!.click();
+    expect(el.querySelector<HTMLDialogElement>("dialog")!.open).toBe(true);
     const notes = el.querySelector<HTMLTextAreaElement>("#vista-notes")!;
     const set = Object.getOwnPropertyDescriptor(
       HTMLTextAreaElement.prototype,
@@ -649,8 +785,9 @@ describe("web ui", () => {
     expect(cover.querySelector("h1")?.textContent).toBe("Crimen organizado");
     expect(cover.textContent).toContain("Impreso el");
 
-    button(el, "Imprimir informe")!.click();
+    button(el, "Imprimir")!.click();
     expect(print).toHaveBeenCalledOnce();
+    expect(el.querySelector<HTMLDialogElement>("dialog")!.open).toBe(false);
     root.unmount();
   });
 

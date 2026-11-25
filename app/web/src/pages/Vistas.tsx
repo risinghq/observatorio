@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { apiGet, hasRole, typeName, type Me } from "../api.ts";
@@ -10,9 +10,8 @@ import {
   type SeriesIndex,
 } from "../map/data.ts";
 import { getSeries, Missing } from "../map/series.ts";
-
-/** Opens a page, handing it a domain (Red) or a modality (Mapa). */
-export type Go = (page: string, value?: string) => void;
+import { PlaceLink } from "../PlaceLink.tsx";
+import type { Go } from "../router.ts";
 
 type View = {
   domain: string;
@@ -41,11 +40,32 @@ type Bar = { label: string; value: number };
 
 const WEEKS = 12;
 const MONTHS = 12;
+const LAST_VIEW = "observatorio.vista";
 
-export function VistasPage({ me, go }: { me: Me | null; go: Go }) {
+function viewKey(v: { domain: string; code: string }) {
+  return `${v.domain}/${v.code}`;
+}
+
+/** The view the URL names, else the one last opened on this device, else the first. */
+function pickView(views: View[], domain?: string, code?: string): View {
+  const wanted =
+    domain && code ? `${domain}/${code}` : localStorage.getItem(LAST_VIEW);
+  return views.find((v) => viewKey(v) === wanted) ?? views[0]!;
+}
+
+export function VistasPage({
+  me,
+  go,
+  domain,
+  code,
+}: {
+  me: Me | null;
+  go: Go;
+  domain?: string;
+  code?: string;
+}) {
   const [views, setViews] = useState<View[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState(0);
 
   useEffect(() => {
     apiGet<{ views: View[] }>("/api/v1/views")
@@ -53,40 +73,45 @@ export function VistasPage({ me, go }: { me: Me | null; go: Go }) {
       .catch(() => setError("No se pudieron cargar las vistas."));
   }, []);
 
+  const view = views && views.length > 0 ? pickView(views, domain, code) : null;
+  useEffect(() => {
+    if (view) localStorage.setItem(LAST_VIEW, viewKey(view));
+  }, [view]);
+
   if (error) return <p className="error">{error}</p>;
   if (!views) return <p className="empty">Cargando vistas…</p>;
-  if (views.length === 0) {
+  if (!view) {
     return (
       <p className="empty">
         Todavía no hay vistas guardadas. Mientras tanto, la red muestra todo lo
-        revisado.{" "}
-        <button type="button" onClick={() => go("red")}>
+        recogido.{" "}
+        <PlaceLink to={{ page: "red" }} go={go}>
           Abrir la red
-        </button>
+        </PlaceLink>
       </p>
     );
   }
 
-  const view = views[picked] ?? views[0]!;
   return (
     <div className="page">
       {views.length > 1 && (
         <nav className="tabs" aria-label="Vistas guardadas">
-          {views.map((v, i) => (
-            <button
-              key={`${v.domain}/${v.code}`}
-              type="button"
-              className={i === picked ? "tab active" : "tab"}
-              aria-pressed={i === picked}
-              onClick={() => setPicked(i)}
+          {views.map((v) => (
+            <PlaceLink
+              key={viewKey(v)}
+              to={{ page: "vistas", domain: v.domain, code: v.code }}
+              go={go}
+              className={v === view ? "tab active" : "tab"}
             >
-              {v.name}
-            </button>
+              <span aria-current={v === view ? "page" : undefined}>
+                {v.name}
+              </span>
+            </PlaceLink>
           ))}
         </nav>
       )}
       <ViewSummary
-        key={`${view.domain}/${view.code}`}
+        key={viewKey(view)}
         view={view}
         canReview={hasRole(me, "analyst")}
         go={go}
@@ -115,6 +140,7 @@ function ViewSummary({
   const [notes, setNotes] = useState("");
   const [printed, setPrinted] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     apiGet<Summary>(`/api/v1/views/${view.domain}/${view.code}`)
@@ -134,6 +160,11 @@ function ViewSummary({
     window.addEventListener("beforeprint", mark);
     return () => window.removeEventListener("beforeprint", mark);
   }, []);
+
+  const print = () => {
+    dialog.current?.close();
+    window.print();
+  };
 
   return (
     <section className="vista">
@@ -164,71 +195,83 @@ function ViewSummary({
           <button
             type="button"
             className="primary"
-            onClick={() => go("red", view.domain)}
+            disabled={!summary}
+            onClick={() => dialog.current?.showModal()}
           >
-            Abrir en la red
-          </button>
-          {view.series && (
-            <button type="button" onClick={() => go("mapa", view.series!)}>
-              Ver en el mapa
-            </button>
-          )}
-          <button type="button" onClick={() => window.print()}>
             Imprimir informe
           </button>
         </div>
       </header>
 
-      <div className="vista-report">
-        <label htmlFor="vista-notes">Resumen del analista</label>
-        <p className="vista-report-hint" id="vista-notes-hint">
-          Se imprime en la portada del informe. No se guarda.
-        </p>
-        <textarea
-          id="vista-notes"
-          aria-describedby="vista-notes-hint"
-          rows={4}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-      </div>
+      <dialog
+        ref={dialog}
+        className="report-dialog"
+        aria-labelledby="report-dialog-title"
+      >
+        <form
+          method="dialog"
+          onSubmit={(e) => {
+            e.preventDefault();
+            print();
+          }}
+        >
+          <h2 id="report-dialog-title">Imprimir informe</h2>
+          <label htmlFor="vista-notes">Resumen del analista (opcional)</label>
+          <p className="vista-report-hint" id="vista-notes-hint">
+            Va en la portada del informe. No se guarda.
+          </p>
+          <textarea
+            id="vista-notes"
+            aria-describedby="vista-notes-hint"
+            rows={6}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+          <div className="dialog-actions">
+            <button type="button" onClick={() => dialog.current?.close()}>
+              Cancelar
+            </button>
+            <button type="submit" className="primary">
+              Imprimir
+            </button>
+          </div>
+        </form>
+      </dialog>
 
       {error && <p className="error">{error}</p>}
       {!error && !summary && <p className="empty">Cargando resumen…</p>}
       {summary && (
         <>
-          <Figures
-            figures={summary.figures}
+          <Figures figures={summary.figures} />
+          <Backlog
+            pending={summary.figures.pending}
             canReview={canReview}
-            onReview={() => go("revision")}
+            go={go}
           />
           <div className="vista-grid">
+            <Actors actors={summary.actors} go={go} />
             <Chart
               title="Notas por semana"
-              caption="Notas recogidas de la prensa revisada, por semana de publicación."
+              caption="Notas recogidas de la prensa, por semana de publicación."
               bars={weeks}
               className="report-page"
             />
-            {view.series && <OfficialSeries modality={view.series} />}
-            <Actors actors={summary.actors} />
+            {view.series && <OfficialSeries modality={view.series} go={go} />}
             <Facts facts={summary.factsByType} />
             <Recent recent={summary.recent} />
           </div>
+          <p className="vista-more">
+            <PlaceLink to={{ page: "red", area: view.domain }} go={go}>
+              Buscar en la red de esta área
+            </PlaceLink>
+          </p>
         </>
       )}
     </section>
   );
 }
 
-function Figures({
-  figures,
-  canReview,
-  onReview,
-}: {
-  figures: Summary["figures"];
-  canReview: boolean;
-  onReview: () => void;
-}) {
+function Figures({ figures }: { figures: Summary["figures"] }) {
   return (
     <div className="report-page">
       <h2 className="print-only">Cifras</h2>
@@ -238,18 +281,7 @@ function Figures({
           <dd>{formatCount(figures.stories)}</dd>
         </div>
         <div>
-          <dt>Notas por revisar</dt>
-          <dd>
-            {formatCount(figures.pending)}
-            {canReview && figures.pending > 0 && (
-              <button type="button" className="link" onClick={onReview}>
-                Revisar
-              </button>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Nodos en la red</dt>
+          <dt>Actores y lugares</dt>
           <dd>{formatCount(figures.nodes)}</dd>
         </div>
         <div>
@@ -258,6 +290,36 @@ function Figures({
         </div>
       </dl>
     </div>
+  );
+}
+
+/** How much is still unread, so a reader weighs the figures above. */
+function Backlog({
+  pending,
+  canReview,
+  go,
+}: {
+  pending: number;
+  canReview: boolean;
+  go: Go;
+}) {
+  if (pending === 0) return null;
+  return (
+    <p className="vista-backlog">
+      {pending === 1
+        ? "1 nota espera revisión"
+        : `${formatCount(pending)} notas esperan revisión`}
+      ; las cifras pueden cambiar.
+      {canReview && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => go({ page: "revision" })}
+        >
+          Revisar
+        </button>
+      )}
+    </p>
   );
 }
 
@@ -290,7 +352,7 @@ export function weekBars(rows: Summary["storiesByWeek"], today: Date): Bar[] {
   return out;
 }
 
-function OfficialSeries({ modality }: { modality: string }) {
+function OfficialSeries({ modality, go }: { modality: string; go: Go }) {
   const [bars, setBars] = useState<Bar[] | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -337,6 +399,11 @@ function OfficialSeries({ modality }: { modality: string }) {
       caption="Denuncias registradas por mes; una denuncia no es un delito comprobado. Fuente: SIDPOL, Policía Nacional del Perú."
       bars={bars}
       className="report-page"
+      more={
+        <PlaceLink to={{ page: "mapa", modalidad: modality }} go={go}>
+          Ver por departamento en el mapa
+        </PlaceLink>
+      }
     />
   );
 }
@@ -346,11 +413,13 @@ function Chart({
   caption,
   bars,
   className,
+  more,
 }: {
   title: string;
   caption: string;
   bars: Bar[];
   className?: string;
+  more?: ReactNode;
 }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const total = bars.reduce((s, b) => s + b.value, 0);
@@ -387,22 +456,26 @@ function Chart({
       <figcaption>
         {caption} Total: {formatCount(total)}.
       </figcaption>
+      {more && <p className="vista-chart-more">{more}</p>}
     </figure>
   );
 }
 
-function Actors({ actors }: { actors: Summary["actors"] }) {
+function Actors({ actors, go }: { actors: Summary["actors"]; go: Go }) {
   return (
     <section className="vista-card report-page">
-      <h2>Más conectados</h2>
+      <h2>Actores más conectados</h2>
       {actors.length === 0 ? (
-        <p className="muted">Todavía no hay relaciones revisadas.</p>
+        <p className="muted">Todavía no hay relaciones en esta área.</p>
       ) : (
         <ol className="vista-list">
           {actors.map((a) => (
             <li key={a.id}>
               <span>
-                {a.name} <span className="muted">{typeName(a.type)}</span>
+                <PlaceLink to={{ page: "red", node: a.id }} go={go}>
+                  {a.name}
+                </PlaceLink>{" "}
+                <span className="muted">{typeName(a.type)}</span>
               </span>
               <span className="vista-count">
                 {a.degree === 1 ? "1 relación" : `${a.degree} relaciones`}

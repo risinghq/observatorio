@@ -5,7 +5,6 @@ import { users } from "../src/db/schema.ts";
 import type { AppDatabase } from "../src/db/index.ts";
 import {
   addAlias,
-  edgeConfidence,
   getOrCreateDocument,
   insertEdge,
   insertNode,
@@ -39,11 +38,6 @@ describe("graph rules", () => {
         evidence: [],
       }),
     ).rejects.toMatchObject({ code: "evidence_required" });
-  });
-
-  test("an edge's confidence is the strongest rank among its evidence", async () => {
-    const confidence = await edgeConfidence(db, fx.edgeId);
-    expect(confidence).toEqual({ code: "judicial", rank: 1 });
   });
 
   test("edge type check walks up type parents", async () => {

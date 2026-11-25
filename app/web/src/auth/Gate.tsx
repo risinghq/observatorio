@@ -29,13 +29,20 @@ function inviteToken(): string | null {
 }
 
 function clearHash() {
-  history.replaceState(null, "", window.location.pathname);
+  history.replaceState(
+    null,
+    "",
+    window.location.pathname + window.location.search,
+  );
 }
 
+/** Renders `guest`, when given, instead of the login to a visitor without a session. */
 export function Gate({
   children,
+  guest,
 }: {
   children: (session: Session, logout: () => void) => ReactNode;
+  guest?: ReactNode;
 }) {
   const [state, setState] = useState<State>(() => {
     const token = inviteToken();
@@ -76,7 +83,7 @@ export function Gate({
         </p>
       );
     case "login":
-      return <Login onDone={signedIn} />;
+      return guest ?? <Login onDone={signedIn} />;
     case "invite":
       return (
         <Invite

@@ -1,14 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  notInArray,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import type { AppEnv } from "./auth.ts";
@@ -22,6 +12,7 @@ import {
   views,
 } from "./db/schema.ts";
 import { inDomain } from "./node-domains.ts";
+import { topActors } from "./profile.ts";
 
 const ACTORS = 8;
 const RECENT = 6;
@@ -120,28 +111,6 @@ async function factsByType(db: AppDatabase, domain: string, types: string[]) {
     .orderBy(desc(count()));
 }
 
-// The actors with the most relations in the domain. Facts are left out: a
-// fact is what actors take part in, not an actor.
-async function actors(db: AppDatabase, domain: string, facts: string[]) {
-  const degree = count(edges.id);
-  return db
-    .select({ id: nodes.id, name: nodes.name, type: nodes.type, degree })
-    .from(nodes)
-    .innerJoin(
-      edges,
-      or(eq(edges.sourceId, nodes.id), eq(edges.targetId, nodes.id)),
-    )
-    .where(
-      and(
-        eq(edges.typeDomain, domain),
-        facts.length ? notInArray(nodes.type, facts) : undefined,
-      ),
-    )
-    .groupBy(nodes.id)
-    .orderBy(desc(degree), asc(nodes.name))
-    .limit(ACTORS);
-}
-
 async function recentStories(db: AppDatabase, domain: string) {
   return db
     .select({
@@ -179,7 +148,7 @@ export async function viewSummary(
     figures(db, domain),
     storiesByWeek(db, domain),
     factsByType(db, domain, facts),
-    actors(db, domain, facts),
+    topActors(db, { domain, limit: ACTORS }),
     recentStories(db, domain),
   ]);
   return {

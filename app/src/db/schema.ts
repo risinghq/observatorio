@@ -5,7 +5,6 @@ import {
   index,
   integer,
   primaryKey,
-  real,
   sqliteTable,
   text,
   unique,
@@ -401,17 +400,6 @@ export const challenges = sqliteTable("challenges", {
   id: text("id").primaryKey(),
   challenge: text("challenge").notNull(),
   expiresAt: integer("expires_at").notNull(),
-});
-
-export const layout = sqliteTable("layout", {
-  nodeId: integer("node_id")
-    .primaryKey()
-    .references(() => nodes.id, { onDelete: "cascade" }),
-  x: real("x").notNull(),
-  y: real("y").notNull(),
-  community: integer("community"),
-  degree: integer("degree"),
-  betweenness: real("betweenness"),
 });
 
 // A feed or news sitemap the harvest reads. A sitemap reaches further back

@@ -61,12 +61,12 @@ reviewed at the suggested confidence, or at the one picked in the batch bar.
 **Descartar** deletes it and rejects its claim, and an edge with no evidence
 left goes with it.
 
-The Red page draws an edge in amber while all its evidence is unreviewed, and
-the detail panel marks each unreviewed document. A confidence filter of prensa
-or stronger shows only reviewed facts. The Excel export carries a «Revisado»
-column. Deleting a document drops its unreviewed evidence and any edge left
-without evidence. A merge keeps the reviewed side when both nodes cite the same
-document.
+A node's profile on the Red page marks a relation «Sin revisar» while all its
+evidence is unreviewed, and draws it as an amber dashed line in the ego graph;
+its evidence list marks each unreviewed document. The Excel export carries a
+«Revisado» column. Deleting a document drops its unreviewed evidence and any
+edge left without evidence. A merge keeps the reviewed side when both nodes cite
+the same document.
 
 ## Merges
 

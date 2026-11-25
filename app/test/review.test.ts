@@ -9,12 +9,10 @@ import {
   documents,
   edgeEvidence,
   edges,
-  layout,
   mentions,
   nodeAttributes,
   users,
 } from "../src/db/schema.ts";
-import { recomputeLayout } from "../src/layout.ts";
 import { resolveDocument } from "../src/review.ts";
 import { getOrCreateDocument, insertEdge, insertNode } from "../src/rules.ts";
 import {
@@ -202,8 +200,11 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(r.body.failed).toEqual([]);
 
       const detail = await get(`/api/v1/nodes/${fx.orgId}`);
-      const edge = detail.body.edges.find(
-        (e: any) => e.type === "OPERATES_IN" && e.targetId === fx.placeId,
+      const edge = detail.body.relations.find(
+        (e: any) =>
+          e.type === "OPERATES_IN" &&
+          e.direction === "out" &&
+          e.other.id === fx.placeId,
       );
       expect(edge).toBeTruthy();
       const confirmed = await get("/api/v1/review/claims?status=confirmed");
@@ -254,11 +255,9 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
 
       expect((await get(`/api/v1/nodes/${dupId}`)).status).toBe(404);
       const org = await get(`/api/v1/nodes/${fx.orgId}`);
-      expect(org.body.node.aliases.map((a: any) => a.alias)).toContain(
-        "nortecitos",
-      );
-      const exec = org.body.edges.find((e: any) => e.type === "EXECUTES");
-      expect(exec.targetId).toBe(fx.eventId);
+      expect(org.body.node.aliases).toContain("nortecitos");
+      const exec = org.body.relations.find((e: any) => e.type === "EXECUTES");
+      expect(exec.other.id).toBe(fx.eventId);
       const attr = await db
         .select()
         .from(nodeAttributes)
@@ -344,7 +343,9 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(claim?.edgeId).toBe(survivorEdgeId);
 
       const detail = await get(`/api/v1/nodes/${fx.orgId}`);
-      const edge = detail.body.edges.find((e: any) => e.id === survivorEdgeId);
+      const edge = detail.body.relations.find(
+        (e: any) => e.id === survivorEdgeId,
+      );
       expect(edge.evidence.map((ev: any) => ev.title).sort()).toEqual(
         ["Operativo en el puerto", "Sin evidencia confirmada"].sort(),
       );
@@ -402,12 +403,18 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       r = await send(`/api/v1/review/documents/${evidenceDoc}`, "DELETE");
       expect(r.status).toBe(200);
       const org = await get(`/api/v1/nodes/${fx.orgId}`);
-      const edge = org.body.edges.find((e: any) => e.id === fx.edgeId);
+      const edge = org.body.relations.find((e: any) => e.id === fx.edgeId);
       expect(edge).toBeTruthy();
-      // the edge stays; only the deleted document's evidence is unlinked,
-      // and the remaining evidence still cites the second document
-      expect(edge.evidence.length).toBe(1);
-      expect(edge.evidence[0].title).toBe("Fallo en primera instancia");
+      // the edge stays, and its reviewed evidence stays without a source
+      expect(
+        edge.evidence.map((e: any) => [e.documentId === null, e.title]),
+      ).toEqual(
+        expect.arrayContaining([
+          [true, null],
+          [false, "Fallo en primera instancia"],
+        ]),
+      );
+      expect(edge.evidence.length).toBe(2);
     });
 
     const machineStory = async () => {
@@ -481,10 +488,10 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         .get();
       expect(loose!.status).toBe("proposed");
 
-      // a reviewer's evidence keeps the edge reviewed in the graph
-      const graph = await get("/api/v1/graph?domain=crimen-organizado");
+      // a reviewer's evidence keeps the relation reviewed
+      const profile = await get(`/api/v1/nodes/${fx.orgId}`);
       const edgeOf = (id: number) =>
-        graph.body.edges.find((e: any) => e.id === id);
+        profile.body.relations.find((e: any) => e.id === id);
       expect(edgeOf(fx.edgeId).reviewed).toBe(true);
       expect(edgeOf(byId.get(story.created)!.edgeId!).reviewed).toBe(false);
 
@@ -608,69 +615,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
     });
   });
 }
-
-describe("layout determinism", () => {
-  test("recompute writes identical layout rows on fresh databases", async () => {
-    const run = async () => {
-      const db = await sqliteDb();
-      const config = testConfig();
-      const fx = await fixture(db, config);
-      await insertEdge(db, {
-        sourceId: fx.orgId,
-        targetId: fx.eventId,
-        domain: "crimen-organizado",
-        type: "EXECUTES",
-        evidence: [
-          { documentId: fx.docId, confidence: "prensa", excerpt: "x" },
-        ],
-      });
-      const a = await insertNode(db, config, {
-        name: "Grupo Alfa",
-        type: "organization",
-      });
-      const b = await insertNode(db, config, {
-        name: "Puerto Alfa",
-        type: "place",
-      });
-      const e2 = await insertNode(db, config, {
-        name: "Robo Alfa",
-        type: "extorsion",
-      });
-      await insertEdge(db, {
-        sourceId: a,
-        targetId: b,
-        domain: "crimen-organizado",
-        type: "OPERATES_IN",
-        evidence: [
-          { documentId: fx.docId, confidence: "prensa", excerpt: "x" },
-        ],
-      });
-      await insertEdge(db, {
-        sourceId: a,
-        targetId: e2,
-        domain: "crimen-organizado",
-        type: "EXECUTES",
-        evidence: [
-          { documentId: fx.docId, confidence: "prensa", excerpt: "x" },
-        ],
-      });
-      await recomputeLayout(db);
-      return db
-        .select({
-          nodeId: layout.nodeId,
-          x: layout.x,
-          y: layout.y,
-          community: layout.community,
-          degree: layout.degree,
-        })
-        .from(layout)
-        .orderBy(layout.nodeId);
-    };
-    const [r1, r2] = await Promise.all([run(), run()]);
-    expect(r1).toEqual(r2);
-    expect(new Set(r1.map((r) => r.community)).size).toBeGreaterThan(1);
-  });
-});
 
 apiSuite("bun:sqlite", sqliteDb);
 apiSuite("d1", d1Db);

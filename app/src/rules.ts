@@ -325,27 +325,3 @@ async function typeAllowed(
   const ancestors = await typeAncestors(db, actualType);
   return allowedTypes.some((t) => ancestors.has(t));
 }
-
-export async function edgeConfidence(
-  db: DB,
-  edgeId: number,
-): Promise<{ code: string; rank: number } | null> {
-  const row = await db
-    .select({
-      code: edgeEvidence.confidence,
-      rank: confidenceLevels.rank,
-    })
-    .from(edgeEvidence)
-    .innerJoin(
-      confidenceLevels,
-      and(
-        eq(confidenceLevels.domain, edgeEvidence.confidenceDomain),
-        eq(confidenceLevels.code, edgeEvidence.confidence),
-      ),
-    )
-    .where(eq(edgeEvidence.edgeId, edgeId))
-    .orderBy(confidenceLevels.rank)
-    .limit(1)
-    .get();
-  return row ?? null;
-}

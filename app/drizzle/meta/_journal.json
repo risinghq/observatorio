@@ -85,6 +85,13 @@
       "when": 1795635947266,
       "tag": "0011_domain_free_nodes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795639170328,
+      "tag": "0012_drop_layout",
+      "breakpoints": true
     }
   ]
 }
