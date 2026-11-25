@@ -9,6 +9,11 @@ Each queue is a table. Tick several rows to act on them together, or tick one
 row to open its detail panel. If one row in a batch fails, the rest go on and
 the errors are listed at the end.
 
+The **Manual** page in the app holds the coding rules in Spanish: what counts as
+an event, how to pick a type, place and actors, what each confidence level means
+and what may never be recorded. This guide covers the page's mechanics; the
+Manual covers the judgement.
+
 ## Mentions
 
 A mention is a name the model found in a document that has no node yet. The

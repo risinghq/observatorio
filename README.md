@@ -50,4 +50,6 @@ mise run check    # typecheck + lint/format + the API suite on D1 and bun:sqlite
 - [docs/harvest.md](docs/harvest.md): how news reaches review.
 - [docs/series.md](docs/series.md): the map's series, with their sources, files
   and rebuild steps (`mise run series`).
+- [docs/sources.md](docs/sources.md): how a source is found and judged, the
+  sources in use, the candidates and the ones turned down.
 - [catalogs/](catalogs/): the domain catalogs.

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 
 import type { Session } from "./auth/session.ts";
 import { GestionPage } from "./pages/Gestion.tsx";
+import { ManualPage } from "./pages/Manual.tsx";
 import { RedPage } from "./pages/Red.tsx";
 import { RevisionPage } from "./pages/Revision.tsx";
 import { VistasPage, type Go } from "./pages/Vistas.tsx";
@@ -14,6 +15,7 @@ const PAGES: Record<string, { title: string }> = {
   red: { title: "Red" },
   mapa: { title: "Mapa" },
   gestion: { title: "Gestión" },
+  manual: { title: "Manual" },
 };
 
 // `with` is what a view hands the page it opens: the Red page's domain or the
@@ -63,6 +65,7 @@ export function App({
           </Suspense>
         )}
         {page === "gestion" && <GestionPage session={session} />}
+        {page === "manual" && <ManualPage />}
       </main>
     </div>
   );
