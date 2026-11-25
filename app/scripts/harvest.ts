@@ -326,6 +326,10 @@ async function main(): Promise<void> {
   console.log(
     `stored ${tally.stored}, skipped ${tally.skipped}, failed ${tally.failed}`,
   );
+  const u = tagger.usage;
+  console.log(
+    `tokens: ${u.calls} calls, ${u.input} in (${u.cachedInput} cached), ${u.output} out`,
+  );
   if (tried > 0 && tally.failed === tried) process.exit(1);
 }
 
