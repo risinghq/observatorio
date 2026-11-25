@@ -143,27 +143,28 @@ export function noteText(item: FeedItem, text: string): string {
 }
 
 /**
- * The document the API stores. Claims name their mentions; the API takes
- * indices; reject a reply whose claim names no mention.
+ * The document the API stores. Claims name their mentions and the API takes
+ * indices. A claim that names no mention is dropped, as the API drops a claim
+ * its rules refuse, so the story's other facts still land.
  */
 export function toDocument(
   item: FeedItem,
   domain: string,
   x: Extraction,
-): HarvestDocument {
+): { document: HarvestDocument; dropped: string[] } {
   const index = new Map<string, number>();
   x.mentions.forEach((m, i) => {
     const key = m.name.trim().toLowerCase();
     if (!index.has(key)) index.set(key, i);
   });
   const find = (name: string) => index.get(name.trim().toLowerCase());
+  const dropped: string[] = [];
   const claims = x.claims.flatMap((c) => {
     const subject = find(c.subject);
     const object = find(c.object);
     if (subject === undefined || object === undefined) {
-      throw new Error(
-        `claim refers to an unknown mention: ${c.subject} -> ${c.object}`,
-      );
+      dropped.push(`unknown mention: ${c.subject} -> ${c.object}`);
+      return [];
     }
     return [
       {
@@ -175,7 +176,7 @@ export function toDocument(
       },
     ];
   });
-  return {
+  const document = {
     ref: item.ref,
     outlet: item.outlet,
     published: item.published,
@@ -185,4 +186,5 @@ export function toDocument(
     mentions: x.mentions,
     claims,
   };
+  return { document, dropped };
 }
