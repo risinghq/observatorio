@@ -3,7 +3,8 @@
 // An operator runs it by hand; docs/harvest.md explains it.
 //
 //   bun scripts/harvest.ts [--tagger sonnet|deepseek] [--model M]
-//                          [--limit 40] [--concurrency 3] [--dry-run]
+//                          [--limit 40] [--concurrency 3] [--backfill]
+//                          [--dry-run]
 //
 // HARVEST_TOKEN and DEEPSEEK_API_KEY, or the files harvest.token and
 // deepseek.key in ~/.config/observatorio, hold the keys. OBSERVATORIO_URL
@@ -17,7 +18,13 @@ import { parseArgs } from "node:util";
 import { parseCatalog, type Catalog } from "../src/catalogs.ts";
 import { articleText } from "./harvest/article.ts";
 import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
-import { parseFeed, SOURCES, type FeedItem } from "./harvest/feeds.ts";
+import {
+  BACKFILL,
+  parseFeed,
+  SOURCES,
+  type FeedItem,
+  type Source,
+} from "./harvest/feeds.ts";
 import { pickDomain } from "./harvest/relevance.ts";
 import {
   deepseekTagger,
@@ -37,6 +44,7 @@ const { values: args } = parseArgs({
     model: { type: "string" },
     limit: { type: "string", default: "40" },
     concurrency: { type: "string", default: "3" },
+    backfill: { type: "boolean", default: false },
     "dry-run": { type: "boolean", default: false },
   },
 });
@@ -93,14 +101,14 @@ function api(token: string | null) {
   };
 }
 
-async function readFeeds(): Promise<FeedItem[]> {
+async function readFeeds(sources: Source[]): Promise<FeedItem[]> {
   const results = await Promise.allSettled(
-    SOURCES.map(async (s) => parseFeed(await get(s.url), s.outlet)),
+    sources.map(async (s) => parseFeed(await get(s.url), s.outlet)),
   );
   const items: FeedItem[] = [];
   results.forEach((r, i) => {
     if (r.status === "fulfilled") items.push(...r.value);
-    else console.error(`feed ${SOURCES[i]!.outlet}: ${r.reason}`);
+    else console.error(`feed ${sources[i]!.url}: ${r.reason}`);
   });
   if (results.every((r) => r.status === "rejected")) {
     throw new Error("no feed answered");
@@ -156,7 +164,8 @@ async function main(): Promise<void> {
 
   const seen = new Set<string>();
   const candidates: { item: FeedItem; domain: string }[] = [];
-  for (const item of await readFeeds()) {
+  const sources = args.backfill ? [...SOURCES, ...BACKFILL] : SOURCES;
+  for (const item of await readFeeds(sources)) {
     if (seen.has(item.ref)) continue;
     seen.add(item.ref);
     const domain = pickDomain(item.title, item.description, terms);
