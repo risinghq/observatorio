@@ -65,7 +65,10 @@ bun run harvest --tagger deepseek --model deepseek-flash
 ```
 
 A failed story is not recorded, so the next run tries it again. A run ends with
-its counts and the tokens the tagger spent, as its API reported them.
+its counts and the tokens the tagger spent, as its API reported them. Five
+failures in a row stop the run with exit code 2. That is what a subscription
+past its usage limit looks like, so a long `--from` run is rerun once the
+window resets, and it resumes where it stopped.
 
 Stories stored before the machine pass existed, or ones whose pass failed, are
 resolved with `POST /api/v1/harvest/resolve` and the same token. The body is
