@@ -88,11 +88,12 @@ the build uses.
 ## Deploy
 
 Every push to `master` runs `.github/workflows/deploy.yml`: `mise run check`,
-`wrangler d1 migrations apply DB --remote` and `wrangler deploy`. The Worker
-serves `observatorio.rising.sh` (custom domain in `app/wrangler.toml`) over the
-D1 database `observatorio` and the R2 bucket `observatorio-series`. The workflow
-reads the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets from the
-repository.
+`wrangler d1 migrations apply DB --remote`, the catalog upserts that
+`app/scripts/catalogs-sql.ts` prints from `catalogs/*.yaml`, and
+`wrangler deploy`. The Worker serves `observatorio.rising.sh` (custom domain in
+`app/wrangler.toml`) over the D1 database `observatorio` and the R2 bucket
+`observatorio-series`. The workflow reads the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` secrets from the repository.
 
 ## Configuration
 
