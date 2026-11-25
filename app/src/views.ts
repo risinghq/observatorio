@@ -46,7 +46,9 @@ async function figures(db: AppDatabase, domain: string) {
       db
         .select({ c: count() })
         .from(documents)
-        .where(eq(documents.domain, domain))
+        .where(
+          sql`(${documents.domain} = ${domain} or exists (select 1 from document_domains dd where dd.document_id = ${documents.id} and dd.domain = ${domain}))`,
+        )
         .get(),
     ),
     one(
@@ -55,9 +57,9 @@ async function figures(db: AppDatabase, domain: string) {
         .from(documents)
         .where(
           and(
-            eq(documents.domain, domain),
-            sql`(exists (select 1 from mentions m where m.document_id = ${documents.id} and m.status = 'proposed')
-              or exists (select 1 from claims c2 where c2.document_id = ${documents.id} and c2.status = 'proposed'))`,
+            sql`(${documents.domain} = ${domain} or exists (select 1 from document_domains dd where dd.document_id = ${documents.id} and dd.domain = ${domain}))`,
+            sql`(exists (select 1 from mentions m where m.document_id = ${documents.id} and coalesce(m.domain, ${documents.domain}) = ${domain} and m.status = 'proposed')
+              or exists (select 1 from claims c2 where c2.document_id = ${documents.id} and c2.type_domain = ${domain} and c2.status = 'proposed'))`,
           ),
         )
         .get(),
@@ -89,7 +91,7 @@ async function storiesByWeek(db: AppDatabase, domain: string) {
     .from(documents)
     .where(
       and(
-        eq(documents.domain, domain),
+        sql`(${documents.domain} = ${domain} or exists (select 1 from document_domains dd where dd.document_id = ${documents.id} and dd.domain = ${domain}))`,
         sql`${documents.published} is not null`,
       ),
     )
@@ -141,7 +143,12 @@ async function recentStories(db: AppDatabase, domain: string) {
       title: documents.title,
     })
     .from(documents)
-    .where(and(eq(documents.domain, domain), eq(documents.restricted, false)))
+    .where(
+      and(
+        sql`(${documents.domain} = ${domain} or exists (select 1 from document_domains dd where dd.document_id = ${documents.id} and dd.domain = ${domain}))`,
+        eq(documents.restricted, false),
+      ),
+    )
     .orderBy(desc(documents.published), desc(documents.id))
     .limit(RECENT);
 }

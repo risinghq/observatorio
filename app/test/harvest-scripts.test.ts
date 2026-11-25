@@ -10,7 +10,7 @@ import {
   toDocument,
 } from "../scripts/harvest/extract.ts";
 import { canonicalRef, parseFeed } from "../scripts/harvest/feeds.ts";
-import { pickDomain } from "../scripts/harvest/relevance.ts";
+import { pickDomain, pickDomains } from "../scripts/harvest/relevance.ts";
 
 const catalog = async (name: string) =>
   parseCatalog(await readFile(`../catalogs/${name}.yaml`, "utf8"));
@@ -103,6 +103,17 @@ describe("pickDomain", () => {
       "el-nino",
     );
     expect(pickDomain("Receta de ceviche", "", t)).toBeNull();
+  });
+
+  test("keeps each matching domain", () => {
+    const t = [
+      { domain: "social", keywords: ["paro"], exclude: [] },
+      { domain: "economico", keywords: ["mineri"], exclude: [] },
+    ];
+    expect(pickDomains("Paro de minería", "", t)).toEqual([
+      "social",
+      "economico",
+    ]);
   });
 
   test("two exclude terms rule a story out", async () => {

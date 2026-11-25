@@ -5,6 +5,7 @@ import m3 from "../../drizzle/0003_passkeys.sql" with { type: "text" };
 import m4 from "../../drizzle/0004_harvest.sql" with { type: "text" };
 import m5 from "../../drizzle/0005_sources.sql" with { type: "text" };
 import m6 from "../../drizzle/0006_views.sql" with { type: "text" };
+import m7 from "../../drizzle/0007_multi_domain.sql" with { type: "text" };
 
 export const migrations: { name: string; sql: string }[] = [
   { name: "0000_modern_mentallo", sql: m0 },
@@ -14,4 +15,5 @@ export const migrations: { name: string; sql: string }[] = [
   { name: "0004_harvest", sql: m4 },
   { name: "0005_sources", sql: m5 },
   { name: "0006_views", sql: m6 },
+  { name: "0007_multi_domain", sql: m7 },
 ];

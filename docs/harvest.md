@@ -11,16 +11,17 @@ analyst confirms it.
    of Gestión.
 2. A story goes to a domain when its title or summary names a keyword from
    `harvest.keywords` in `catalogs/<domain>.yaml`. Two `harvest.exclude` terms
-   rule it out. When several domains match, the one with the most keywords wins.
-3. The API answers which refs it already knows: stored documents, stories the
-   harvest skipped, and documents deleted in review. The 40 newest new stories
-   go on.
+   rule it out. Each matching domain receives a separate extraction.
+3. The API answers which story and domain pairs it already processed, and which
+   documents review deleted. The 40 newest stories with an unprocessed matching
+   domain go on.
 4. The script fetches each story and keeps its paragraphs. A tagger reads it
    with the domain's instructions. It returns whether the story is relevant, a
    summary in its own words, the mentions with a proposed type, and the claims
    with a confidence.
-5. A story outside the domain goes into `harvest_skips` and is not read again.
-   The others go to `POST /api/v1/harvest/documents`.
+5. A story outside a domain is recorded as skipped for that domain. Relevant
+   extractions go to `POST /api/v1/harvest/documents`. One document holds the
+   source; each domain has its own review proposals.
 
 The story's text is not stored. Only the link, the model's summary and short
 quotes as evidence are kept. Only public news goes to a tagger; a closed CSV

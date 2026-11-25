@@ -7,9 +7,10 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
   `edge_types`, `confidence_levels`, `views`), `documents`, `nodes`, `aliases`,
   `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
-  `document_exclusions`, `harvest_skips`, `sources`, `review_log`, `users`,
-  `sessions`, `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is
-  a node whose type descends from `event`; there is no events table.
+  `document_domains`, `harvest_outcomes`, `document_exclusions`,
+  `harvest_skips`, `sources`, `review_log`, `users`, `sessions`, `invites`,
+  `passkeys`, `challenges`, `layout`. A fact (`event`) is a node whose type
+  descends from `event`; there is no events table.
 - `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
   `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
   one per line because `D1.exec` splits queries by lines.

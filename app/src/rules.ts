@@ -75,10 +75,14 @@ export async function getOrCreateDocument(
     .where(eq(documents.ref, input.ref))
     .get();
   if (existing) return existing.id;
-  const row = await db
+  await db
     .insert(documents)
     .values(input)
-    .returning({ id: documents.id })
+    .onConflictDoNothing({ target: documents.ref });
+  const row = await db
+    .select({ id: documents.id })
+    .from(documents)
+    .where(eq(documents.ref, input.ref))
     .get();
   if (!row) throw new Error("document insert failed");
   return row.id;
