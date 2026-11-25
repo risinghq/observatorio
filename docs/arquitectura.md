@@ -7,9 +7,9 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
   `edge_types`, `confidence_levels`), `documents`, `nodes`, `aliases`,
   `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
-  `document_exclusions`, `review_log`, `users`, `sessions`, `invites`, `layout`.
-  A fact (`event`) is a node whose type descends from `event`; there is no
-  events table.
+  `document_exclusions`, `review_log`, `users`, `sessions`, `invites`,
+  `passkeys`, `challenges`, `layout`. A fact (`event`) is a node whose type
+  descends from `event`; there is no events table.
 - `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
   `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
   one per line because `D1.exec` splits queries by lines.
@@ -44,17 +44,22 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/auth.ts` — locally there is no login: the user is the configured
   admin. In the cloud the user comes from the `__Host-sesion` session cookie and
   the role from `users`.
-- `app/src/accounts.ts` — accounts with email and password, no outside service.
-  Passwords are stored as PBKDF2-SHA256 (`app/src/secrets.ts`); `sessions` and
-  `invites` keep only the SHA-256 of their token. A session lasts 30 days. Ten
-  failed attempts lock the account for 15 minutes. Nobody signs up alone: an
-  admin creates the account in Gestión and sends the link the API returns
-  (`/#clave=…`, valid 7 days and once). The same link resets a password;
-  accepting it closes the open sessions. The first admin comes from
-  `bun run invite ana@dominio.pe admin` in `app/`, with `CLOUDFLARE_API_TOKEN`
-  and `CLOUDFLARE_ACCOUNT_ID` in the environment; it prints the link.
-- `app/src/account-api.ts` — `/auth` (sign in, sign out, accept a link) and
-  `/users` (admin only).
+- `app/src/accounts.ts` — accounts that sign in with a passkey, with no password
+  and no outside service. Nobody signs up alone: an admin creates the account in
+  Gestión and sends the link the API returns (`/#clave=…`, valid 7 days and
+  once). Opening the link makes a passkey on that device and signs in. A new
+  link adds a passkey on another device; "Quitar acceso" deletes the person's
+  passkeys, links and sessions. `sessions` and `invites` keep only the SHA-256
+  of their token (`app/src/secrets.ts`). A session lasts 30 days. The first
+  admin comes from `bun run invite ana@dominio.pe admin` in `app/`, with
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment; it
+  prints the link.
+- `app/src/passkeys.ts` — the WebAuthn ceremonies through
+  `@simplewebauthn/server`. The relying party is the origin the request came to.
+  Passkeys are discoverable, so sign-in asks for no email. Each challenge lives
+  5 minutes in `challenges` and is answered once.
+- `app/src/account-api.ts` — `/auth` (make a passkey from a link, sign in with a
+  passkey, sign out) and `/users` (admin only).
 - `app/web/` — React + Vite, Spanish UI: the sign-in gate, the Revisión page
   (four review queues), the Red page (a sigma.js network; edges are drawn on a
   plain canvas layer so confidence can drive solid, dashed and dotted styles)

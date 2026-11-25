@@ -10,9 +10,10 @@ export const ROLE_NAMES: Record<Role, string> = {
 };
 
 const ERRORS: Record<string, string> = {
-  invalid_login: "Correo o contraseña incorrectos.",
-  locked: "Demasiados intentos. Vuelve a probar en 15 minutos.",
-  weak_password: "Usa al menos 10 caracteres.",
+  unknown_passkey:
+    "Esa llave de acceso no tiene cuenta aquí. Pide un enlace nuevo a quien administra el observatorio.",
+  passkey_failed: "No se pudo comprobar la llave de acceso. Vuelve a intentar.",
+  expired: "Pasó demasiado tiempo. Vuelve a intentar.",
   invalid_link:
     "Este enlace ya no sirve. Pide uno nuevo a quien administra el observatorio.",
   user_exists: "Ese correo ya tiene cuenta. Usa «Nuevo enlace» en su fila.",

@@ -1,21 +1,21 @@
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 
 import type { AppDatabase } from "./db/index.ts";
-import { invites, sessions, users, type UserRole } from "./db/schema.ts";
 import {
-  burnPasswordCheck,
-  hashPassword,
-  newToken,
-  tokenHash,
-  verifyPassword,
-} from "./secrets.ts";
+  challenges,
+  invites,
+  passkeys,
+  sessions,
+  users,
+  type UserRole,
+} from "./db/schema.ts";
+import type { Credential } from "./passkeys.ts";
+import { newToken, tokenHash } from "./secrets.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const SESSION_TTL = 30 * DAY;
 export const INVITE_TTL = 7 * DAY;
-export const MAX_FAILED_LOGINS = 10;
-export const LOCK_TIME = 15 * 60 * 1000;
-export const MIN_PASSWORD = 10;
+export const CHALLENGE_TTL = 5 * 60 * 1000;
 
 export type UserStatus = "active" | "invited" | "none";
 
@@ -25,10 +25,6 @@ export type UserRow = {
   role: UserRole;
   status: UserStatus;
 };
-
-export type LoginResult =
-  | { ok: true; token: string }
-  | { ok: false; error: "invalid_login" | "locked" };
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -40,11 +36,14 @@ export async function createSession(
   now: number,
 ): Promise<string> {
   const token = newToken();
-  await db.insert(sessions).values({
-    tokenHash: await tokenHash(token),
-    email,
-    expiresAt: now + SESSION_TTL,
-  });
+  await db.batch([
+    db.delete(sessions).where(lte(sessions.expiresAt, now)),
+    db.insert(sessions).values({
+      tokenHash: await tokenHash(token),
+      email,
+      expiresAt: now + SESSION_TTL,
+    }),
+  ]);
   return token;
 }
 
@@ -71,45 +70,6 @@ export async function endSession(db: AppDatabase, token: string) {
   await db
     .delete(sessions)
     .where(eq(sessions.tokenHash, await tokenHash(token)));
-}
-
-export async function login(
-  db: AppDatabase,
-  rawEmail: string,
-  password: string,
-  now: number,
-): Promise<LoginResult> {
-  const email = normalizeEmail(rawEmail);
-  const user = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, email))
-    .get();
-  if (!user?.passwordHash) {
-    await burnPasswordCheck(password);
-    return { ok: false, error: "invalid_login" };
-  }
-  if (user.lockedUntil !== null && user.lockedUntil > now) {
-    return { ok: false, error: "locked" };
-  }
-  if (!(await verifyPassword(password, user.passwordHash))) {
-    const failed = user.failedLogins + 1;
-    const locks = failed >= MAX_FAILED_LOGINS;
-    await db
-      .update(users)
-      .set({
-        failedLogins: locks ? 0 : failed,
-        lockedUntil: locks ? now + LOCK_TIME : user.lockedUntil,
-      })
-      .where(eq(users.email, email));
-    return { ok: false, error: locks ? "locked" : "invalid_login" };
-  }
-  await db
-    .update(users)
-    .set({ failedLogins: 0, lockedUntil: null })
-    .where(eq(users.email, email));
-  await db.delete(sessions).where(lt(sessions.expiresAt, now));
-  return { ok: true, token: await createSession(db, email, now) };
 }
 
 // One live link per user: issuing a link revokes the earlier ones. Null when
@@ -155,26 +115,88 @@ export async function inviteEmail(
   return row?.email ?? null;
 }
 
-// Setting a password through a link also ends every earlier session, so the
-// same link works as a password reset.
+// Spends the link on a new passkey and opens a session. The delete is the
+// spend, so two answers to one link make at most one passkey. A user who
+// already has passkeys keeps them: a new link adds a device.
 export async function acceptInvite(
   db: AppDatabase,
   token: string,
-  password: string,
+  credential: Credential,
   now: number,
 ): Promise<string | null> {
-  const email = await inviteEmail(db, token, now);
-  if (!email) return null;
-  const passwordHash = await hashPassword(password);
+  const [spent] = await db
+    .delete(invites)
+    .where(
+      and(
+        eq(invites.tokenHash, await tokenHash(token)),
+        gt(invites.expiresAt, now),
+      ),
+    )
+    .returning({ email: invites.email });
+  if (!spent) return null;
+  await db
+    .insert(passkeys)
+    .values({ ...credential, email: spent.email, createdAt: now });
+  return createSession(db, spent.email, now);
+}
+
+export async function findPasskey(
+  db: AppDatabase,
+  id: string,
+): Promise<(Credential & { email: string }) | null> {
+  const row = await db
+    .select({
+      id: passkeys.id,
+      email: passkeys.email,
+      publicKey: passkeys.publicKey,
+      counter: passkeys.counter,
+      transports: passkeys.transports,
+    })
+    .from(passkeys)
+    .where(eq(passkeys.id, id))
+    .get();
+  return row ?? null;
+}
+
+export async function touchPasskey(
+  db: AppDatabase,
+  id: string,
+  counter: number,
+  now: number,
+) {
+  await db
+    .update(passkeys)
+    .set({ counter, lastUsedAt: now })
+    .where(eq(passkeys.id, id));
+}
+
+// Stores a WebAuthn challenge and returns the id the browser sends back.
+export async function saveChallenge(
+  db: AppDatabase,
+  challenge: string,
+  now: number,
+): Promise<string> {
+  const id = newToken();
   await db.batch([
+    db.delete(challenges).where(lte(challenges.expiresAt, now)),
     db
-      .update(users)
-      .set({ passwordHash, failedLogins: 0, lockedUntil: null })
-      .where(eq(users.email, email)),
-    db.delete(invites).where(eq(invites.email, email)),
-    db.delete(sessions).where(eq(sessions.email, email)),
+      .insert(challenges)
+      .values({ id, challenge, expiresAt: now + CHALLENGE_TTL }),
   ]);
-  return createSession(db, email, now);
+  return id;
+}
+
+// Returns a live challenge and deletes it, so each is answered once.
+export async function takeChallenge(
+  db: AppDatabase,
+  id: string,
+  now: number,
+): Promise<string | null> {
+  const [row] = await db
+    .delete(challenges)
+    .where(and(eq(challenges.id, id), gt(challenges.expiresAt, now)))
+    .returning({ challenge: challenges.challenge });
+  return row?.challenge ?? null;
 }
 
 export async function addUser(
@@ -193,25 +215,26 @@ export async function listUsers(
   db: AppDatabase,
   now: number,
 ): Promise<UserRow[]> {
-  const [rows, pending] = await Promise.all([
+  const [rows, keys, pending] = await Promise.all([
     db
-      .select({
-        email: users.email,
-        name: users.name,
-        role: users.role,
-        passwordHash: users.passwordHash,
-      })
+      .select({ email: users.email, name: users.name, role: users.role })
       .from(users)
       .orderBy(users.email),
+    db.selectDistinct({ email: passkeys.email }).from(passkeys),
     db
       .select({ email: invites.email })
       .from(invites)
       .where(gt(invites.expiresAt, now)),
   ]);
+  const active = new Set(keys.map((k) => k.email));
   const invited = new Set(pending.map((p) => p.email));
-  return rows.map(({ passwordHash, ...u }) => ({
+  return rows.map((u) => ({
     ...u,
-    status: passwordHash ? "active" : invited.has(u.email) ? "invited" : "none",
+    status: active.has(u.email)
+      ? "active"
+      : invited.has(u.email)
+        ? "invited"
+        : "none",
   }));
 }
 
@@ -230,10 +253,7 @@ export async function setRole(
 
 export async function removeAccess(db: AppDatabase, email: string) {
   await db.batch([
-    db
-      .update(users)
-      .set({ passwordHash: null, failedLogins: 0, lockedUntil: null })
-      .where(eq(users.email, email)),
+    db.delete(passkeys).where(eq(passkeys.email, email)),
     db.delete(invites).where(eq(invites.email, email)),
     db.delete(sessions).where(eq(sessions.email, email)),
   ]);

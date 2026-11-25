@@ -2,21 +2,23 @@ import { describe, expect, test } from "bun:test";
 
 import {
   addUser,
+  CHALLENGE_TTL,
   createSession,
   issueInvite,
-  login,
-  LOCK_TIME,
-  MAX_FAILED_LOGINS,
+  saveChallenge,
   SESSION_TTL,
   sessionUser,
+  takeChallenge,
 } from "../src/accounts.ts";
 import { createApp } from "../src/api.ts";
 import { SESSION_COOKIE } from "../src/auth.ts";
 import type { AppDatabase } from "../src/db/index.ts";
-import { hashPassword, verifyPassword } from "../src/secrets.ts";
+import { softPasskey } from "./authenticator.ts";
 import { d1Db, sqliteDb, testConfig } from "./helpers.ts";
 
-const PASSWORD = "una clave larga";
+const ORIGIN = "https://obs.test";
+
+type Passkey = Awaited<ReturnType<typeof softPasskey>>;
 
 function cookieFrom(res: Response): string {
   const header = res.headers.get("set-cookie") ?? "";
@@ -40,7 +42,7 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       cookie = "",
     ) => {
       const res = await app.fetch(
-        new Request(`https://obs.test/api/v1${path}`, {
+        new Request(`${ORIGIN}/api/v1${path}`, {
           method,
           headers: { "content-type": "application/json", cookie },
           body: body === undefined ? undefined : JSON.stringify(body),
@@ -49,18 +51,41 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       return { res, body: (await res.json()) as any };
     };
 
-    // An admin with a password and a live session, as the bootstrap script
-    // leaves the first admin.
+    // The two calls the browser makes for an invite link: ask for options,
+    // then send the new passkey back.
+    const register = async (token: string, key: Passkey) => {
+      const start = await call("POST", "/auth/invite/options", { token });
+      if (start.res.status !== 200) return start;
+      return call("POST", "/auth/invite/accept", {
+        token,
+        challengeId: start.body.challengeId,
+        response: await key.create(start.body.options.challenge),
+      });
+    };
+
+    const signIn = async (key: Passkey) => {
+      const start = await call("POST", "/auth/passkey/options");
+      return call("POST", "/auth/passkey", {
+        challengeId: start.body.challengeId,
+        response: await key.get(start.body.options.challenge),
+      });
+    };
+
+    // An admin with a passkey and a live session, as the bootstrap script
+    // and its link leave the first admin.
     const setup = async () => {
       db = await makeDb();
       app = createApp(db, testConfig({ mode: "cloud" }));
       await addUser(db, { email: "jefa@x.pe", name: "Jefa", role: "admin" });
       const token = await issueInvite(db, "jefa@x.pe", Date.now());
-      const { res } = await call("POST", "/auth/invite/accept", {
-        token,
-        password: PASSWORD,
-      });
-      return cookieFrom(res);
+      const key = await softPasskey(ORIGIN);
+      const { res } = await register(token!, key);
+      return { admin: cookieFrom(res), key };
+    };
+
+    const invite = async (admin: string, email: string, role = "reader") => {
+      const created = await call("POST", "/users", { email, role }, admin);
+      return tokenFrom(created.body.link);
     };
 
     test("the cloud refuses a request without a session", async () => {
@@ -69,8 +94,8 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(res.status).toBe(401);
     });
 
-    test("an invite becomes a password and a session", async () => {
-      const admin = await setup();
+    test("an invite link becomes a passkey and a session, once", async () => {
+      const { admin } = await setup();
       const created = await call(
         "POST",
         "/users",
@@ -83,16 +108,14 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const check = await call("POST", "/auth/invite/check", { token });
       expect(check.body.email).toBe("ana@x.pe");
 
-      const weak = await call("POST", "/auth/invite/accept", {
-        token,
-        password: "corta",
-      });
-      expect(weak.res.status).toBe(400);
+      const options = await call("POST", "/auth/invite/options", { token });
+      expect(options.body.options.rp.id).toBe("obs.test");
+      expect(options.body.options.user.name).toBe("ana@x.pe");
+      expect(options.body.options.authenticatorSelection.residentKey).toBe(
+        "required",
+      );
 
-      const accepted = await call("POST", "/auth/invite/accept", {
-        token,
-        password: PASSWORD,
-      });
+      const accepted = await register(token, await softPasskey(ORIGIN));
       expect(accepted.res.status).toBe(200);
       const header = accepted.res.headers.get("set-cookie") ?? "";
       expect(header).toContain("HttpOnly");
@@ -102,31 +125,38 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const me = await call("GET", "/me", undefined, cookieFrom(accepted.res));
       expect(me.body.user).toEqual({ email: "ana@x.pe", role: "analyst" });
 
-      const reused = await call("POST", "/auth/invite/accept", {
+      // Options fetched before the link was spent cannot spend it again.
+      const late = await call("POST", "/auth/invite/accept", {
         token,
-        password: PASSWORD,
+        challengeId: options.body.challengeId,
+        response: await (
+          await softPasskey(ORIGIN)
+        ).create(options.body.options.challenge),
       });
+      expect(late.res.status).toBe(404);
+      expect(late.body.error).toBe("invalid_link");
+      const reused = await register(token, await softPasskey(ORIGIN));
       expect(reused.res.status).toBe(404);
     });
 
-    test("login, logout and a wrong password", async () => {
-      await setup();
-      const wrong = await call("POST", "/auth/session", {
-        email: "jefa@x.pe",
-        password: "otra clave cualquiera",
-      });
-      expect(wrong.res.status).toBe(401);
-      const unknown = await call("POST", "/auth/session", {
-        email: "nadie@x.pe",
-        password: PASSWORD,
-      });
-      expect(unknown.res.status).toBe(401);
+    test("a passkey made for another site does not spend the link", async () => {
+      const { admin } = await setup();
+      const token = await invite(admin, "ana@x.pe");
+      const wrong = await register(
+        token,
+        await softPasskey("https://otro.test"),
+      );
+      expect(wrong.res.status).toBe(400);
+      expect(wrong.body.error).toBe("passkey_failed");
+      const right = await register(token, await softPasskey(ORIGIN));
+      expect(right.res.status).toBe(200);
+    });
 
-      const ok = await call("POST", "/auth/session", {
-        email: "JEFA@x.pe",
-        password: PASSWORD,
-      });
+    test("sign in with the passkey, sign out", async () => {
+      const { key } = await setup();
+      const ok = await signIn(key);
       expect(ok.res.status).toBe(200);
+      expect(ok.body.user).toEqual({ email: "jefa@x.pe", role: "admin" });
       const cookie = cookieFrom(ok.res);
       expect((await call("GET", "/me", undefined, cookie)).res.status).toBe(
         200,
@@ -138,14 +168,27 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       );
     });
 
-    test("a new link resets the password and ends old sessions", async () => {
-      const admin = await setup();
-      await call(
-        "POST",
-        "/users",
-        { email: "ana@x.pe", role: "reader" },
-        admin,
-      );
+    test("an unknown passkey or a reused challenge is refused", async () => {
+      const { key } = await setup();
+      const stranger = await signIn(await softPasskey(ORIGIN));
+      expect(stranger.res.status).toBe(401);
+      expect(stranger.body.error).toBe("unknown_passkey");
+
+      const start = await call("POST", "/auth/passkey/options");
+      const response = await key.get(start.body.options.challenge);
+      const body = { challengeId: start.body.challengeId, response };
+      expect((await call("POST", "/auth/passkey", body)).res.status).toBe(200);
+      const replay = await call("POST", "/auth/passkey", body);
+      expect(replay.res.status).toBe(400);
+      expect(replay.body.error).toBe("expired");
+    });
+
+    test("a new link adds a passkey on another device", async () => {
+      const { admin } = await setup();
+      const phone = await softPasskey(ORIGIN);
+      const laptop = await softPasskey(ORIGIN);
+      await register(await invite(admin, "ana@x.pe"), phone);
+
       const first = await call(
         "POST",
         "/users/ana@x.pe/link",
@@ -163,38 +206,15 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       });
       expect(stale.res.status).toBe(404);
 
-      const accepted = await call("POST", "/auth/invite/accept", {
-        token: tokenFrom(second.body.link),
-        password: PASSWORD,
-      });
-      const oldSession = cookieFrom(accepted.res);
-      const third = await call(
-        "POST",
-        "/users/ana@x.pe/link",
-        undefined,
-        admin,
-      );
-      await call("POST", "/auth/invite/accept", {
-        token: tokenFrom(third.body.link),
-        password: "la clave nueva de ana",
-      });
-      expect((await call("GET", "/me", undefined, oldSession)).res.status).toBe(
-        401,
-      );
+      await register(tokenFrom(second.body.link), laptop);
+      expect((await signIn(phone)).res.status).toBe(200);
+      expect((await signIn(laptop)).res.status).toBe(200);
     });
 
     test("only an admin manages users, and never their own account", async () => {
-      const admin = await setup();
-      const created = await call(
-        "POST",
-        "/users",
-        { email: "ana@x.pe", role: "reader" },
-        admin,
-      );
-      const accepted = await call("POST", "/auth/invite/accept", {
-        token: tokenFrom(created.body.link),
-        password: PASSWORD,
-      });
+      const { admin } = await setup();
+      const ana = await softPasskey(ORIGIN);
+      const accepted = await register(await invite(admin, "ana@x.pe"), ana);
       const reader = cookieFrom(accepted.res);
       expect((await call("GET", "/users", undefined, reader)).res.status).toBe(
         403,
@@ -207,6 +227,7 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         admin,
       );
       expect(dup.res.status).toBe(409);
+      await invite(admin, "luis@x.pe");
 
       const self = await call(
         "PATCH",
@@ -221,36 +242,19 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(list.body.users).toEqual([
         { email: "ana@x.pe", name: null, role: "supervisor", status: "active" },
         { email: "jefa@x.pe", name: "Jefa", role: "admin", status: "active" },
+        { email: "luis@x.pe", name: null, role: "reader", status: "invited" },
       ]);
 
       await call("DELETE", "/users/ana@x.pe/access", undefined, admin);
       expect((await call("GET", "/me", undefined, reader)).res.status).toBe(
         401,
       );
+      expect((await signIn(ana)).body.error).toBe("unknown_passkey");
       const after = await call("GET", "/users", undefined, admin);
       expect(after.body.users[0].status).toBe("none");
     });
 
-    test("ten wrong passwords lock the account for a while", async () => {
-      await setup();
-      const now = Date.now();
-      for (let i = 0; i < MAX_FAILED_LOGINS - 1; i++) {
-        const r = await login(db, "jefa@x.pe", "mala", now);
-        expect(r).toEqual({ ok: false, error: "invalid_login" });
-      }
-      expect(await login(db, "jefa@x.pe", "mala", now)).toEqual({
-        ok: false,
-        error: "locked",
-      });
-      expect(await login(db, "jefa@x.pe", PASSWORD, now)).toEqual({
-        ok: false,
-        error: "locked",
-      });
-      const later = await login(db, "jefa@x.pe", PASSWORD, now + LOCK_TIME);
-      expect(later.ok).toBe(true);
-    });
-
-    test("a session expires", async () => {
+    test("a session and a challenge expire", async () => {
       await setup();
       const now = Date.now();
       const token = await createSession(db, "jefa@x.pe", now);
@@ -258,6 +262,9 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         await sessionUser(db, token, now + SESSION_TTL - 1),
       ).not.toBeNull();
       expect(await sessionUser(db, token, now + SESSION_TTL)).toBeNull();
+
+      const id = await saveChallenge(db, "reto", now);
+      expect(await takeChallenge(db, id, now + CHALLENGE_TTL)).toBeNull();
     });
 
     test("local mode needs no login", async () => {
@@ -277,11 +284,3 @@ function accountSuite(label: string, makeDb: () => Promise<AppDatabase>) {
 
 accountSuite("bun:sqlite", sqliteDb);
 accountSuite("D1", d1Db);
-
-test("a password hash verifies only its own password", async () => {
-  const stored = await hashPassword(PASSWORD);
-  expect(stored.startsWith("pbkdf2-sha256$100000$")).toBe(true);
-  expect(await verifyPassword(PASSWORD, stored)).toBe(true);
-  expect(await verifyPassword("otra", stored)).toBe(false);
-  expect(await verifyPassword(PASSWORD, "basura")).toBe(false);
-});

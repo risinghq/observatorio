@@ -1,6 +1,11 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import "./auth.css";
+import {
+  passkeysSupported,
+  registerPasskey,
+  signInWithPasskey,
+} from "./passkey.ts";
 import {
   INVITE_PREFIX,
   request,
@@ -74,7 +79,7 @@ export function Gate({
       return <Login onDone={signedIn} />;
     case "invite":
       return (
-        <SetPassword
+        <Invite
           token={state.token}
           onDone={signedIn}
           onLogin={() => {
@@ -88,71 +93,66 @@ export function Gate({
   }
 }
 
-function useSubmit(action: () => Promise<void>) {
+function useAction(action: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const run = () => {
     setBusy(true);
     setError(null);
     action()
       .catch((err: Error) => setError(err.message))
       .finally(() => setBusy(false));
   };
-  return { busy, error, submit };
+  return { busy, error, run };
 }
 
-function Login({ onDone }: { onDone: (user: User) => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const { busy, error, submit } = useSubmit(async () => {
-    const { user } = await request<{ user: User }>("/auth/session", "POST", {
-      email,
-      password,
-    });
-    onDone(user);
-  });
-
+function Unsupported() {
   return (
-    <form className="auth" onSubmit={submit}>
-      <h1>Observatorio</h1>
-      <label>
-        Correo
-        <input
-          type="email"
-          autoComplete="username"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      <label>
-        Contraseña
-        <input
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      {error && (
-        <p className="auth-error" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={busy}>
-        {busy ? "Entrando…" : "Entrar"}
-      </button>
-      <p className="auth-hint">
-        ¿Olvidaste tu contraseña? Pide un enlace nuevo a quien administra el
-        observatorio.
-      </p>
-    </form>
+    <p className="auth-error" role="alert">
+      Este navegador no puede usar llaves de acceso. Abre el observatorio en
+      Chrome, Safari, Edge o Firefox actualizados.
+    </p>
   );
 }
 
-function SetPassword({
+function ErrorLine({ error }: { error: string | null }) {
+  return (
+    error && (
+      <p className="auth-error" role="alert">
+        {error}
+      </p>
+    )
+  );
+}
+
+function Login({ onDone }: { onDone: (user: User) => void }) {
+  const { busy, error, run } = useAction(async () =>
+    onDone(await signInWithPasskey()),
+  );
+
+  return (
+    <div className="auth">
+      <h1>Observatorio</h1>
+      <p>Entra con la llave de acceso que creaste con tu invitación.</p>
+      {passkeysSupported() ? (
+        <>
+          <ErrorLine error={error} />
+          <button type="button" onClick={run} disabled={busy}>
+            {busy ? "Esperando a tu dispositivo…" : "Entrar"}
+          </button>
+        </>
+      ) : (
+        <Unsupported />
+      )}
+      <p className="auth-hint">
+        ¿Es un dispositivo nuevo? Pide un enlace a quien administra el
+        observatorio.
+      </p>
+    </div>
+  );
+}
+
+function Invite({
   token,
   onDone,
   onLogin,
@@ -163,7 +163,6 @@ function SetPassword({
 }) {
   const [email, setEmail] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const [password, setPassword] = useState("");
 
   useEffect(() => {
     request<{ email: string }>("/auth/invite/check", "POST", { token })
@@ -171,14 +170,9 @@ function SetPassword({
       .catch(() => setInvalid(true));
   }, [token]);
 
-  const { busy, error, submit } = useSubmit(async () => {
-    const { user } = await request<{ user: User }>(
-      "/auth/invite/accept",
-      "POST",
-      { token, password },
-    );
-    onDone(user);
-  });
+  const { busy, error, run } = useAction(async () =>
+    onDone(await registerPasskey(token)),
+  );
 
   if (invalid) {
     return (
@@ -197,39 +191,23 @@ function SetPassword({
   if (!email) return null;
 
   return (
-    <form className="auth" onSubmit={submit}>
-      <h1>Crea tu contraseña</h1>
-      <p className="auth-hint">Para {email}</p>
-      <input
-        type="email"
-        autoComplete="username"
-        value={email}
-        readOnly
-        hidden
-      />
-      <label>
-        Contraseña nueva
-        <input
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={10}
-          aria-describedby="password-hint"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <p id="password-hint" className="auth-hint">
-        Al menos 10 caracteres.
+    <div className="auth">
+      <h1>Crea tu llave de acceso</h1>
+      <p>
+        Tu teléfono o tu computadora la guardan, y con ella entrarás desde
+        ahora. No hay contraseña.
       </p>
-      {error && (
-        <p className="auth-error" role="alert">
-          {error}
-        </p>
+      <p className="auth-hint">Para {email}. El enlace sirve una vez.</p>
+      {passkeysSupported() ? (
+        <>
+          <ErrorLine error={error} />
+          <button type="button" onClick={run} disabled={busy}>
+            {busy ? "Esperando a tu dispositivo…" : "Crear y entrar"}
+          </button>
+        </>
+      ) : (
+        <Unsupported />
       )}
-      <button type="submit" disabled={busy}>
-        {busy ? "Guardando…" : "Guardar y entrar"}
-      </button>
-    </form>
+    </div>
   );
 }
