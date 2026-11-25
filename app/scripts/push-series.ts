@@ -14,9 +14,10 @@ if (names.length === 0) {
   process.exit(1);
 }
 
-// sidpol.json names the modality files, so it goes last: a reader never sees
-// an index that points at a file not yet uploaded.
-names.sort((a, b) => Number(a === "sidpol.json") - Number(b === "sidpol.json"));
+// An index names its modality files, so the indexes go last: a reader never
+// sees an index that points at a file not yet uploaded.
+const INDEXES = new Set(["sidpol.json", "turnos.json"]);
+names.sort((a, b) => Number(INDEXES.has(a)) - Number(INDEXES.has(b)));
 
 for (const name of names) {
   const type = name.endsWith(".geojson")

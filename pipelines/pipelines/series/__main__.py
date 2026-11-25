@@ -13,9 +13,7 @@ from typing import Any
 
 import httpx
 
-from pipelines.series import districts, population, sidpol, write
-
-USER_AGENT = "observatorio-series/0.1"
+from pipelines.series import USER_AGENT, districts, population, shifts, sidpol, write
 
 
 def download(client: httpx.Client, url: str, dest: Path) -> Path:
@@ -56,6 +54,9 @@ def main() -> None:
     parser.add_argument("--sidpol", type=Path, help="carpeta con los CSV anuales de SIDPOL")
     parser.add_argument("--population", type=Path, help="libro xlsx de población del INEI")
     parser.add_argument("--districts", type=Path, help="GeoJSON de distritos del IGN")
+    parser.add_argument(
+        "--no-shifts", action="store_true", help="sin la serie por turno (pide la capa en línea)"
+    )
     args = parser.parse_args()
 
     with (
@@ -72,6 +73,7 @@ def main() -> None:
         )
         counts = sidpol.count_reports(csvs)
         people = population.read_population(xlsx)
+        cells = [] if args.no_shifts else shifts.fetch_cells(client, list(shifts.MODALITIES))
 
     collection = districts.build_districts(raw)
     kept = {f["properties"]["ubigeo"] for f in collection["features"]}
@@ -79,6 +81,7 @@ def main() -> None:
         "districts.geojson": collection,
         "population.json": write.population_file(people, kept),
         **write.sidpol_files(counts, date.today()),
+        **(shifts.shift_files(cells, date.today()) if cells else {}),
     }
     write.write_json(args.out, files)
     unmapped = {u for _, u, *_ in counts} - kept
