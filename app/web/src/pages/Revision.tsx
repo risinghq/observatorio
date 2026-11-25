@@ -554,6 +554,183 @@ function ClaimsQueue({ me }: { me: Me | null }) {
   );
 }
 
+type MachineEvidence = {
+  id: number;
+  edgeId: number;
+  domain: string;
+  type: string;
+  sourceName: string;
+  targetName: string;
+  suggested: string | null;
+  excerpt: string;
+  documentRef: string | null;
+  documentTitle: string | null;
+  documentOutlet: string | null;
+  documentPublished: string | null;
+};
+
+// The machine pass files a harvested story's facts at the weakest confidence.
+// Validating sets the confidence the tagger suggested unless the reviewer
+// picks one.
+function EvidenceQueue({
+  me,
+  catalogs,
+}: {
+  me: Me | null;
+  catalogs: Catalogs;
+}) {
+  const [rows, setRows] = useState<MachineEvidence[]>([]);
+  const [page, setPage] = useState(0);
+  const [sel, toggle, clear] = useSelection();
+  const [result, setResult] = useState<BatchResult | null>(null);
+  const [confidence, setConfidence] = useState("");
+  const canWrite = hasRole(me, "analyst");
+
+  const load = useCallback(() => {
+    apiGet<{ evidence: MachineEvidence[] }>(
+      `/api/v1/review/evidence?page=${page}`,
+    )
+      .then((d) => setRows(d.evidence))
+      .catch(() => setRows([]));
+  }, [page]);
+  useEffect(load, [load]);
+
+  const run = (p: Promise<BatchResult>) =>
+    p.then((r) => {
+      setResult(r);
+      clear();
+      load();
+    });
+  const domains = new Set(
+    rows.filter((r) => sel.has(r.id)).map((r) => r.domain),
+  );
+  const levels =
+    domains.size === 1
+      ? catalogs.confidence_levels
+          .filter((l) => domains.has(l.domain))
+          .sort((a, b) => a.rank - b.rank)
+      : [];
+
+  return (
+    <section aria-label="Hechos sin revisar">
+      {!canWrite && (
+        <p className="muted">Necesitas el rol de analista para revisar.</p>
+      )}
+      {sel.size > 0 && canWrite && (
+        <div className="batch-bar">
+          <span>{sel.size} seleccionados</span>
+          {levels.length > 0 && (
+            <label>
+              Confianza
+              <select
+                value={confidence}
+                onChange={(e) => setConfidence(e.target.value)}
+              >
+                <option value="">La sugerida</option>
+                {levels.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {confidenceName(l.code)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              run(
+                apiSend("/api/v1/review/evidence/validate", "POST", {
+                  ids: [...sel],
+                  ...(confidence && levels.length > 0 ? { confidence } : {}),
+                }),
+              )
+            }
+          >
+            Validar
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              run(
+                apiSend("/api/v1/review/evidence/reject", "POST", {
+                  ids: [...sel],
+                }),
+              )
+            }
+          >
+            Descartar
+          </button>
+        </div>
+      )}
+      <ResultLine result={result} />
+      <QueuePages
+        page={page}
+        count={rows.length}
+        onPage={(next) => {
+          clear();
+          setPage(next);
+        }}
+      />
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="visually-hidden">Seleccionar</span>
+            </th>
+            <th scope="col">Hecho</th>
+            <th scope="col">Sugerida</th>
+            <th scope="col">Extracto</th>
+            <th scope="col">Documento</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((e) => {
+            const label = `${e.sourceName} ${EDGE_TYPE_NAMES[e.type] ?? e.type} ${e.targetName}`;
+            return (
+              <tr key={e.id} className={sel.has(e.id) ? "selected" : ""}>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={sel.has(e.id)}
+                    onChange={() => toggle(e.id)}
+                    aria-label={`Seleccionar ${label}`}
+                  />
+                </td>
+                <td>
+                  {label}
+                  <div className="muted">{domainName(e.domain)}</div>
+                </td>
+                <td>{e.suggested ? confidenceName(e.suggested) : "—"}</td>
+                <td className="muted">«{e.excerpt}»</td>
+                <td>
+                  {e.documentRef?.startsWith("http") ? (
+                    <a href={e.documentRef} target="_blank" rel="noreferrer">
+                      {e.documentTitle}
+                    </a>
+                  ) : (
+                    e.documentTitle
+                  )}
+                  <div className="muted">
+                    {e.documentOutlet} · {e.documentPublished}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={5} className="muted">
+                No quedan hechos por revisar.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 type MergePair = {
   a: { id: number; name: string; domain: string };
   b: { id: number; name: string; domain: string };
@@ -832,6 +1009,7 @@ function DocumentsQueue({
 const QUEUES = [
   ["mentions", "Menciones"],
   ["claims", "Afirmaciones"],
+  ["evidence", "Hechos sin revisar"],
   ["merges", "Fusiones"],
   ["documents", "Documentos"],
 ] as const;
@@ -872,6 +1050,7 @@ export function RevisionPage({ me }: { me: Me | null }) {
       </nav>
       {tab === "mentions" && <MentionsQueue me={me} catalogs={catalogs} />}
       {tab === "claims" && <ClaimsQueue me={me} />}
+      {tab === "evidence" && <EvidenceQueue me={me} catalogs={catalogs} />}
       {tab === "merges" && <MergesQueue me={me} />}
       {tab === "documents" && <DocumentsQueue me={me} catalogs={catalogs} />}
     </div>

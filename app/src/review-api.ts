@@ -15,13 +15,16 @@ import {
   linkMentions,
   listClaims,
   listMentions,
+  listUnreviewedEvidence,
   mentionCandidates,
   mergeCandidates,
   mergeNodes,
   rejectClaims,
+  rejectEvidence,
   reviewDocuments,
   reviewSummary,
   uploadClosedDocuments,
+  validateEvidence,
 } from "./review.ts";
 import { eq } from "drizzle-orm";
 
@@ -121,6 +124,37 @@ export function createReviewApi(db: AppDatabase, config: Config): Hono<AppEnv> {
     const body = idsSchema.safeParse(await c.req.json());
     if (!body.success) return c.json({ error: "invalid_body" }, 400);
     return c.json(await rejectClaims(db, c.get("user").email, body.data.ids));
+  });
+
+  api.get("/evidence", async (c) =>
+    c.json({
+      evidence: await listUnreviewedEvidence(
+        db,
+        c.req.query("domain") || undefined,
+        page(c),
+      ),
+    }),
+  );
+
+  api.post("/evidence/validate", requireRole("analyst"), async (c) => {
+    const body = idsSchema
+      .extend({ confidence: z.string().min(1).optional() })
+      .safeParse(await c.req.json());
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    return c.json(
+      await validateEvidence(
+        db,
+        c.get("user").email,
+        body.data.ids,
+        body.data.confidence,
+      ),
+    );
+  });
+
+  api.post("/evidence/reject", requireRole("analyst"), async (c) => {
+    const body = idsSchema.safeParse(await c.req.json());
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    return c.json(await rejectEvidence(db, c.get("user").email, body.data.ids));
   });
 
   api.get("/merges", async (c) => c.json({ pairs: await mergeCandidates(db) }));

@@ -35,7 +35,12 @@ type GraphEdge = {
   target: number;
   type: string;
   confidence: { code: string; rank: number; lineStyle: string } | null;
+  reviewed: boolean;
 };
+
+// Edges only the machine pass vouches for draw in amber, so a reader tells
+// a harvest's guesses from reviewed facts.
+const EDGE_HUE = { reviewed: "0.55 0.03 255", unreviewed: "0.68 0.14 70" };
 
 type Catalogs = {
   node_types: { domain: string; code: string; colour: string }[];
@@ -72,6 +77,7 @@ type NodeDetail = {
       summary: string | null;
       confidence: string;
       excerpt: string;
+      reviewed: boolean;
     }[];
   }[];
 };
@@ -194,9 +200,8 @@ export function RedPage({
       const { focus: liveFocus, partition: livePartition } = liveRef.current;
       const bright =
         liveFocus === null || (livePartition?.brightEdges.has(i) ?? true);
-      ctx.strokeStyle = bright
-        ? "oklch(0.55 0.03 255 / 0.7)"
-        : "oklch(0.55 0.03 255 / 0.08)";
+      const hue = e.reviewed ? EDGE_HUE.reviewed : EDGE_HUE.unreviewed;
+      ctx.strokeStyle = `oklch(${hue} / ${bright ? 0.7 : 0.08})`;
       ctx.lineWidth = bright ? 1.5 : 1;
       const style = e.confidence?.lineStyle ?? "solid";
       ctx.setLineDash(
@@ -385,7 +390,7 @@ export function RedPage({
           className="button"
           href="/api/v1/export.xlsx"
           download
-          title="Toda la red revisada, con su confianza y evidencia"
+          title="Toda la red, con su confianza, evidencia y revisión"
         >
           Descargar en Excel
         </a>
@@ -446,6 +451,9 @@ export function RedPage({
                     <div key={i} className="doc-card">
                       <p className="muted">
                         {ev.published ?? "s/f"} · {ev.outlet ?? "—"}
+                        {!ev.reviewed && (
+                          <span className="warn"> · Sin revisar</span>
+                        )}
                       </p>
                       <p>
                         {ev.ref.startsWith("http") ? (
@@ -472,7 +480,9 @@ export function RedPage({
       {stats && (
         <footer className="stats-bar">
           {stats.nodes} nodos · {stats.edges} vínculos · {stats.documents}{" "}
-          documentos · {judicialShare}% con confianza judicial
+          documentos · {judicialShare}% con confianza judicial ·{" "}
+          <span className="legend-unreviewed">ámbar</span>: hechos de la cosecha
+          sin revisar
         </footer>
       )}
     </div>

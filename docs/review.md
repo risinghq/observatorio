@@ -1,9 +1,9 @@
 # Review
 
-This is the analyst guide. The **Revisión** page turns the model's proposals
-into a confirmed graph. Writes need the analyst role, and merges need the
-supervisor role. The review log records every action with the acting user's
-email.
+This is the analyst guide. The **Revisión** page turns the model's proposals and
+the harvest's unreviewed facts into a confirmed graph. Writes need the analyst
+role, and merges need the supervisor role. The review log records every action
+with the acting user's email.
 
 Each queue is a table. Tick several rows to act on them together, or tick one
 row to open its detail panel. If one row in a batch fails, the rest go on and
@@ -39,6 +39,33 @@ On confirmation, the edge is created or reused, and the claim becomes evidence
 with its document, confidence and excerpt. If the edge type takes a period
 (leads, member of, operates in, attends), the detail panel shows «Válido desde»
 and «Válido hasta». Rejecting a claim withdraws it.
+
+## Hechos sin revisar
+
+The harvest runs a machine pass on each story it stores:
+
+- A mention whose name, or one of whose aliases, matches a node in the domain is
+  linked to it, ignoring case. A node of the proposed type wins a tie. Two
+  equally good nodes leave the mention in review.
+- A mention that a claim needs and that matches no node becomes a node of its
+  proposed type, with its text as an alias. A mention that no claim uses stays
+  in review.
+- A claim with both mentions linked becomes evidence on its edge, at the
+  domain's weakest confidence (hipótesis) and marked unreviewed. The claim keeps
+  the tagger's confidence as the suggestion. A claim the rules refuse stays in
+  review.
+
+This queue lists that evidence with the suggestion. **Validar** marks it
+reviewed at the suggested confidence, or at the one picked in the batch bar.
+**Descartar** deletes it and rejects its claim, and an edge with no evidence
+left goes with it.
+
+The Red page draws an edge in amber while all its evidence is unreviewed, and
+the detail panel marks each unreviewed document. A confidence filter of prensa
+or stronger shows only reviewed facts. The Excel export carries a «Revisado»
+column. Deleting a document drops its unreviewed evidence and any edge left
+without evidence. A merge keeps the reviewed side when both nodes cite the same
+document.
 
 ## Merges
 

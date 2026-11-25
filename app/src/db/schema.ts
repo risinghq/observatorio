@@ -209,6 +209,9 @@ export const edgeEvidence = sqliteTable(
     confidenceDomain: text("confidence_domain").notNull(),
     confidence: text("confidence").notNull(),
     excerpt: text("excerpt").notNull().default(""),
+    // False while only the harvest's machine pass vouches for the row; a
+    // reviewer validates or rejects it (docs/review.md).
+    reviewed: integer("reviewed", { mode: "boolean" }).notNull().default(true),
   },
   (t) => [
     foreignKey({

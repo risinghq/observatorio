@@ -18,6 +18,11 @@ import {
   nodeTypes,
   reviewLog,
 } from "./db/schema.ts";
+import {
+  resolveDocument,
+  unresolvedDocuments,
+  type Resolution,
+} from "./review.ts";
 import { getOrCreateDocument, RuleError } from "./rules.ts";
 import { harvestSources } from "./sources.ts";
 
@@ -262,6 +267,25 @@ export async function storeHarvest(
   };
 }
 
+/**
+ * The machine pass over a story just stored. The story is already in, so a
+ * failure here must not fail the request: a retry would meet
+ * already_harvested, and POST /resolve settles the story later.
+ */
+async function resolveStored(
+  db: AppDatabase,
+  config: Config,
+  documentId: number,
+  domain: string,
+): Promise<Resolution | null> {
+  try {
+    return await resolveDocument(db, config, ACTOR, documentId, domain);
+  } catch (err) {
+    console.error("resolve failed", documentId, err);
+    return null;
+  }
+}
+
 // D1 binds at most 100 parameters in one statement.
 const CHUNK = 90;
 
@@ -393,13 +417,44 @@ export function harvestRoutes(db: AppDatabase, config: Config): Hono {
     return c.json({ ok: true });
   });
 
+  api.post("/resolve", async (c) => {
+    const body = z
+      .object({
+        domain: z.string().min(1),
+        after: z.number().int().min(0).default(0),
+        limit: z.number().int().min(1).max(50).default(20),
+      })
+      .safeParse(await c.req.json());
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    const { domain, after, limit } = body.data;
+    const ids = await unresolvedDocuments(db, domain, after, limit);
+    const total: Resolution = { linked: 0, created: 0, facts: 0, left: 0 };
+    for (const id of ids) {
+      const r = await resolveDocument(db, config, ACTOR, id, domain);
+      for (const k of Object.keys(total) as (keyof Resolution)[])
+        total[k] += r[k];
+    }
+    return c.json({
+      documents: ids.length,
+      next: ids.at(-1) ?? null,
+      ...total,
+    });
+  });
+
   api.post("/documents", async (c) => {
     const body = harvestDocument.safeParse(await c.req.json());
     if (!body.success) {
       return c.json({ error: "invalid_body", detail: body.error.issues }, 400);
     }
     try {
-      return c.json(await storeHarvest(db, config, body.data), 201);
+      const stored = await storeHarvest(db, config, body.data);
+      const resolution = await resolveStored(
+        db,
+        config,
+        stored.documentId,
+        body.data.domain,
+      );
+      return c.json({ ...stored, resolution }, 201);
     } catch (err) {
       if (err instanceof RuleError) {
         const status = err.code === "already_harvested" ? 409 : 422;

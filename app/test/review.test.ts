@@ -7,12 +7,15 @@ import {
   claims,
   documentExclusions,
   documents,
+  edgeEvidence,
+  edges,
   layout,
   mentions,
   nodeAttributes,
   users,
 } from "../src/db/schema.ts";
 import { recomputeLayout } from "../src/layout.ts";
+import { resolveDocument } from "../src/review.ts";
 import { getOrCreateDocument, insertEdge, insertNode } from "../src/rules.ts";
 import {
   createApp,
@@ -234,7 +237,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         key: "date",
         value: "2026-04-01",
       });
-      const { insertEdge } = await import("../src/rules.ts");
       await insertEdge(db, {
         sourceId: dupId,
         targetId: fx.eventId,
@@ -408,6 +410,174 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       // and the remaining evidence still cites the second document
       expect(edge.evidence.length).toBe(1);
       expect(edge.evidence[0].title).toBe("Fallo en primera instancia");
+    });
+
+    const machineStory = async () => {
+      const documentId = await getOrCreateDocument(db, {
+        ref: "https://example.org/nota-maquina",
+        title: "Nota cosechada",
+        domain: "crimen-organizado",
+      });
+      const ins = async (proposedName: string, proposedType: string | null) =>
+        (await db
+          .insert(mentions)
+          .values({
+            documentId,
+            domain: "crimen-organizado",
+            proposedName,
+            proposedType,
+          })
+          .returning({ id: mentions.id })
+          .get())!.id;
+      const alias = await ins("LOS DEL NORTE", "organization");
+      const place = await ins("zona portuaria", "place");
+      const fresh = await ins("Callao Sur", "place");
+      const loose = await ins("Vecinos", "organization");
+      const untyped = await ins("Algo", null);
+      const claim = async (s: number, o: number, confidence: string) =>
+        (await db
+          .insert(claims)
+          .values({
+            documentId,
+            subjectMentionId: s,
+            objectMentionId: o,
+            typeDomain: "crimen-organizado",
+            type: "OPERATES_IN",
+            confidence,
+          })
+          .returning({ id: claims.id })
+          .get())!.id;
+      const known = await claim(alias, place, "judicial");
+      const created = await claim(alias, fresh, "prensa");
+      const stuck = await claim(alias, untyped, "prensa");
+      return { documentId, loose, known, created, stuck };
+    };
+
+    test("the machine pass links names, creates what claims need, and leaves the rest", async () => {
+      await setup();
+      const story = await machineStory();
+      const result = await resolveDocument(
+        db,
+        config,
+        "harvest",
+        story.documentId,
+        "crimen-organizado",
+      );
+      expect(result).toEqual({ linked: 2, created: 1, facts: 2, left: 1 });
+
+      const byId = new Map(
+        (
+          await db
+            .select()
+            .from(claims)
+            .where(eq(claims.documentId, story.documentId))
+        ).map((c) => [c.id, c]),
+      );
+      expect(byId.get(story.known)!.edgeId).toBe(fx.edgeId);
+      expect(byId.get(story.created)!.status).toBe("confirmed");
+      expect(byId.get(story.stuck)!.status).toBe("proposed");
+      const loose = await db
+        .select()
+        .from(mentions)
+        .where(eq(mentions.id, story.loose))
+        .get();
+      expect(loose!.status).toBe("proposed");
+
+      // a reviewer's evidence keeps the edge reviewed in the graph
+      const graph = await get("/api/v1/graph?domain=crimen-organizado");
+      const edgeOf = (id: number) =>
+        graph.body.edges.find((e: any) => e.id === id);
+      expect(edgeOf(fx.edgeId).reviewed).toBe(true);
+      expect(edgeOf(byId.get(story.created)!.edgeId!).reviewed).toBe(false);
+
+      const queue = await get("/api/v1/review/evidence");
+      expect(queue.body.evidence.map((e: any) => e.suggested).sort()).toEqual([
+        "judicial",
+        "prensa",
+      ]);
+      expect((await get("/api/v1/review/summary")).body.evidence).toBe(2);
+    });
+
+    test("a reviewer validates or rejects machine evidence", async () => {
+      await setup();
+      const story = await machineStory();
+      await resolveDocument(
+        db,
+        config,
+        "harvest",
+        story.documentId,
+        "crimen-organizado",
+      );
+      const queue = (await get("/api/v1/review/evidence")).body.evidence;
+      const onKnown = queue.find((e: any) => e.edgeId === fx.edgeId);
+      const onNew = queue.find((e: any) => e.edgeId !== fx.edgeId);
+
+      await setRole("analyst");
+      let r = await send("/api/v1/review/evidence/validate", "POST", {
+        ids: [onKnown.id],
+      });
+      expect(r.body.done).toEqual([onKnown.id]);
+      const kept = await db
+        .select()
+        .from(edgeEvidence)
+        .where(eq(edgeEvidence.id, onKnown.id))
+        .get();
+      expect(kept).toMatchObject({ reviewed: true, confidence: "judicial" });
+      r = await send("/api/v1/review/evidence/validate", "POST", {
+        ids: [onKnown.id],
+      });
+      expect(r.body.failed[0].error).toBe("already_reviewed");
+
+      r = await send("/api/v1/review/evidence/reject", "POST", {
+        ids: [onNew.id],
+      });
+      expect(r.body.done).toEqual([onNew.id]);
+      const gone = await db
+        .select()
+        .from(edges)
+        .where(eq(edges.id, onNew.edgeId))
+        .get();
+      expect(gone).toBeUndefined();
+      const claim = await db
+        .select()
+        .from(claims)
+        .where(eq(claims.id, story.created))
+        .get();
+      expect(claim).toMatchObject({ status: "rejected", edgeId: null });
+    });
+
+    test("deleting a story takes its unreviewed facts with it", async () => {
+      await setup();
+      const story = await machineStory();
+      await resolveDocument(
+        db,
+        config,
+        "harvest",
+        story.documentId,
+        "crimen-organizado",
+      );
+      const created = await db
+        .select({ edgeId: claims.edgeId })
+        .from(claims)
+        .where(eq(claims.id, story.created))
+        .get();
+      await setRole("supervisor");
+      const r = await send(
+        `/api/v1/review/documents/${story.documentId}`,
+        "DELETE",
+      );
+      expect(r.status).toBe(200);
+      const left = await db
+        .select({ id: edges.id })
+        .from(edges)
+        .where(eq(edges.id, created!.edgeId!))
+        .get();
+      expect(left).toBeUndefined();
+      const known = await db
+        .select({ id: edgeEvidence.id })
+        .from(edgeEvidence)
+        .where(eq(edgeEvidence.edgeId, fx.edgeId));
+      expect(known.length).toBe(2);
     });
 
     test("closed CSV upload is idempotent and marks documents restricted", async () => {

@@ -139,13 +139,19 @@ function harvestSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect((await call("/sources", undefined, null)).status).toBe(401);
     });
 
-    test("a document lands in review without persons or bad claims", async () => {
+    test("a document lands without persons or bad claims, as unreviewed facts", async () => {
       await setup();
       const r = await call("/documents", note());
       expect(r.status).toBe(201);
       expect(r.body.mentions).toBe(2);
       expect(r.body.claims).toBe(1);
       expect(r.body.dropped.length).toBe(3);
+      expect(r.body.resolution).toEqual({
+        linked: 0,
+        created: 2,
+        facts: 1,
+        left: 0,
+      });
 
       const ms = await db
         .select()
@@ -161,12 +167,20 @@ function harvestSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         .where(eq(claims.documentId, r.body.documentId));
       expect(cs.length).toBe(1);
       expect(cs[0]!.subjectMentionId).toBe(ms[0]!.id);
+      expect(cs[0]!.status).toBe("confirmed");
+      expect(ms.every((m) => m.status === "linked")).toBe(true);
 
       const queue = await app.fetch(
-        new Request("http://t/api/v1/review/mentions"),
+        new Request("http://t/api/v1/review/evidence"),
       );
-      const listed = ((await queue.json()) as any).mentions;
-      expect(listed.some((m: any) => m.proposedType === "place")).toBe(true);
+      const [fact, ...rest] = ((await queue.json()) as any).evidence;
+      expect(rest).toEqual([]);
+      expect(fact).toMatchObject({
+        sourceName: "Los Pulpos",
+        targetName: "Trujillo",
+        confidence: "hipotesis",
+        suggested: "prensa",
+      });
 
       expect((await call("/documents", note())).status).toBe(409);
     });

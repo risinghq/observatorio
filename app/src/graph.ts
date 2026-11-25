@@ -131,6 +131,7 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
           code: confidenceLevels.code,
           rank: confidenceLevels.rank,
           lineStyle: confidenceLevels.lineStyle,
+          reviewed: edgeEvidence.reviewed,
         })
         .from(edgeEvidence)
         .innerJoin(
@@ -147,9 +148,17 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
     number,
     { code: string; rank: number; lineStyle: string }
   >();
+  const reviewedEdges = new Set<number>();
   for (const ev of evRows) {
     const cur = confidenceByEdge.get(ev.edgeId);
-    if (!cur || ev.rank < cur.rank) confidenceByEdge.set(ev.edgeId, ev);
+    if (!cur || ev.rank < cur.rank) {
+      confidenceByEdge.set(ev.edgeId, {
+        code: ev.code,
+        rank: ev.rank,
+        lineStyle: ev.lineStyle,
+      });
+    }
+    if (ev.reviewed) reviewedEdges.add(ev.edgeId);
   }
   const colourByType = new Map(
     typeRows.map((t) => [`${t.domain}/${t.code}`, t.colour]),
@@ -173,6 +182,7 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
       target: e.targetId,
       type: e.type,
       confidence: confidenceByEdge.get(e.id) ?? null,
+      reviewed: reviewedEdges.has(e.id),
     })),
   } as const;
 }

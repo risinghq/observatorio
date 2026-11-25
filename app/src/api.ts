@@ -203,6 +203,7 @@ export function createApi(
               summary: documents.summary,
               restricted: documents.restricted,
               confidence: edgeEvidence.confidence,
+              reviewed: edgeEvidence.reviewed,
               excerpt: edgeEvidence.excerpt,
             })
             .from(edgeEvidence)
