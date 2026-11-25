@@ -375,6 +375,14 @@ export function RedPage({ me }: { me: Me | null }) {
             <option value="2">2</option>
           </select>
         </label>
+        <a
+          className="button"
+          href="/api/v1/export.xlsx"
+          download
+          title="Toda la red revisada, con su confianza y evidencia"
+        >
+          Descargar en Excel
+        </a>
         {hasRole(me, "admin") && (
           <button type="button" onClick={recompute}>
             Recalcular disposición

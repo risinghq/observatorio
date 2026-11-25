@@ -1,3 +1,9 @@
+import {
+  CONFIDENCE_NAMES,
+  DOMAIN_NAMES,
+  TYPE_NAMES,
+} from "../../src/labels.ts";
+
 export type Me = { email: string; role: string };
 
 const ROLE_RANK: Record<string, number> = {
@@ -69,44 +75,12 @@ export const SPANISH_ERRORS: Record<string, string> = {
   document_excluded: "Esta fuente ya se borró una vez y no vuelve a entrar.",
 };
 
-export const DOMAIN_NAMES: Record<string, string> = {
-  "crimen-organizado": "Crimen organizado",
-  "el-nino": "El Niño",
-};
-
-export const TYPE_NAMES: Record<string, string> = {
-  organization: "Organización",
-  person: "Persona",
-  company: "Empresa",
-  place: "Lugar",
-  typology: "Tipología",
-  event: "Hecho",
-  extorsion: "Extorsión",
-  homicidio: "Homicidio",
-  incautacion: "Incautación",
-  alerta: "Alerta",
-  emergencia: "Emergencia",
-};
-
-export const EDGE_TYPE_NAMES: Record<string, string> = {
-  LEADS: "Dirige",
-  MEMBER_OF: "Integra",
-  OPERATES_IN: "Opera en",
-  EXECUTES: "Ejecuta",
-  PARTICIPATES_IN: "Participa en",
-  EMITS: "Emite",
-  AFFECTS: "Afecta",
-  RESPONDS_TO: "Atiende",
-};
-
-export const CONFIDENCE_NAMES: Record<string, string> = {
-  judicial: "Judicial",
-  investigacion: "Investigación",
-  prensa: "Prensa",
-  hipotesis: "Hipótesis",
-  oficial: "Oficial",
-  tecnica: "Técnica",
-};
+export {
+  CONFIDENCE_NAMES,
+  DOMAIN_NAMES,
+  EDGE_TYPE_NAMES,
+  TYPE_NAMES,
+} from "../../src/labels.ts";
 
 export const STATUS_NAMES: Record<string, string> = {
   proposed: "Propuesta",

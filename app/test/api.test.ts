@@ -134,6 +134,54 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(line).toContain("'=cmd");
     });
 
+    test("export.xlsx holds the network by name, in Spanish", async () => {
+      await setup();
+      const { insertNode } = await import("../src/rules.ts");
+      await insertNode(db, testConfig(), {
+        name: "=cmd|'/c calc'!A0",
+        domain: "crimen-organizado",
+        type: "place",
+      });
+      const res = await app.fetch(new Request("http://t/api/v1/export.xlsx"));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+      const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+      const book = strFromU8(files["xl/workbook.xml"]!);
+      for (const name of ["Relaciones", "Evidencia", "Nodos", "Fuentes"]) {
+        expect(book).toContain(`name="${name}"`);
+      }
+      const texts = (path: string) =>
+        [...strFromU8(files[path]!).matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(
+          (m) => m[1],
+        );
+      // One relation, strongest confidence first, no ids anywhere.
+      expect(texts("xl/worksheets/sheet1.xml").slice(10)).toEqual([
+        "Clan Norte",
+        "Organización",
+        "Opera en",
+        "Zona Portuaria",
+        "Lugar",
+        "Crimen organizado",
+        "Judicial",
+      ]);
+      expect(strFromU8(files["xl/worksheets/sheet1.xml"]!)).toContain(
+        "<v>2</v>",
+      );
+      const evidence = texts("xl/worksheets/sheet2.xml");
+      expect(evidence).toContain("fallo firme");
+      expect(evidence).toContain("https://example.org/nota-1");
+      expect(evidence.indexOf("Judicial")).toBeLessThan(
+        evidence.indexOf("Prensa"),
+      );
+      const nodeSheet = strFromU8(files["xl/worksheets/sheet3.xml"]!);
+      expect(nodeSheet).toContain("los del norte");
+      // Inline strings are never evaluated, so the name stays text.
+      expect(nodeSheet).not.toContain("<f>");
+      expect(texts("xl/worksheets/sheet3.xml")).toContain("=cmd|'/c calc'!A0");
+    });
+
     test("writing a person is refused when ALLOW_PERSONS is false", async () => {
       db = await makeDb();
       app = createApp(db, testConfig({ allowPersons: false }));

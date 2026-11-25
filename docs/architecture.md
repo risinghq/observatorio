@@ -43,8 +43,15 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   `layout`. Runs identically on both runtimes.
 - `app/src/api.ts` — Hono API under `/api/v1`: `nodes` with filters (name and
   alias search), detail with a 1–2 hop neighbourhood and documents behind each
-  edge, `documents`, `catalogs`, `graph`, `stats`, `export.zip`, `POST /nodes`
-  (analyst), `POST /layout/recompute` (admin).
+  edge, `documents`, `catalogs`, `graph`, `stats`, `export.zip`, `export.xlsx`,
+  `POST /nodes` (analyst), `POST /layout/recompute` (admin).
+- `app/src/network-sheet.ts` — `export.xlsx`: the reviewed network as one
+  workbook for Excel readers. Sheets Relaciones, Evidencia, Nodos and Fuentes
+  name every node and use the Spanish labels of `app/src/labels.ts`, with no
+  ids. A relation's confidence is its strongest evidence. `export.zip` stays the
+  raw per-table CSV dump.
+- `app/src/xlsx.ts` — a minimal Office Open XML writer over fflate. Text goes in
+  as inline strings, which spreadsheets never evaluate as formulas.
 - `app/src/auth.ts` — locally there is no login: the user is the configured
   admin. In the cloud the user comes from the `__Host-sesion` session cookie and
   the role from `users`.
