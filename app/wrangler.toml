@@ -4,6 +4,12 @@ compatibility_date = "2026-08-01"
 compatibility_flags = ["nodejs_compat"]
 routes = [{ pattern = "observatorio.rising.sh", custom_domain = true }]
 
+# A request runs its D1 queries one after another. Smart placement runs the
+# Worker near the database instead of the visitor's colo, so each query skips a
+# continental round trip; the harvest's machine pass makes dozens per story.
+[placement]
+mode = "smart"
+
 [vars]
 ALLOW_PERSONS = "false"
 
