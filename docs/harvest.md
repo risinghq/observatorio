@@ -6,8 +6,9 @@ analyst confirms it.
 
 ## Flow
 
-1. `app/scripts/harvest.ts` reads the feeds listed in
-   `app/scripts/harvest/feeds.ts`.
+1. `app/scripts/harvest.ts` asks the API for the active sources and reads their
+   feeds. The `sources` table holds them; an admin keeps them on the Fuentes tab
+   of Gestión.
 2. A story goes to a domain when its title or summary names a keyword from
    `harvest.keywords` in `catalogs/<domain>.yaml`. Two `harvest.exclude` terms
    rule it out. When several domains match, the one with the most keywords wins.
@@ -51,7 +52,7 @@ DeepSeek key for that tagger, each in an environment variable or a file:
 
 ```sh
 cd app
-bun run harvest --dry-run --limit 3   # prints what it would send, writes nothing
+bun run harvest --dry-run --limit 3   # prints what it would send, writes nothing; still needs the token
 bun run harvest                       # up to 40 new stories, Sonnet
 bun run harvest --limit 500 --concurrency 8
 bun run harvest --backfill --limit 1000   # also the outlets' news sitemaps
@@ -70,6 +71,9 @@ database. The deploy writes `catalogs/*.yaml` to D1 on every push to `master`.
 - A domain is harvested when its catalog has a `harvest` section. `description`
   guides the model. `keywords` and `exclude` are word starts in lowercase
   without accents.
-- A new outlet is one entry in `SOURCES`. Public RSS and Atom feeds work, and so
-  do Google News sitemaps. `BACKFILL` lists the sitemaps that `--backfill` adds;
-  they reach a few days to a week further back than the feeds.
+- An admin adds a feed on the Fuentes tab of Gestión, or pauses one that stops
+  answering. Public RSS and Atom feeds work, and so do Google News sitemaps. A
+  source marked as a sitemap is read only with `--backfill`; sitemaps reach a
+  few days to a week further back than the feeds. Migration `0005_sources.sql`
+  seeded the feeds that answered on 2026-11-24. Perú21 refuses scripted reads,
+  and Ojo Público, Exitosa and Canal N publish no feed.

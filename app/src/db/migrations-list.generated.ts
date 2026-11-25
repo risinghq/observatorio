@@ -3,6 +3,7 @@ import m1 from "../../drizzle/0001_review.sql" with { type: "text" };
 import m2 from "../../drizzle/0002_login.sql" with { type: "text" };
 import m3 from "../../drizzle/0003_passkeys.sql" with { type: "text" };
 import m4 from "../../drizzle/0004_harvest.sql" with { type: "text" };
+import m5 from "../../drizzle/0005_sources.sql" with { type: "text" };
 
 export const migrations: { name: string; sql: string }[] = [
   { name: "0000_modern_mentallo", sql: m0 },
@@ -10,4 +11,5 @@ export const migrations: { name: string; sql: string }[] = [
   { name: "0002_login", sql: m2 },
   { name: "0003_passkeys", sql: m3 },
   { name: "0004_harvest", sql: m4 },
+  { name: "0005_sources", sql: m5 },
 ];

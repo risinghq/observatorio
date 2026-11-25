@@ -202,6 +202,75 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(body.error).toBe("persons_disabled");
     });
 
+    test("sources show each outlet's documents; an admin adds and pauses", async () => {
+      await setup();
+      const { sources } = await import("../src/db/schema.ts");
+      await db.delete(sources);
+      const send = async (path: string, method: string, body: unknown) => {
+        const res = await app.fetch(
+          new Request(`http://t/api/v1${path}`, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+        );
+        return { status: res.status, body: (await res.json()) as any };
+      };
+
+      const feed = { outlet: "Diario Costero", url: "https://costero.pe/rss" };
+      const added = await send("/sources", "POST", feed);
+      expect(added.status).toBe(201);
+      expect(added.body.source).toMatchObject({ ...feed, active: true });
+      expect((await send("/sources", "POST", feed)).status).toBe(409);
+      expect(
+        (await send("/sources", "POST", { outlet: "X", url: "ftp://x" }))
+          .status,
+      ).toBe(400);
+
+      let list = (await get("/api/v1/sources")).body.sources;
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({
+        documents: 1,
+        latest: "2026-01-15",
+        backfill: false,
+      });
+
+      const id = added.body.source.id;
+      expect(
+        (await send(`/sources/${id}`, "PATCH", { active: false })).status,
+      ).toBe(200);
+      list = (await get("/api/v1/sources")).body.sources;
+      expect(list[0].active).toBe(false);
+      expect(
+        (await send("/sources/99999", "PATCH", { active: true })).status,
+      ).toBe(404);
+    });
+
+    test("a reader reads sources but cannot add one", async () => {
+      db = await makeDb();
+      app = createApp(db, testConfig({ mode: "cloud" }));
+      const { users } = await import("../src/db/schema.ts");
+      const { createSession } = await import("../src/accounts.ts");
+      const { SESSION_COOKIE } = await import("../src/auth.ts");
+      await db
+        .insert(users)
+        .values({ email: "reader@x.pe", role: "reader" })
+        .onConflictDoNothing();
+      const cookie = `${SESSION_COOKIE}=${await createSession(db, "reader@x.pe", Date.now())}`;
+      const list = await app.fetch(
+        new Request("http://t/api/v1/sources", { headers: { cookie } }),
+      );
+      expect(list.status).toBe(200);
+      const add = await app.fetch(
+        new Request("http://t/api/v1/sources", {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie },
+          body: JSON.stringify({ outlet: "X", url: "https://x.pe/rss" }),
+        }),
+      );
+      expect(add.status).toBe(403);
+    });
+
     test("a reader cannot write", async () => {
       db = await makeDb();
       app = createApp(db, testConfig({ mode: "cloud" }));

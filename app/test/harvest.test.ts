@@ -4,7 +4,12 @@ import { eq } from "drizzle-orm";
 
 import { createApp } from "../src/api.ts";
 import type { AppDatabase } from "../src/db/index.ts";
-import { claims, documentExclusions, mentions } from "../src/db/schema.ts";
+import {
+  claims,
+  documentExclusions,
+  mentions,
+  sources,
+} from "../src/db/schema.ts";
 import { domainRules, planHarvest } from "../src/harvest.ts";
 import { d1Db, fixture, sqliteDb, testConfig } from "./helpers.ts";
 
@@ -106,6 +111,28 @@ function harvestSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const r = await call("/setup");
       expect(r.status).toBe(200);
       expect(r.body).toEqual({ allowPersons: false });
+    });
+
+    test("sources gives the active feeds, and sitemaps only on backfill", async () => {
+      await setup();
+      await db.delete(sources);
+      await db.insert(sources).values([
+        { outlet: "Diario Costero", url: "https://costero.pe/rss" },
+        {
+          outlet: "Diario Costero",
+          url: "https://costero.pe/sitemap.xml",
+          backfill: true,
+        },
+        { outlet: "Radio Andina", url: "https://andina.pe/rss", active: false },
+      ]);
+      const urls = async (path: string) =>
+        (await call(path)).body.sources.map((s: any) => s.url);
+      expect(await urls("/sources")).toEqual(["https://costero.pe/rss"]);
+      expect(await urls("/sources?backfill=1")).toEqual([
+        "https://costero.pe/rss",
+        "https://costero.pe/sitemap.xml",
+      ]);
+      expect((await call("/sources", undefined, null)).status).toBe(401);
     });
 
     test("a document lands in review without persons or bad claims", async () => {

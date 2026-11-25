@@ -17,6 +17,7 @@ import {
   reviewLog,
 } from "./db/schema.ts";
 import { getOrCreateDocument, RuleError } from "./rules.ts";
+import { harvestSources } from "./sources.ts";
 
 const ACTOR = "harvest";
 const EXCERPT_MAX = 500;
@@ -287,6 +288,14 @@ export function harvestRoutes(db: AppDatabase, config: Config): Hono {
   api.use("/*", bearerAuth({ token }));
 
   api.get("/setup", (c) => c.json({ allowPersons: config.allowPersons }));
+
+  api.get("/sources", async (c) => {
+    const backfill = c.req.query("backfill") === "1";
+    const rows = await harvestSources(db, backfill);
+    return c.json({
+      sources: rows.map(({ outlet, url }) => ({ outlet, url })),
+    });
+  });
 
   api.post("/known", async (c) => {
     const body = z
