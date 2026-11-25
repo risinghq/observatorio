@@ -5,7 +5,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { createApp } from "../src/api.ts";
 import type { AppDatabase } from "../src/db/index.ts";
 import { edgeEvidence, edges, nodes } from "../src/db/schema.ts";
-import { getOrCreateDocument } from "../src/rules.ts";
+import { addAlias, getOrCreateDocument } from "../src/rules.ts";
 import {
   catalogDomains,
   d1Db,
@@ -77,6 +77,8 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
 
     test("a profile lists the node's relations with their evidence", async () => {
       await setup();
+      // The resolve pass stores a new node's own name as an alias.
+      await addAlias(db, fx.orgId, "clan norte");
       const { status, body } = await get(`/api/v1/nodes/${fx.orgId}`);
       expect(status).toBe(200);
       expect(body.node.name).toBe("Clan Norte");
