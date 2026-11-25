@@ -232,55 +232,60 @@ async function tagAll(
   // An archive item carries only its URL; its page names the story.
   fromArchive: boolean,
 ): Promise<void> {
-  await pool(fresh, concurrency, async ({ item: listed, domains }) => {
-    let item = listed;
-    try {
-      let text = "";
+  await pool(
+    fresh,
+    concurrency,
+    async ({ item: listed, domains }) => {
+      let item = listed;
       try {
-        const html = await get(item.ref);
-        if (fromArchive) item = withPageMeta(item, html);
-        text = await articleText(html);
+        let text = "";
+        try {
+          const html = await get(item.ref);
+          if (fromArchive) item = withPageMeta(item, html);
+          text = await articleText(html);
+        } catch (err) {
+          console.error(`article ${item.ref}: ${err}`);
+        }
+        if (text.length < MIN_TEXT && item.description.length > text.length) {
+          text = item.description;
+        }
+        for (const domain of domains) {
+          const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
+          const doc = toDocument(item, domain, x);
+          if (dryRun) {
+            console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
+            continue;
+          }
+          if (!x.relevant) {
+            await call("/skip", {
+              ref: item.ref,
+              domain,
+              reason: `off ${domain}`,
+            });
+            tally.skipped++;
+            console.log(`skip ${item.ref}`);
+            continue;
+          }
+          const r = await call<{
+            mentions: number;
+            claims: number;
+            dropped: string[];
+          }>("/documents", doc);
+          tally.stored++;
+          console.log(
+            `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
+              (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+          );
+        }
+        tally.streak = 0;
       } catch (err) {
-        console.error(`article ${item.ref}: ${err}`);
+        tally.failed++;
+        tally.streak++;
+        console.error(`failed ${item.ref}: ${err}`);
       }
-      if (text.length < MIN_TEXT && item.description.length > text.length) {
-        text = item.description;
-      }
-      for (const domain of domains) {
-        const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
-        const doc = toDocument(item, domain, x);
-        if (dryRun) {
-          console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
-          continue;
-        }
-        if (!x.relevant) {
-          await call("/skip", {
-            ref: item.ref,
-            domain,
-            reason: `off ${domain}`,
-          });
-          tally.skipped++;
-          console.log(`skip ${item.ref}`);
-          continue;
-        }
-        const r = await call<{
-          mentions: number;
-          claims: number;
-          dropped: string[];
-        }>("/documents", doc);
-        tally.stored++;
-        console.log(
-          `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-            (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
-        );
-      }
-      tally.streak = 0;
-    } catch (err) {
-      tally.failed++;
-      tally.streak++;
-      console.error(`failed ${item.ref}: ${err}`);
-    }
-  }, () => halted(tally));
+    },
+    () => halted(tally),
+  );
 }
 
 async function main(): Promise<void> {
