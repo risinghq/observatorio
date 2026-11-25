@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { alias } from "drizzle-orm/sqlite-core";
+import { alias, union } from "drizzle-orm/sqlite-core";
 import { parse } from "csv-parse/sync";
 
 import type { Config } from "./config.ts";
@@ -635,19 +635,28 @@ async function matchNode(
   name: string,
   type: string | null,
 ): Promise<number | null> {
-  const rows = await db
-    .selectDistinct({ id: nodes.id, type: nodes.type })
-    .from(nodes)
-    .leftJoin(aliases, eq(aliases.nodeId, nodes.id))
-    .where(
-      and(
-        eq(nodes.domain, domain),
-        or(
+  // Two arms, so each one probes its lower() index; an OR across a join scans.
+  const rows = await union(
+    db
+      .select({ id: nodes.id, type: nodes.type })
+      .from(nodes)
+      .where(
+        and(
+          eq(nodes.domain, domain),
           sql`lower(${nodes.name}) = lower(${name})`,
+        ),
+      ),
+    db
+      .select({ id: nodes.id, type: nodes.type })
+      .from(aliases)
+      .innerJoin(nodes, eq(nodes.id, aliases.nodeId))
+      .where(
+        and(
+          eq(nodes.domain, domain),
           sql`lower(${aliases.alias}) = lower(${name})`,
         ),
       ),
-    );
+  );
   const sameType = rows.filter((r) => r.type === type);
   if (sameType.length === 1) return sameType[0]!.id;
   return rows.length === 1 ? rows[0]!.id : null;

@@ -8,6 +8,7 @@ import m6 from "../../drizzle/0006_views.sql" with { type: "text" };
 import m7 from "../../drizzle/0007_multi_domain.sql" with { type: "text" };
 import m8 from "../../drizzle/0008_exitosa_source.sql" with { type: "text" };
 import m9 from "../../drizzle/0009_machine_evidence.sql" with { type: "text" };
+import m10 from "../../drizzle/0010_query_indexes.sql" with { type: "text" };
 
 export const migrations: { name: string; sql: string }[] = [
   { name: "0000_modern_mentallo", sql: m0 },
@@ -20,4 +21,5 @@ export const migrations: { name: string; sql: string }[] = [
   { name: "0007_multi_domain", sql: m7 },
   { name: "0008_exitosa_source", sql: m8 },
   { name: "0009_machine_evidence", sql: m9 },
+  { name: "0010_query_indexes", sql: m10 },
 ];

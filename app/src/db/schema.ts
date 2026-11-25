@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   foreignKey,
+  index,
   integer,
   primaryKey,
   real,
@@ -93,19 +94,23 @@ export const views = sqliteTable(
   (t) => [primaryKey({ columns: [t.domain, t.code] })],
 );
 
-export const documents = sqliteTable("documents", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  ref: text("ref").notNull().unique(),
-  outlet: text("outlet"),
-  published: text("published"),
-  title: text("title").notNull(),
-  summary: text("summary"),
-  domain: text("domain").notNull(),
-  restricted: integer("restricted", { mode: "boolean" })
-    .notNull()
-    .default(false),
-  text: text("text"),
-});
+export const documents = sqliteTable(
+  "documents",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ref: text("ref").notNull().unique(),
+    outlet: text("outlet"),
+    published: text("published"),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    domain: text("domain").notNull(),
+    restricted: integer("restricted", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    text: text("text"),
+  },
+  (t) => [index("documents_domain").on(t.domain)],
+);
 
 export const documentDomains = sqliteTable(
   "document_domains",
@@ -115,7 +120,10 @@ export const documentDomains = sqliteTable(
       .references(() => documents.id, { onDelete: "cascade" }),
     domain: text("domain").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.documentId, t.domain] })],
+  (t) => [
+    primaryKey({ columns: [t.documentId, t.domain] }),
+    index("document_domains_domain").on(t.domain),
+  ],
 );
 
 export const harvestOutcomes = sqliteTable(
@@ -144,6 +152,7 @@ export const nodes = sqliteTable(
       columns: [t.domain, t.type],
       foreignColumns: [nodeTypes.domain, nodeTypes.code],
     }),
+    index("nodes_domain_name").on(t.domain, sql`lower(${t.name})`),
   ],
 );
 
@@ -156,18 +165,25 @@ export const aliases = sqliteTable(
       .references(() => nodes.id, { onDelete: "cascade" }),
     alias: text("alias").notNull(),
   },
-  (t) => [uniqueIndex("aliases_alias").on(sql`lower(${t.alias})`)],
+  (t) => [
+    uniqueIndex("aliases_alias").on(sql`lower(${t.alias})`),
+    index("aliases_node").on(t.nodeId),
+  ],
 );
 
-export const nodeAttributes = sqliteTable("node_attributes", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  nodeId: integer("node_id")
-    .notNull()
-    .references(() => nodes.id, { onDelete: "cascade" }),
-  key: text("key").notNull(),
-  value: text("value").notNull(),
-  documentId: integer("document_id").references(() => documents.id),
-});
+export const nodeAttributes = sqliteTable(
+  "node_attributes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    nodeId: integer("node_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+    documentId: integer("document_id").references(() => documents.id),
+  },
+  (t) => [index("node_attributes_node").on(t.nodeId)],
+);
 
 export const edges = sqliteTable(
   "edges",
@@ -195,6 +211,7 @@ export const edges = sqliteTable(
       t.type,
       t.targetId,
     ),
+    index("edges_target").on(t.targetId),
   ],
 );
 
@@ -219,6 +236,7 @@ export const edgeEvidence = sqliteTable(
       foreignColumns: [confidenceLevels.domain, confidenceLevels.code],
     }),
     uniqueIndex("edge_evidence_edge_document").on(t.edgeId, t.documentId),
+    index("edge_evidence_document").on(t.documentId),
   ],
 );
 
@@ -246,6 +264,9 @@ export const mentions = sqliteTable(
       "mentions_status",
       sql`${t.status} in ('proposed','linked','confirmed','rejected')`,
     ),
+    index("mentions_document_status").on(t.documentId, t.status),
+    index("mentions_status").on(t.status),
+    index("mentions_node").on(t.nodeId),
   ],
 );
 
@@ -283,6 +304,11 @@ export const claims = sqliteTable(
       "claims_status",
       sql`${t.status} in ('proposed','linked','confirmed','rejected')`,
     ),
+    index("claims_document_status").on(t.documentId, t.status),
+    index("claims_status").on(t.status),
+    index("claims_subject").on(t.subjectMentionId),
+    index("claims_object").on(t.objectMentionId),
+    index("claims_edge").on(t.edgeId),
   ],
 );
 
