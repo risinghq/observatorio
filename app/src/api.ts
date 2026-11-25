@@ -9,7 +9,8 @@ import { auth, requireRole, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { harvestRoutes } from "./harvest.ts";
 import { networkWorkbook } from "./network-sheet.ts";
-import { nodeProfile, topActors } from "./profile.ts";
+import { networkRoutes } from "./network.ts";
+import { nodeProfile } from "./profile.ts";
 import { createReviewApi } from "./review-api.ts";
 import type { AppDatabase } from "./db/index.ts";
 import {
@@ -52,6 +53,7 @@ export function createApi(
   api.route("/users", userRoutes(db));
   api.route("/sources", sourceRoutes(db));
   api.route("/views", viewRoutes(db));
+  api.route("/network", networkRoutes(db));
 
   api.get("/me", (c) => c.json({ user: c.get("user"), mode: config.mode }));
 
@@ -153,12 +155,6 @@ export function createApi(
     const profile = await nodeProfile(db, Number(c.req.param("id")));
     if (!profile) return c.json({ error: "not_found" }, 404);
     return c.json(profile);
-  });
-
-  api.get("/actors", async (c) => {
-    const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 12)));
-    const domain = c.req.query("domain") || undefined;
-    return c.json({ actors: await topActors(db, { domain, limit }) });
   });
 
   api.get("/documents", async (c) => {

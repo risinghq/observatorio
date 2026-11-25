@@ -15,6 +15,8 @@ const TYPES: Record<string, string> = {
   ".json": "application/json",
   ".map": "application/json",
   ".txt": "text/plain",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
 };
 
 async function walk(dir: string): Promise<string[]> {
@@ -30,7 +32,7 @@ async function walk(dir: string): Promise<string[]> {
 
 // The declared type keeps an empty list typed: a bare `[]` infers never[].
 function webModule(rows: string[], note = ""): string {
-  return `${note}export const assets: { path: string; content: string; type: string }[] = [\n${rows.join("\n")}\n];\n`;
+  return `${note}export const assets: { path: string; base64: string; type: string }[] = [\n${rows.join("\n")}\n];\n`;
 }
 
 async function embedWeb() {
@@ -58,8 +60,8 @@ async function embedWeb() {
       console.error(`sin tipo MIME para ${rel}`);
       process.exit(1);
     }
-    const content = JSON.stringify(await readFile(f, "utf8"));
-    rows.push(`  { path: "/${rel}", content: ${content}, type: "${type}" },`);
+    const content = (await readFile(f)).toString("base64");
+    rows.push(`  { path: "/${rel}", base64: "${content}", type: "${type}" },`);
   }
   await Bun.write(join(here, "src/web-assets.generated.ts"), webModule(rows));
   console.log(`embedded ${rows.length} web assets`);

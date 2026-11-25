@@ -41,11 +41,13 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   name and description, and an optional `series`, the SIDPOL modality that
   counts the same crime. `series` is spelled as `name` in the map's
   `sidpol.json` index ([series.md](series.md)).
-- `app/src/views.ts` — `/api/v1/views`: the saved views, and
-  `/views/:domain/:code`, a view's summary computed on request. The summary
-  holds the domain's stories and those awaiting review, its nodes and reviewed
-  edges, stories per week (the last 12 weeks that have any), facts per event
-  type, the 8 most connected non-event nodes, and the 6 newest stories.
+- `app/src/views.ts` — `/api/v1/views`: the saved views, each with its domain's
+  stories this month (Lima time), and `/views/:domain/:code`, a view's summary
+  computed on request. The summary holds the domain's stories, those of this
+  month and those awaiting review, its nodes, edges and reviewed edges, stories
+  per week (the last 12 weeks that have any), facts per event type, the 8 most
+  connected actors with their reviewed relations, and the 6 newest stories, each
+  marked reviewed once nothing of the domain in it awaits review.
 - `app/src/review.ts` — the review workflow: queue queries, mention link /
   create-node / discard, claim confirm (both mentions linked, edge create or
   reuse plus evidence), the machine pass that files a harvested story's claims
@@ -71,13 +73,18 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   reads the list; an admin adds a source or pauses one, and each change writes
   `review_log`.
 - `app/src/profile.ts` — a node's profile: its attributes, aliases and every
-  relation with the documents behind it, grouped by relation type; and the most
-  connected actors (organizations, persons, companies) for the Red page. A hub
+  relation with the documents behind it and its strongest confidence rank. A hub
   has hundreds of relations, so its queries select edges by a subquery on the
   node id and never bind a list of ids past D1's 100-parameter limit.
+- `app/src/network.ts` — `/api/v1/network` for the Red page: the network's size,
+  its reviewed edges and its newest story date; and `network/nodes`, which
+  without `q` lists the most connected actors (organizations, persons,
+  companies) and with `q` searches every node by name and alias. Each row
+  carries its relations, how many of them a reviewer vouched for, its domains,
+  and the alias that matched.
 - `app/src/api.ts` — Hono API under `/api/v1`: `nodes` with filters (name and
-  alias search), `nodes/:id` (the profile, or 404), `actors`, `documents`,
-  `catalogs`, `export.zip`, `export.xlsx`, `POST /nodes` (analyst).
+  alias search, for the review forms), `nodes/:id` (the profile, or 404),
+  `documents`, `catalogs`, `export.zip`, `export.xlsx`, `POST /nodes` (analyst).
 - `app/src/network-sheet.ts` — `export.xlsx`: the network as one workbook for
   Excel readers, each evidence row marked «Revisado» or not. Sheets Relaciones,
   Evidencia, Nodos and Fuentes name every node and use the catalog names that
@@ -106,15 +113,20 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   passkey, sign out) and `/users` (admin only).
 - `app/web/` — React + Vite, Spanish UI for senior staff. Every page has a URL
   (`app/web/src/router.ts`), so a link shares it: `/vistas/:domain/:code`,
-  `/red`, `/red/:id`, `/mapa?modalidad=`. Pages: the sign-in gate; Vistas (the
-  default: one tab per saved view, its figures and charts beside the national
-  SIDPOL series, with links that open Red on the domain and Mapa on the
-  modality, and a print dialog for a report); Revisión (four review queues); Red
-  (a search over nodes that opens on the most connected actors, and a node
-  profile: its relations grouped by type, each with its evidence, beside a
-  one-hop ego graph); Mapa (the official series by district); and Gestión (the
-  published catalogs, the harvest's sources, and the people list for a cloud
-  admin).
+  `/red`, `/red/:id`, `/mapa?modalidad=`. The top bar shows the date of the
+  newest story. Pages: the sign-in gate; Vistas (the default: a rail of saved
+  views with each one's stories this month, and the chosen view's answer
+  sentence, figures, a provisional notice while stories await review, charts
+  beside the national SIDPOL series, the most connected actors with the share of
+  reviewed relations, recent stories, links that open Red on the domain and Mapa
+  on the modality, and a print dialog for a report); Revisión (four review
+  queues); Red (the network's totals and a search over names and aliases that
+  opens on the most connected actors; a node profile answers how far its
+  relations are reviewed, filters them by review, groups them by type with a
+  confidence meter and folded sources, and sits beside a one-hop ego graph and a
+  guide to the confidence levels); Mapa (the official series by district); and
+  Gestión (the published catalogs, the harvest's sources, and the people list
+  for a cloud admin).
 
 ## Two runtimes, one adapter
 
