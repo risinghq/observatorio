@@ -367,7 +367,8 @@ test("migration preserves old stories, mentions and domain skips", async () => {
   sqlite.exec(
     "CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))",
   );
-  for (const migration of migrations.slice(0, -1)) {
+  const before = migrations.findIndex((m) => m.name === "0007_multi_domain");
+  for (const migration of migrations.slice(0, before)) {
     for (const statement of migration.sql.split("--> statement-breakpoint")) {
       const sql = statement
         .replace(/--[^\n]*/g, "")
