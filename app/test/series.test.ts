@@ -83,6 +83,20 @@ for (const [label, make] of [
   });
 }
 
+test("in the cloud the series answer without a session and other routes do not", async () => {
+  const app = createApp(
+    await sqliteDb(),
+    testConfig({ mode: "cloud" }),
+    r2Series(bucket),
+  );
+  const series = await app.fetch(
+    new Request("http://t/api/v1/series/sidpol.json"),
+  );
+  expect(series.status).toBe(200);
+  const catalogs = await app.fetch(new Request("http://t/api/v1/catalogs"));
+  expect(catalogs.status).toBe(401);
+});
+
 test("without a store every series is missing", async () => {
   const db = await sqliteDb();
   const config = testConfig();
