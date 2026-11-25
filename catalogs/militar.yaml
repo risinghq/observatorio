@@ -2,44 +2,7 @@ domain: militar
 name: Militar
 
 node_types:
-  - code: organization
-    name: Organización
-    prefix: ORG
-    colour: "#7a4f2e"
-    is_person: false
-  - code: place
-    name: Lugar
-    prefix: UBI
-    colour: "#3d5a6c"
-    is_person: false
-  - code: threat
-    name: Amenaza
-    prefix: AME
-    colour: "#6b5b73"
-    is_person: false
-  - code: event
-    name: Hecho
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: operativo
-    name: Operativo
-    parent: event
-    prefix: HECHO
-    colour: "#5f6f52"
-    is_person: false
-  - code: enfrentamiento
-    name: Enfrentamiento
-    parent: event
-    prefix: HECHO
-    colour: "#8a3324"
-    is_person: false
-  - code: incautacion
-    name: Incautación
-    parent: event
-    prefix: HECHO
-    colour: "#5f6f52"
-    is_person: false
+  [organization, place, threat, event, operativo, enfrentamiento, incautacion]
 
 edge_types:
   - code: EXECUTES

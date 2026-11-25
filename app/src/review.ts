@@ -124,34 +124,28 @@ function similarity(a: string, b: string): number {
 
 export async function mentionCandidates(db: DB, mentionId: number) {
   const row = await db
-    .select({
-      proposedName: mentions.proposedName,
-      domain: sql<string>`coalesce(${mentions.domain}, ${documents.domain})`,
-    })
+    .select({ proposedName: mentions.proposedName })
     .from(mentions)
-    .innerJoin(documents, eq(documents.id, mentions.documentId))
     .where(eq(mentions.id, mentionId))
     .get();
   if (!row) throw new RuleError("not_found", `mention ${mentionId} not found`);
 
-  const domainNodes = await db
+  // Every node is a candidate: an entity another domain found is the same
+  // entity here.
+  const allNodes = await db
     .select({
       id: nodes.id,
       name: nodes.name,
       type: nodes.type,
-      domain: nodes.domain,
       departamento: nodes.departamento,
     })
-    .from(nodes)
-    .where(eq(nodes.domain, row.domain));
+    .from(nodes);
   const aliasRows = await db
     .select({ nodeId: aliases.nodeId, alias: aliases.alias })
-    .from(aliases)
-    .innerJoin(nodes, eq(nodes.id, aliases.nodeId))
-    .where(eq(nodes.domain, row.domain));
+    .from(aliases);
 
   const target = normalize(row.proposedName);
-  const scored = domainNodes.map((n) => {
+  const scored = allNodes.map((n) => {
     const nodeAliases = aliasRows
       .filter((a) => a.nodeId === n.id)
       .map((a) => a.alias);
@@ -188,7 +182,7 @@ async function linkOne(
   mentionId: number,
   nodeId: number,
 ): Promise<void> {
-  const { mentions: m, documents: doc } = await requireMention(db, mentionId);
+  const { mentions: m } = await requireMention(db, mentionId);
   if (m.status !== "proposed") {
     throw new RuleError(
       "already_reviewed",
@@ -198,13 +192,10 @@ async function linkOne(
   const node = await db
     .select({ id: nodes.id })
     .from(nodes)
-    .where(and(eq(nodes.id, nodeId), eq(nodes.domain, m.domain ?? doc.domain)))
+    .where(eq(nodes.id, nodeId))
     .get();
   if (!node) {
-    throw new RuleError(
-      "unknown_node",
-      `node ${nodeId} not in ${m.domain ?? doc.domain}`,
-    );
+    throw new RuleError("unknown_node", `node ${nodeId} does not exist`);
   }
   await db
     .update(mentions)
@@ -231,7 +222,7 @@ export function createNodesForMentions(
   name?: string,
 ): Promise<BatchResult> {
   return batch(ids, async (id) => {
-    const { mentions: m, documents: doc } = await requireMention(db, id);
+    const { mentions: m } = await requireMention(db, id);
     if (m.status !== "proposed") {
       throw new RuleError("already_reviewed", `mention ${id} is ${m.status}`);
     }
@@ -241,7 +232,6 @@ export function createNodesForMentions(
         : m.proposedName;
     const nodeId = await insertNode(db, config, {
       name: nodeName,
-      domain: m.domain ?? doc.domain,
       type,
       aliases: [m.proposedName],
     });
@@ -562,17 +552,11 @@ export async function resolveDocument(
   for (const { mention: m } of docMentions) {
     if (m.nodeId !== null) nodeOf.set(m.id, m.nodeId);
     if (m.status !== "proposed") continue;
-    let nodeId = await matchNode(db, domain, m.proposedName, m.proposedType);
+    let nodeId = await matchNode(db, m.proposedName, m.proposedType);
     if (nodeId !== null) {
       result.linked++;
     } else if (needed.has(m.id) && m.proposedType) {
-      nodeId = await machineNode(
-        db,
-        config,
-        domain,
-        m.proposedName,
-        m.proposedType,
-      );
+      nodeId = await machineNode(db, config, m.proposedName, m.proposedType);
       if (nodeId !== null) result.created++;
     }
     if (nodeId === null) continue;
@@ -625,13 +609,12 @@ export async function resolveDocument(
 }
 
 /**
- * The one node of the domain whose name or alias is the mention's name,
- * preferring the mention's type when the name is shared. SQLite's lower()
- * folds ASCII only, so "Á" and "á" still differ.
+ * The one node whose name or alias is the mention's name, preferring the
+ * mention's type when the name is shared. SQLite's lower() folds ASCII only,
+ * so "Á" and "á" still differ.
  */
 async function matchNode(
   db: DB,
-  domain: string,
   name: string,
   type: string | null,
 ): Promise<number | null> {
@@ -640,33 +623,22 @@ async function matchNode(
     db
       .select({ id: nodes.id, type: nodes.type })
       .from(nodes)
-      .where(
-        and(
-          eq(nodes.domain, domain),
-          sql`lower(${nodes.name}) = lower(${name})`,
-        ),
-      ),
+      .where(sql`lower(${nodes.name}) = lower(${name})`),
     db
       .select({ id: nodes.id, type: nodes.type })
       .from(aliases)
       .innerJoin(nodes, eq(nodes.id, aliases.nodeId))
-      .where(
-        and(
-          eq(nodes.domain, domain),
-          sql`lower(${aliases.alias}) = lower(${name})`,
-        ),
-      ),
+      .where(sql`lower(${aliases.alias}) = lower(${name})`),
   );
   const sameType = rows.filter((r) => r.type === type);
   if (sameType.length === 1) return sameType[0]!.id;
   return rows.length === 1 ? rows[0]!.id : null;
 }
 
-/** A node for the mention, or null when the domain's rules refuse it. */
+/** A node for the mention, or null when the rules refuse it. */
 async function machineNode(
   db: DB,
   config: Config,
-  domain: string,
   name: string,
   type: string,
 ): Promise<number | null> {
@@ -674,7 +646,6 @@ async function machineNode(
   try {
     return await insertNode(db, config, {
       name,
-      domain,
       type,
       aliases: aliasFree ? [name] : [],
     });
@@ -880,41 +851,36 @@ export function rejectEvidence(
 
 export async function mergeCandidates(db: DB) {
   const allNodes = await db
-    .select({ id: nodes.id, name: nodes.name, domain: nodes.domain })
+    .select({ id: nodes.id, name: nodes.name, type: nodes.type })
     .from(nodes);
   const aliasRows = await db
     .select({ nodeId: aliases.nodeId, alias: aliases.alias })
     .from(aliases);
-  const byTerm = new Map<string, Map<string, Set<number>>>();
-  const add = (term: string, domain: string, id: number) => {
-    let d = byTerm.get(term);
-    if (!d) byTerm.set(term, (d = new Map()));
-    let s = d.get(domain);
-    if (!s) d.set(domain, (s = new Set()));
+  // Types are not compared: a node filed under the wrong type is the usual
+  // duplicate, and the reviewer sees both types before merging.
+  const byTerm = new Map<string, Set<number>>();
+  const add = (term: string, id: number) => {
+    let s = byTerm.get(term);
+    if (!s) byTerm.set(term, (s = new Set()));
     s.add(id);
   };
-  for (const n of allNodes) add(normalize(n.name), n.domain, n.id);
-  for (const a of aliasRows) {
-    const owner = allNodes.find((n) => n.id === a.nodeId);
-    if (owner) add(normalize(a.alias), owner.domain, a.nodeId);
-  }
+  for (const n of allNodes) add(normalize(n.name), n.id);
+  for (const a of aliasRows) add(normalize(a.alias), a.nodeId);
   const pairs = new Map<string, { aId: number; bId: number; shared: string }>();
-  for (const [term, domains] of byTerm) {
-    for (const ids of domains.values()) {
-      const list = [...ids];
-      for (let i = 0; i < list.length; i++) {
-        for (let j = i + 1; j < list.length; j++) {
-          const pair = [list[i]!, list[j]!].sort((x, y) => x - y);
-          const a = pair[0]!;
-          const b = pair[1]!;
-          const key = `${a}:${b}`;
-          const existing = pairs.get(key);
-          pairs.set(key, {
-            aId: a,
-            bId: b,
-            shared: existing ? `${existing.shared}, ${term}` : term,
-          });
-        }
+  for (const [term, ids] of byTerm) {
+    const list = [...ids];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const pair = [list[i]!, list[j]!].sort((x, y) => x - y);
+        const a = pair[0]!;
+        const b = pair[1]!;
+        const key = `${a}:${b}`;
+        const existing = pairs.get(key);
+        pairs.set(key, {
+          aId: a,
+          bId: b,
+          shared: existing ? `${existing.shared}, ${term}` : term,
+        });
       }
     }
   }
@@ -940,9 +906,6 @@ export async function mergeNodes(
   ]);
   if (!merged || !survivor) {
     throw new RuleError("not_found", "one of the nodes does not exist");
-  }
-  if (merged.domain !== survivor.domain) {
-    throw new RuleError("cross_domain", "merges only join nodes of one domain");
   }
 
   // D1 has no BEGIN/SAVEPOINT; a single batch is the atomic unit, so all

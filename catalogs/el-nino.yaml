@@ -1,34 +1,7 @@
 domain: el-nino
 name: El Niño
 
-node_types:
-  - code: organization
-    name: Organización
-    prefix: ORG
-    colour: "#3d5a6c"
-    is_person: false
-  - code: place
-    name: Lugar
-    prefix: UBI
-    colour: "#5f6f52"
-    is_person: false
-  - code: event
-    name: Hecho
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: alerta
-    name: Alerta
-    parent: event
-    prefix: HECHO
-    colour: "#c08b3e"
-    is_person: false
-  - code: emergencia
-    name: Emergencia
-    parent: event
-    prefix: HECHO
-    colour: "#8a3324"
-    is_person: false
+node_types: [organization, place, event, alerta, emergencia]
 
 edge_types:
   - code: EMITS

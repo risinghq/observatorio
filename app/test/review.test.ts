@@ -228,7 +228,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       await setup();
       const dupId = await insertNode(db, config, {
         name: "Clan del Norte",
-        domain: "crimen-organizado",
         type: "organization",
         aliases: ["nortecitos"],
       });
@@ -271,7 +270,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       await setup();
       const dupId = await insertNode(db, config, {
         name: "Clan Norte Bis",
-        domain: "crimen-organizado",
         type: "organization",
       });
       const ms = (await db
@@ -628,17 +626,14 @@ describe("layout determinism", () => {
       });
       const a = await insertNode(db, config, {
         name: "Grupo Alfa",
-        domain: "crimen-organizado",
         type: "organization",
       });
       const b = await insertNode(db, config, {
         name: "Puerto Alfa",
-        domain: "crimen-organizado",
         type: "place",
       });
       const e2 = await insertNode(db, config, {
         name: "Robo Alfa",
-        domain: "crimen-organizado",
         type: "extorsion",
       });
       await insertEdge(db, {

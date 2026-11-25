@@ -44,9 +44,10 @@ and «Válido hasta». Rejecting a claim withdraws it.
 
 The harvest runs a machine pass on each story it stores:
 
-- A mention whose name, or one of whose aliases, matches a node in the domain is
-  linked to it, ignoring case. A node of the proposed type wins a tie. Two
-  equally good nodes leave the mention in review.
+- A mention whose name, or one of whose aliases, matches a node is linked to it,
+  ignoring case. Nodes from every domain are candidates, since a node belongs to
+  no single domain. A node of the proposed type wins a tie. Two equally good
+  nodes leave the mention in review.
 - A mention that a claim needs and that matches no node becomes a node of its
   proposed type, with its text as an alias. A mention that no claim uses stays
   in review.
@@ -70,9 +71,10 @@ document.
 ## Merges
 
 This queue lists pairs of nodes that share a name or an alias, which may be
-duplicates. A merge keeps the node you choose and moves the other node's edges,
-aliases and attributes to it. A merge cannot be undone, and only a supervisor
-runs it.
+duplicates. Types are not compared, because a node filed under the wrong type is
+the usual duplicate; the queue shows each node's type. A merge keeps the node
+you choose and moves the other node's edges, aliases and attributes to it. A
+merge cannot be undone, and only a supervisor runs it.
 
 ## Documents
 

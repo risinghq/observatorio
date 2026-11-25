@@ -78,6 +78,13 @@
       "when": 1795632624557,
       "tag": "0010_query_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795635947266,
+      "tag": "0011_domain_free_nodes",
+      "breakpoints": true
     }
   ]
 }

@@ -13,7 +13,15 @@ import { Hono } from "hono";
 
 import type { AppEnv } from "./auth.ts";
 import type { AppDatabase } from "./db/index.ts";
-import { documents, edges, nodes, nodeTypes, views } from "./db/schema.ts";
+import {
+  documents,
+  domainNodeTypes,
+  edges,
+  nodes,
+  nodeTypes,
+  views,
+} from "./db/schema.ts";
+import { inDomain } from "./node-domains.ts";
 
 const ACTORS = 8;
 const RECENT = 6;
@@ -23,8 +31,9 @@ const WEEKS = 12;
 async function eventTypes(db: AppDatabase, domain: string): Promise<string[]> {
   const rows = await db
     .select({ code: nodeTypes.code, parent: nodeTypes.parent })
-    .from(nodeTypes)
-    .where(eq(nodeTypes.domain, domain));
+    .from(domainNodeTypes)
+    .innerJoin(nodeTypes, eq(nodeTypes.code, domainNodeTypes.code))
+    .where(eq(domainNodeTypes.domain, domain));
   const parent = new Map(rows.map((r) => [r.code, r.parent]));
   const isEvent = (code: string): boolean => {
     const seen = new Set<string>();
@@ -68,7 +77,7 @@ async function figures(db: AppDatabase, domain: string) {
       db
         .select({ c: count() })
         .from(nodes)
-        .where(eq(nodes.domain, domain))
+        .where(inDomain(nodes.id, domain))
         .get(),
     ),
     one(
@@ -106,13 +115,13 @@ async function factsByType(db: AppDatabase, domain: string, types: string[]) {
   return db
     .select({ type: nodes.type, count: count() })
     .from(nodes)
-    .where(and(eq(nodes.domain, domain), inArray(nodes.type, types)))
+    .where(and(inDomain(nodes.id, domain), inArray(nodes.type, types)))
     .groupBy(nodes.type)
     .orderBy(desc(count()));
 }
 
-// The actors with the most reviewed relations. Facts are left out: a fact is
-// what actors take part in, not an actor.
+// The actors with the most relations in the domain. Facts are left out: a
+// fact is what actors take part in, not an actor.
 async function actors(db: AppDatabase, domain: string, facts: string[]) {
   const degree = count(edges.id);
   return db
@@ -124,7 +133,7 @@ async function actors(db: AppDatabase, domain: string, facts: string[]) {
     )
     .where(
       and(
-        eq(nodes.domain, domain),
+        eq(edges.typeDomain, domain),
         facts.length ? notInArray(nodes.type, facts) : undefined,
       ),
     )

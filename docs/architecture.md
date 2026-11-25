@@ -4,13 +4,18 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 
 ## Layers
 
-- `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
-  `edge_types`, `confidence_levels`, `views`), `documents`, `nodes`, `aliases`,
-  `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
-  `document_domains`, `harvest_outcomes`, `document_exclusions`,
-  `harvest_skips`, `sources`, `review_log`, `users`, `sessions`, `invites`,
-  `passkeys`, `challenges`, `layout`. A fact (`event`) is a node whose type
-  descends from `event`; there is no events table.
+- `app/src/db/schema.ts` — Drizzle tables: the shared `node_types`, the
+  per-domain catalogs (`domain_node_types`, `edge_types`, `confidence_levels`,
+  `views`), `documents`, `nodes`, `aliases`, `node_attributes`, `edges` +
+  `edge_evidence`, `mentions`, `claims`, `document_domains`, `harvest_outcomes`,
+  `document_exclusions`, `harvest_skips`, `sources`, `review_log`, `users`,
+  `sessions`, `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is
+  a node whose type descends from `event`; there is no events table. A node has
+  a type and no domain, so one entity is one node across every domain. A node is
+  in a domain when an edge of that domain touches it, or when a mention of that
+  domain links to it; a mention without its own domain takes its document's.
+  `app/src/node-domains.ts` holds that rule. A node in no domain is listed only
+  without a domain filter.
 - `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
   `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
   one per line because `D1.exec` splits queries by lines.
@@ -20,11 +25,15 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   alias unique per node, edge unique by (source, type, target), persons rejected
   when `ALLOW_PERSONS=false`, and document refs in `document_exclusions` refused
   on re-ingest.
-- `app/src/catalogs.ts` — loads `catalogs/<domain>.yaml`. A new domain is a new
-  file and needs no code change: the domain, each node type, edge type and
-  confidence level carry the Spanish `name` the web and the export show. A code
-  that two catalogs share must carry the same name in both; embedding refuses a
-  conflict. `app/scripts/embed.ts` writes the files and their names into
+- `app/src/catalogs.ts` — loads `catalogs/types.yaml` and
+  `catalogs/<domain>.yaml`. `types.yaml` defines every node type once: its
+  Spanish `name`, prefix, colour, `parent` and whether it is a person. A domain
+  catalog lists the type codes it extracts and draws, and defines its own edge
+  types and confidence levels. A new domain is a new file and needs no code
+  change: the domain, each edge type and confidence level carry the Spanish
+  `name` the web and the export show. An edge or level code that two catalogs
+  share must carry the same name in both; embedding refuses a conflict.
+  `app/scripts/embed.ts` writes the files and their names into
   `app/src/catalogs.generated.ts`, and a test fails when that module is stale.
   An edge type with `period: true` takes `valid_from`/`valid_to` on review. A
   domain's `views:` list holds its saved views, one per UBA: a code, a Spanish

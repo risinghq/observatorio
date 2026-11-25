@@ -6,7 +6,13 @@ import { BunSqliteD1 } from "../src/db/bun-d1.ts";
 import { applyMigrations, openDatabase } from "../src/db/index.ts";
 import { catalogsAsSql } from "../scripts/catalogs-sql.ts";
 
-const TABLES = ["node_types", "edge_types", "confidence_levels", "views"];
+const TABLES = [
+  "node_types",
+  "domain_node_types",
+  "edge_types",
+  "confidence_levels",
+  "views",
+];
 
 async function migrated(): Promise<Database> {
   const sqlite = new Database(":memory:");
@@ -15,7 +21,7 @@ async function migrated(): Promise<Database> {
 }
 
 const rows = (db: Database) =>
-  TABLES.map((t) => db.query(`SELECT * FROM ${t} ORDER BY domain, code`).all());
+  TABLES.map((t) => db.query(`SELECT * FROM ${t} ORDER BY 1, 2`).all());
 
 describe("catalogs as SQL", () => {
   test("applying it twice gives the tables the loader writes", async () => {

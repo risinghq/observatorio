@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 
 import { catalogModule } from "../src/catalog-module.ts";
+import { readCatalogFiles } from "../src/catalogs.ts";
 
 const here = new URL("../", import.meta.url).pathname;
 
@@ -65,14 +66,7 @@ async function embedWeb() {
 }
 
 async function embedCatalogs() {
-  const dir = join(here, "../catalogs");
-  const files = (await readdir(dir))
-    .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
-    .sort();
-  const catalogs: { name: string; yaml: string }[] = [];
-  for (const name of files) {
-    catalogs.push({ name, yaml: await readFile(join(dir, name), "utf8") });
-  }
+  const catalogs = await readCatalogFiles(join(here, "../catalogs"));
   await Bun.write(
     join(here, "src/catalogs.generated.ts"),
     catalogModule(catalogs),

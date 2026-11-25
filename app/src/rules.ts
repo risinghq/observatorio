@@ -88,23 +88,18 @@ export async function getOrCreateDocument(
   return row.id;
 }
 
-async function typeRow(db: DB, domain: string, code: string) {
-  return db
-    .select()
-    .from(nodeTypes)
-    .where(and(eq(nodeTypes.domain, domain), eq(nodeTypes.code, code)))
-    .get();
+async function typeRow(db: DB, code: string) {
+  return db.select().from(nodeTypes).where(eq(nodeTypes.code, code)).get();
 }
 
 export async function typeAncestors(
   db: DB,
-  domain: string,
   code: string,
 ): Promise<Set<string>> {
   const seen = new Set<string>([code]);
   let current = code;
   for (;;) {
-    const row = await typeRow(db, domain, current);
+    const row = await typeRow(db, current);
     if (!row?.parent || seen.has(row.parent)) return seen;
     seen.add(row.parent);
     current = row.parent;
@@ -116,7 +111,6 @@ export async function insertNode(
   config: Config,
   input: {
     name: string;
-    domain: string;
     type: string;
     departamento?: string;
     ubigeo?: string;
@@ -125,11 +119,11 @@ export async function insertNode(
     attributes?: { key: string; value: string; documentId?: number }[];
   },
 ): Promise<number> {
-  const type = await typeRow(db, input.domain, input.type);
+  const type = await typeRow(db, input.type);
   if (!type) {
     throw new RuleError(
       "unknown_node_type",
-      `node type ${input.domain}/${input.type} does not exist`,
+      `node type ${input.type} does not exist`,
     );
   }
   if (type.isPerson && !config.allowPersons) {
@@ -153,7 +147,6 @@ export async function insertNode(
     .insert(nodes)
     .values({
       name: input.name,
-      domain: input.domain,
       type: input.type,
       departamento: input.departamento ?? null,
       ubigeo: input.ubigeo ?? null,
@@ -247,25 +240,8 @@ export async function insertEdge(
       "edge endpoint node does not exist",
     );
   }
-  if (source.domain !== input.domain || target.domain !== input.domain) {
-    throw new RuleError(
-      "cross_domain",
-      `${input.type} endpoints must belong to domain ${input.domain}`,
-    );
-  }
-
-  const sourceOk = await typeAllowed(
-    db,
-    input.domain,
-    source.type,
-    edgeType.sourceTypes,
-  );
-  const targetOk = await typeAllowed(
-    db,
-    input.domain,
-    target.type,
-    edgeType.targetTypes,
-  );
+  const sourceOk = await typeAllowed(db, source.type, edgeType.sourceTypes);
+  const targetOk = await typeAllowed(db, target.type, edgeType.targetTypes);
   if (!sourceOk || !targetOk) {
     throw new RuleError(
       "type_not_allowed",
@@ -343,11 +319,10 @@ export async function insertEdge(
 
 async function typeAllowed(
   db: DB,
-  domain: string,
   actualType: string,
   allowedTypes: string[],
 ): Promise<boolean> {
-  const ancestors = await typeAncestors(db, domain, actualType);
+  const ancestors = await typeAncestors(db, actualType);
   return allowedTypes.some((t) => ancestors.has(t));
 }
 
