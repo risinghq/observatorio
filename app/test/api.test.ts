@@ -4,6 +4,8 @@ import { unzipSync, strFromU8 } from "fflate";
 
 import { createApp } from "../src/api.ts";
 import type { AppDatabase } from "../src/db/index.ts";
+import { edgeEvidence, edges, nodes } from "../src/db/schema.ts";
+import { getOrCreateDocument } from "../src/rules.ts";
 import {
   catalogDomains,
   d1Db,
@@ -73,22 +75,102 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(r.body.nodes.length).toBe(2);
     });
 
-    test("node detail returns neighbourhood and evidence", async () => {
+    test("a profile lists the node's relations with their evidence", async () => {
       await setup();
-      const { status, body } = await get(`/api/v1/nodes/${fx.orgId}?hops=1`);
+      const { status, body } = await get(`/api/v1/nodes/${fx.orgId}`);
       expect(status).toBe(200);
       expect(body.node.name).toBe("Clan Norte");
-      expect(body.node.aliases.map((a: any) => a.alias)).toEqual([
-        "los del norte",
+      expect(body.node.aliases).toEqual(["los del norte"]);
+      expect(body.node.domains).toEqual(["crimen-organizado"]);
+      expect(body.relations).toHaveLength(1);
+      const [relation] = body.relations;
+      expect(relation.direction).toBe("out");
+      expect(relation.other.name).toBe("Zona Portuaria");
+      expect(relation.confidence).toBe("judicial");
+      expect(relation.reviewed).toBe(true);
+      expect(relation.evidence.map((e: any) => e.ref)).toEqual([
+        "https://example.org/nota-2",
+        "https://example.org/nota-1",
       ]);
-      expect(body.edges).toHaveLength(1);
-      const edge = body.edges[0];
-      expect(edge.confidence.code).toBe("judicial");
-      expect(edge.evidence).toHaveLength(2);
-      expect(edge.evidence[0].ref).toBe("https://example.org/nota-1");
 
-      const two = await get(`/api/v1/nodes/${fx.orgId}?hops=2`);
-      expect(two.status).toBe(200);
+      // The place's id matches no edge id, so a domain read off the wrong
+      // row would come back empty.
+      const place = await get(`/api/v1/nodes/${fx.placeId}`);
+      expect(place.body.node.domains).toEqual(["crimen-organizado"]);
+      expect(place.body.relations[0].direction).toBe("in");
+    });
+
+    // D1 binds at most 100 parameters, so a hub's neighbours must stay in SQL.
+    test("a profile loads for a node with more than 100 relations", async () => {
+      await setup();
+      // Chunks of 10 rows keep each insert under the same limit.
+      for (let chunk = 0; chunk < 110; chunk += 10) {
+        const names = Array.from(
+          { length: 10 },
+          (_, i) => `Lugar ${chunk + i}`,
+        );
+        const places = await db
+          .insert(nodes)
+          .values(names.map((name) => ({ name, type: "place" })))
+          .returning({ id: nodes.id });
+        const links = await db
+          .insert(edges)
+          .values(
+            places.map((p) => ({
+              sourceId: fx.orgId,
+              targetId: p.id,
+              typeDomain: "crimen-organizado",
+              type: "OPERATES_IN",
+            })),
+          )
+          .returning({ id: edges.id });
+        await db.insert(edgeEvidence).values(
+          links.map((l) => ({
+            edgeId: l.id,
+            documentId: fx.docId,
+            confidenceDomain: "crimen-organizado",
+            confidence: "prensa",
+          })),
+        );
+      }
+      const { status, body } = await get(`/api/v1/nodes/${fx.orgId}`);
+      expect(status).toBe(200);
+      expect(body.relations).toHaveLength(111);
+    }, 30_000);
+
+    test("a relation's confidence is its strongest evidence, not its newest", async () => {
+      await setup();
+      const newer = await getOrCreateDocument(db, {
+        ref: "https://example.org/nota-3",
+        published: "2026-03-01",
+        title: "Rumor en la zona",
+        domain: "crimen-organizado",
+      });
+      await db.insert(edgeEvidence).values({
+        edgeId: fx.edgeId,
+        documentId: newer,
+        confidenceDomain: "crimen-organizado",
+        confidence: "hipotesis",
+      });
+      const { body } = await get(`/api/v1/nodes/${fx.orgId}`);
+      const [relation] = body.relations;
+      expect(relation.confidence).toBe("judicial");
+      expect(relation.evidence.map((e: any) => e.confidence)).toEqual([
+        "judicial",
+        "prensa",
+        "hipotesis",
+      ]);
+    });
+
+    test("top actors rank organizations, people and companies", async () => {
+      await setup();
+      const all = await get("/api/v1/actors");
+      expect(all.status).toBe(200);
+      expect(all.body.actors.map((a: any) => [a.name, a.degree])).toEqual([
+        ["Clan Norte", 1],
+      ]);
+      const none = await get("/api/v1/actors?domain=el-nino");
+      expect(none.body.actors).toEqual([]);
     });
 
     test("node detail rejects unknown id", async () => {
@@ -286,10 +368,8 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         { week: "2026-02-02", count: 1 },
       ]);
       expect(body.factsByType).toEqual([{ type: "extorsion", count: 1 }]);
-      expect(body.actors.map((a: any) => a.name)).toEqual([
-        "Clan Norte",
-        "Zona Portuaria",
-      ]);
+      // a place is where actors operate, not an actor
+      expect(body.actors.map((a: any) => a.name)).toEqual(["Clan Norte"]);
       expect(body.recent[0].title).toBe("Fallo en primera instancia");
 
       expect((await get("/api/v1/views/el-nino/nada")).status).toBe(404);

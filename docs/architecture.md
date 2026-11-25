@@ -9,17 +9,18 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   `views`), `documents`, `nodes`, `aliases`, `node_attributes`, `edges` +
   `edge_evidence`, `mentions`, `claims`, `document_domains`, `harvest_outcomes`,
   `document_exclusions`, `harvest_skips`, `sources`, `review_log`, `users`,
-  `sessions`, `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is
-  a node whose type descends from `event`; there is no events table. A node has
-  a type and no domain, so one entity is one node across every domain. A node is
-  in a domain when an edge of that domain touches it, or when a mention of that
+  `sessions`, `invites`, `passkeys`, `challenges`. A fact (`event`) is a node
+  whose type descends from `event`; there is no events table. A node has a type
+  and no domain, so one entity is one node across every domain. A node is in a
+  domain when an edge of that domain touches it, or when a mention of that
   domain links to it; a mention without its own domain takes its document's.
   `app/src/node-domains.ts` holds that rule. A node in no domain is listed only
   without a domain filter.
 - `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
-  `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
-  one per line because `D1.exec` splits queries by lines.
-  `wrangler d1 migrations apply` uses the same files for D1.
+  `app/src/db/migrations.ts` applies it via a `_migrations` table, each file as
+  one batch, so one transaction, as `wrangler d1 migrations apply` does with the
+  same files on D1. A failed migration leaves nothing behind, and
+  `PRAGMA defer_foreign_keys` holds across its statements.
 - `app/src/rules.ts` — graph rules: an edge needs evidence, its confidence is
   the strongest rank of its evidence, types validated up the `parent` chain,
   alias unique per node, edge unique by (source, type, target), persons rejected
@@ -69,14 +70,14 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   harvest reads, each with its stored documents and latest date. Any member
   reads the list; an admin adds a source or pauses one, and each change writes
   `review_log`.
-- `app/src/graph.ts` — the filtered graph and footer stats for the Red page.
-- `app/src/layout.ts` — pure-JS layout compute: graphology ForceAtlas2 with
-  deterministic seeding, Louvain communities, degree and betweenness, stored in
-  `layout`. Runs identically on both runtimes.
+- `app/src/profile.ts` — a node's profile: its attributes, aliases and every
+  relation with the documents behind it, grouped by relation type; and the most
+  connected actors (organizations, persons, companies) for the Red page. A hub
+  has hundreds of relations, so its queries select edges by a subquery on the
+  node id and never bind a list of ids past D1's 100-parameter limit.
 - `app/src/api.ts` — Hono API under `/api/v1`: `nodes` with filters (name and
-  alias search), detail with a 1–2 hop neighbourhood and documents behind each
-  edge, `documents`, `catalogs`, `graph`, `stats`, `export.zip`, `export.xlsx`,
-  `POST /nodes` (analyst), `POST /layout/recompute` (admin).
+  alias search), `nodes/:id` (the profile, or 404), `actors`, `documents`,
+  `catalogs`, `export.zip`, `export.xlsx`, `POST /nodes` (analyst).
 - `app/src/network-sheet.ts` — `export.xlsx`: the network as one workbook for
   Excel readers, each evidence row marked «Revisado» or not. Sheets Relaciones,
   Evidencia, Nodos and Fuentes name every node and use the catalog names that
@@ -103,14 +104,17 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   5 minutes in `challenges` and is answered once.
 - `app/src/account-api.ts` — `/auth` (make a passkey from a link, sign in with a
   passkey, sign out) and `/users` (admin only).
-- `app/web/` — React + Vite, Spanish UI: the sign-in gate, the Vistas page (the
+- `app/web/` — React + Vite, Spanish UI for senior staff. Every page has a URL
+  (`app/web/src/router.ts`), so a link shares it: `/vistas/:domain/:code`,
+  `/red`, `/red/:id`, `/mapa?modalidad=`. Pages: the sign-in gate; Vistas (the
   default: one tab per saved view, its figures and charts beside the national
-  SIDPOL series, with buttons that open Red on the domain and Mapa on the
-  modality), the Revisión page (four review queues), the Red page (a sigma.js
-  network; edges are drawn on a plain canvas layer so confidence can drive
-  solid, dashed and dotted styles), the Mapa page (the official series by
-  district) and Gestión: the published catalogs, the harvest's sources, and the
-  people list for a cloud admin.
+  SIDPOL series, with links that open Red on the domain and Mapa on the
+  modality, and a print dialog for a report); Revisión (four review queues); Red
+  (a search over nodes that opens on the most connected actors, and a node
+  profile: its relations grouped by type, each with its evidence, beside a
+  one-hop ego graph); Mapa (the official series by district); and Gestión (the
+  published catalogs, the harvest's sources, and the people list for a cloud
+  admin).
 
 ## Two runtimes, one adapter
 

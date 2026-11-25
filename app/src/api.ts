@@ -1,13 +1,4 @@
-import {
-  and,
-  desc,
-  eq,
-  getTableColumns,
-  inArray,
-  like,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, getTableColumns, like, or, sql } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -16,10 +7,9 @@ import { z } from "zod";
 import { sessionRoutes, userRoutes } from "./account-api.ts";
 import { auth, requireRole, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
-import { filteredGraph, graphStats } from "./graph.ts";
 import { harvestRoutes } from "./harvest.ts";
-import { recomputeLayout } from "./layout.ts";
 import { networkWorkbook } from "./network-sheet.ts";
+import { nodeProfile, topActors } from "./profile.ts";
 import { createReviewApi } from "./review-api.ts";
 import type { AppDatabase } from "./db/index.ts";
 import {
@@ -34,8 +24,8 @@ import {
   nodes,
   nodeTypes,
 } from "./db/schema.ts";
-import { domainList, inDomain, splitDomains } from "./node-domains.ts";
-import { edgeConfidence, insertNode, RuleError } from "./rules.ts";
+import { inDomain } from "./node-domains.ts";
+import { insertNode, RuleError } from "./rules.ts";
 import { seriesRoutes, type SeriesStore } from "./series.ts";
 import { sourceRoutes } from "./sources.ts";
 import { viewRoutes } from "./views.ts";
@@ -160,91 +150,15 @@ export function createApi(
   });
 
   api.get("/nodes/:id", async (c) => {
-    const id = Number(c.req.param("id"));
-    const hops = Math.min(2, Math.max(1, Number(c.req.query("hops") ?? 1)));
-    const row = await db
-      .select({ ...getTableColumns(nodes), domains: domainList(nodes.id) })
-      .from(nodes)
-      .where(eq(nodes.id, id))
-      .get();
-    if (!row) return c.json({ error: "not_found" }, 404);
-    const node = { ...row, domains: splitDomains(row.domains) };
+    const profile = await nodeProfile(db, Number(c.req.param("id")));
+    if (!profile) return c.json({ error: "not_found" }, 404);
+    return c.json(profile);
+  });
 
-    const [nodeAliases, nodeAttributes] = await Promise.all([
-      db.select().from(aliases).where(eq(aliases.nodeId, id)),
-      db.query.nodeAttributes.findMany({
-        where: (t, { eq: e }) => e(t.nodeId, id),
-      }),
-    ]);
-
-    const seen = new Set<number>([id]);
-    let frontier = [id];
-    const foundEdges: (typeof edges.$inferSelect)[] = [];
-    const edgeIds = new Set<number>();
-    for (let h = 0; h < hops; h++) {
-      if (frontier.length === 0) break;
-      const es = await db
-        .select()
-        .from(edges)
-        .where(
-          or(
-            inArray(edges.sourceId, frontier),
-            inArray(edges.targetId, frontier),
-          ),
-        );
-      const next = new Set<number>();
-      for (const e of es) {
-        if (!edgeIds.has(e.id)) {
-          edgeIds.add(e.id);
-          foundEdges.push(e);
-        }
-        for (const end of [e.sourceId, e.targetId]) {
-          if (!seen.has(end)) next.add(end);
-        }
-      }
-      for (const n of next) seen.add(n);
-      frontier = [...next];
-    }
-
-    const otherIds = [...seen].filter((x) => x !== id);
-    const neighbours = otherIds.length
-      ? await db.select().from(nodes).where(inArray(nodes.id, otherIds))
-      : [];
-
-    const ev =
-      foundEdges.length === 0
-        ? []
-        : await db
-            .select({
-              edgeId: edgeEvidence.edgeId,
-              documentId: documents.id,
-              ref: documents.ref,
-              outlet: documents.outlet,
-              published: documents.published,
-              title: documents.title,
-              summary: documents.summary,
-              restricted: documents.restricted,
-              confidence: edgeEvidence.confidence,
-              reviewed: edgeEvidence.reviewed,
-              excerpt: edgeEvidence.excerpt,
-            })
-            .from(edgeEvidence)
-            .innerJoin(documents, eq(documents.id, edgeEvidence.documentId))
-            .where(inArray(edgeEvidence.edgeId, [...edgeIds]));
-
-    const out = await Promise.all(
-      foundEdges.map(async (e) => ({
-        ...e,
-        confidence: await edgeConfidence(db, e.id),
-        evidence: ev.filter((x) => x.edgeId === e.id),
-      })),
-    );
-
-    return c.json({
-      node: { ...node, aliases: nodeAliases, attributes: nodeAttributes },
-      nodes: neighbours,
-      edges: out,
-    });
+  api.get("/actors", async (c) => {
+    const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 12)));
+    const domain = c.req.query("domain") || undefined;
+    return c.json({ actors: await topActors(db, { domain, limit }) });
   });
 
   api.get("/documents", async (c) => {
@@ -273,27 +187,6 @@ export function createApi(
       .limit(500);
     return c.json({ documents: rows });
   });
-
-  api.get("/graph", async (c) => {
-    const q = c.req.query();
-    const result = await filteredGraph(db, {
-      domain: q.domain,
-      type: q.type,
-      departamento: q.departamento,
-      confidence: q.confidence,
-      from: q.from,
-      to: q.to,
-      hops: Math.min(2, Math.max(0, Number(q.hops ?? 1))),
-    });
-    if ("error" in result) return c.json({ error: result.error }, 400);
-    return c.json(result);
-  });
-
-  api.get("/stats", async (c) => c.json(await graphStats(db)));
-
-  api.post("/layout/recompute", requireRole("admin"), async (c) =>
-    c.json(await recomputeLayout(db)),
-  );
 
   api.get("/documents/:id", async (c) => {
     const id = Number(c.req.param("id"));

@@ -1,497 +1,527 @@
-import Graph from "graphology";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Sigma from "sigma";
+import { useEffect, useState } from "react";
 
 import {
   apiGet,
-  apiSend,
   confidenceName,
-  CONFIDENCE_NAMES,
   DOMAIN_NAMES,
   domainName,
   EDGE_TYPE_NAMES,
-  hasRole,
   typeName,
-  TYPE_NAMES,
-  type Me,
 } from "../api.ts";
-import { focusPartition } from "../graph-focus.ts";
+import { PlaceLink } from "../PlaceLink.tsx";
+import { placeUrl, type Go } from "../router.ts";
 
-type GraphNode = {
+type NodeHit = {
   id: number;
   name: string;
   type: string;
   departamento: string | null;
-  colour: string;
-  degree: number;
-  x: number | null;
-  y: number | null;
+  degree?: number;
 };
 
-type GraphEdge = {
-  id: number;
-  source: number;
-  target: number;
-  type: string;
-  confidence: { code: string; rank: number; lineStyle: string } | null;
+type Evidence = {
+  edgeId: number;
+  documentId: number | null;
+  ref: string | null;
+  outlet: string | null;
+  published: string | null;
+  title: string | null;
+  confidence: string;
   reviewed: boolean;
+  excerpt: string;
 };
 
-// Edges only the machine pass vouches for draw in amber, so a reader tells
-// a harvest's guesses from reviewed facts.
-const EDGE_HUE = { reviewed: "0.55 0.03 255", unreviewed: "0.68 0.14 70" };
-
-type Catalogs = {
-  node_types: { domain: string; code: string; colour: string }[];
-  edge_types: { domain: string; code: string }[];
-  confidence_levels: { domain: string; code: string; rank: number }[];
+type Relation = {
+  id: number;
+  type: string;
+  direction: "out" | "in";
+  other: NodeHit;
+  validFrom: string | null;
+  validTo: string | null;
+  confidence: string | null;
+  reviewed: boolean;
+  evidence: Evidence[];
 };
 
-type NodeDetail = {
+type Profile = {
   node: {
     id: number;
     name: string;
     type: string;
-    domains: string[];
     departamento: string | null;
-    aliases: { alias: string }[];
+    notes: string | null;
+    domains: string[];
+    aliases: string[];
     attributes: { key: string; value: string }[];
   };
-  nodes: { id: number; name: string }[];
-  edges: {
-    id: number;
-    sourceId: number;
-    targetId: number;
-    type: string;
-    typeDomain: string;
-    validFrom: string | null;
-    validTo: string | null;
-    confidence: { code: string; rank: number; lineStyle: string } | null;
-    evidence: {
-      documentId: number;
-      ref: string;
-      outlet: string | null;
-      published: string | null;
-      title: string;
-      summary: string | null;
-      confidence: string;
-      excerpt: string;
-      reviewed: boolean;
-    }[];
-  }[];
+  relations: Relation[];
 };
 
-type Stats = {
-  nodes: number;
-  edges: number;
-  documents: number;
-  edgesByTopConfidence: Record<string, number>;
-};
+type Load<T> =
+  | { kind: "loading" }
+  | { kind: "missing" }
+  | { kind: "failed" }
+  | { kind: "ready"; data: T };
 
-const FILTERS_INIT = {
-  domain: "",
-  type: "",
-  departamento: "",
-  confidence: "",
-  from: "",
-  to: "",
-  hops: "1",
-};
+/** A response with the request it answers, so a stale one reads as loading. */
+type Keyed<T> = { key: string; load: Load<T> };
 
-function fallbackPosition(id: number): { x: number; y: number } {
-  const t = (((id * 2654435761) ^ ((id * 2654435761) >>> 16)) % 6283) / 1000;
-  return { x: Math.cos(t) * 200, y: Math.sin(t) * 200 };
+function loaded<T>(result: Keyed<T> | null, key: string): Load<T> {
+  return result?.key === key ? result.load : { kind: "loading" };
 }
 
+/** The search for `term` in an area, or with no term its most connected actors. */
+function searchPath(area: string | undefined, term: string | null) {
+  const params = new URLSearchParams();
+  if (area) params.set("domain", area);
+  if (term === null) {
+    params.set("limit", "12");
+    return `/api/v1/actors?${params}`;
+  }
+  params.set("q", term);
+  return `/api/v1/nodes?${params}`;
+}
+
+const SEARCH_DELAY_MS = 250;
+const GROUP_PREVIEW = 8;
+const EGO_LIMIT = 24;
+
 export function RedPage({
-  me,
-  domain = "",
+  go,
+  area,
+  node,
 }: {
-  me: Me | null;
-  domain?: string;
+  go: Go;
+  area?: string;
+  node?: number;
 }) {
-  const [filters, setFilters] = useState({ ...FILTERS_INIT, domain });
-  const [catalogs, setCatalogs] = useState<Catalogs | null>(null);
-  const [data, setData] = useState<{
-    nodes: GraphNode[];
-    edges: GraphEdge[];
-  }>({ nodes: [], edges: [] });
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [departamentos, setDepartamentos] = useState<string[]>([]);
-  const [focus, setFocus] = useState<number | null>(null);
-  const [detail, setDetail] = useState<NodeDetail | null>(null);
-  const [note, setNote] = useState("");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sigmaRef = useRef<Sigma | null>(null);
-  const graphRef = useRef<Graph | null>(null);
-  const liveRef = useRef<{
-    focus: number | null;
-    partition: ReturnType<typeof focusPartition> | null;
-  }>({ focus: null, partition: null });
-
-  useEffect(() => {
-    apiGet<Catalogs>("/api/v1/catalogs")
-      .then(setCatalogs)
-      .catch(() => {});
-    apiGet<Stats>("/api/v1/stats")
-      .then(setStats)
-      .catch(() => {});
-    apiGet<{ nodes: { departamento: string | null }[] }>("/api/v1/nodes")
-      .then((d) =>
-        setDepartamentos(
-          [
-            ...new Set(d.nodes.map((n) => n.departamento).filter(Boolean)),
-          ].sort() as string[],
-        ),
-      )
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(filters)) {
-      if (v) params.set(k, v);
-    }
-    apiGet<{ nodes: GraphNode[]; edges: GraphEdge[] }>(
-      `/api/v1/graph?${params}`,
-    )
-      .then(setData)
-      .catch(() => setData({ nodes: [], edges: [] }));
-  }, [filters]);
-
-  const partition = useMemo(
-    () =>
-      focusPartition(
-        data.nodes.map((n) => n.id),
-        data.edges.map((e) => ({ source: e.source, target: e.target })),
-        focus,
-      ),
-    [data, focus],
+  return node ? (
+    <NodeProfile key={node} id={node} go={go} />
+  ) : (
+    <NodeSearch go={go} area={area} />
   );
+}
 
-  const drawEdges = useCallback(() => {
-    const sigma = sigmaRef.current;
-    const canvas = canvasRef.current;
-    if (!sigma || !canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-    }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const graph = graphRef.current;
-    if (!graph) return;
-    data.edges.forEach((e, i) => {
-      const s = sigma.graphToViewport({
-        x: graph.getNodeAttribute(String(e.source), "x"),
-        y: graph.getNodeAttribute(String(e.source), "y"),
-      });
-      const t = sigma.graphToViewport({
-        x: graph.getNodeAttribute(String(e.target), "x"),
-        y: graph.getNodeAttribute(String(e.target), "y"),
-      });
-      const { focus: liveFocus, partition: livePartition } = liveRef.current;
-      const bright =
-        liveFocus === null || (livePartition?.brightEdges.has(i) ?? true);
-      const hue = e.reviewed ? EDGE_HUE.reviewed : EDGE_HUE.unreviewed;
-      ctx.strokeStyle = `oklch(${hue} / ${bright ? 0.7 : 0.08})`;
-      ctx.lineWidth = bright ? 1.5 : 1;
-      const style = e.confidence?.lineStyle ?? "solid";
-      ctx.setLineDash(
-        style === "dashed" ? [6, 4] : style === "dotted" ? [2, 4] : [],
-      );
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      ctx.lineTo(t.x, t.y);
-      ctx.stroke();
-    });
-    ctx.setLineDash([]);
-  }, [data.edges]);
+function nodeMeta(n: { type: string; departamento: string | null }) {
+  return [typeName(n.type), n.departamento].filter(Boolean).join(" · ");
+}
+
+function NodeSearch({ go, area }: { go: Go; area?: string }) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<Keyed<NodeHit[]> | null>(null);
+  const term = query.trim();
+  const searching = term.length >= 2;
+  const path = searchPath(area, searching ? term : null);
+  const hits = loaded(result, path);
 
   useEffect(() => {
-    liveRef.current = { focus, partition };
-    sigmaRef.current?.refresh();
-    drawEdges();
-  }, [focus, partition, drawEdges]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const graph = new Graph();
-    const maxDeg = Math.max(1, ...data.nodes.map((n) => n.degree));
-    for (const n of data.nodes) {
-      const pos =
-        n.x !== null && n.y !== null
-          ? { x: n.x, y: n.y }
-          : fallbackPosition(n.id);
-      graph.addNode(String(n.id), {
-        ...pos,
-        label: n.name,
-        size: 4 + 8 * Math.sqrt(n.degree / maxDeg),
-        color: n.colour,
-      });
-    }
-    graphRef.current = graph;
-    const sigma = new Sigma(graph, container, {
-      labelRenderedSizeThreshold: 7,
-      defaultNodeColor: "#888",
-    });
-    sigmaRef.current = sigma;
-    sigma.setSetting("nodeReducer", (node, attrs) => {
-      const { focus: liveFocus, partition: livePartition } = liveRef.current;
-      const id = Number(node);
-      if (
-        liveFocus !== null &&
-        livePartition &&
-        !livePartition.bright.has(id)
-      ) {
-        return { ...attrs, color: "#d8d8d8", label: "" };
-      }
-      return attrs;
-    });
-    sigma.on("clickNode", ({ node }) => setFocus(Number(node)));
-    sigma.on("clickStage", () => setFocus(null));
-    sigma.on("afterRender", drawEdges);
-    sigma.getCamera().on("updated", drawEdges);
-    drawEdges();
+    let live = true;
+    const timer = setTimeout(
+      () =>
+        apiGet<{ nodes?: NodeHit[]; actors?: NodeHit[] }>(path)
+          .then((r) => {
+            const data = r.nodes ?? r.actors ?? [];
+            if (live) setResult({ key: path, load: { kind: "ready", data } });
+          })
+          .catch(() => {
+            if (live) setResult({ key: path, load: { kind: "failed" } });
+          }),
+      searching ? SEARCH_DELAY_MS : 0,
+    );
     return () => {
-      sigma.kill();
-      sigmaRef.current = null;
-      graphRef.current = null;
+      live = false;
+      clearTimeout(timer);
     };
-  }, [data, drawEdges]);
-
-  useEffect(() => {
-    if (focus === null) return;
-    apiGet<NodeDetail>(`/api/v1/nodes/${focus}?hops=1`)
-      .then(setDetail)
-      .catch(() => setDetail(null));
-  }, [focus]);
-
-  const recompute = () => {
-    apiSend("/api/v1/layout/recompute", "POST")
-      .then(() => {
-        setNote("Disposición recalculada.");
-        setFilters((f) => ({ ...f }));
-      })
-      .catch((e: Error) => setNote(e.message));
-  };
-
-  // Without a domain filter every catalog lists its types, so a code repeats.
-  const nodeTypes = [
-    ...new Map(
-      (catalogs?.node_types ?? [])
-        .filter((t) => !filters.domain || t.domain === filters.domain)
-        .map((t) => [t.code, t]),
-    ).values(),
-  ];
-  const confidences = catalogs?.confidence_levels.filter(
-    (c) => !filters.domain || c.domain === filters.domain,
-  );
-  const judicialShare = stats
-    ? Math.round(
-        ((stats.edgesByTopConfidence["judicial"] ?? 0) /
-          Math.max(1, stats.edges)) *
-          100,
-      )
-    : 0;
-
-  const set = (k: keyof typeof FILTERS_INIT) => (v: string) =>
-    setFilters((f) => ({ ...f, [k]: v }));
+  }, [path, searching]);
 
   return (
-    <div className="red-page">
-      <search className="filter-bar">
-        <label>
-          Dominio
-          <select
-            value={filters.domain}
-            onChange={(e) => set("domain")(e.target.value)}
-          >
-            <option value="">Todos</option>
-            {Object.entries(DOMAIN_NAMES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Tipo
-          <select
-            value={filters.type}
-            onChange={(e) => set("type")(e.target.value)}
-          >
-            <option value="">Todos</option>
-            {nodeTypes.map((t) => (
-              <option key={t.code} value={t.code}>
-                {TYPE_NAMES[t.code] ?? t.code}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Departamento
-          <select
-            value={filters.departamento}
-            onChange={(e) => set("departamento")(e.target.value)}
-          >
-            <option value="">Todos</option>
-            {departamentos.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Confianza
-          <select
-            value={filters.confidence}
-            onChange={(e) => set("confidence")(e.target.value)}
-          >
-            <option value="">Cualquiera</option>
-            {(confidences ?? []).map((c) => (
-              <option key={`${c.domain}/${c.code}`} value={c.code}>
-                {CONFIDENCE_NAMES[c.code] ?? c.code}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Desde
+    <section className="red-search">
+      <h1>Red</h1>
+      <div className="red-search-bar">
+        <label className="grow">
+          <span className="visually-hidden">Buscar actor, lugar o alias</span>
           <input
-            type="date"
-            value={filters.from}
-            onChange={(e) => set("from")(e.target.value)}
+            type="search"
+            placeholder="Buscar actor, lugar o alias"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         <label>
-          Hasta
-          <input
-            type="date"
-            value={filters.to}
-            onChange={(e) => set("to")(e.target.value)}
-          />
-        </label>
-        <label>
-          Saltos
+          <span className="visually-hidden">Área</span>
           <select
-            value={filters.hops}
-            onChange={(e) => set("hops")(e.target.value)}
+            value={area ?? ""}
+            onChange={(e) =>
+              go(
+                e.target.value
+                  ? { page: "red", area: e.target.value }
+                  : { page: "red" },
+              )
+            }
           >
-            <option value="1">1</option>
-            <option value="2">2</option>
+            <option value="">Todas las áreas</option>
+            {Object.entries(DOMAIN_NAMES).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
           </select>
         </label>
-        <a
-          className="button"
-          href="/api/v1/export.xlsx"
-          download
-          title="Toda la red, con su confianza, evidencia y revisión"
-        >
-          Descargar en Excel
-        </a>
-        {hasRole(me, "admin") && (
-          <button type="button" onClick={recompute}>
-            Recalcular disposición
-          </button>
-        )}
-      </search>
-      {note && <output className="batch-result">{note}</output>}
-      <div className="graph-wrap">
-        <canvas ref={canvasRef} className="edge-layer" aria-hidden="true" />
-        <div
-          ref={containerRef}
-          className="sigma-container"
-          aria-label="Red de actores"
-        />
-        {focus !== null && detail !== null && detail.node.id === focus && (
-          <aside className="side-panel" aria-label="Detalle del nodo">
-            <button
-              type="button"
-              className="close"
-              onClick={() => setFocus(null)}
-              aria-label="Cerrar detalle"
-            >
-              ×
-            </button>
-            <h3>{detail.node.name}</h3>
-            <p className="muted">
-              {typeName(detail.node.type)}
-              {detail.node.domains.length > 0
-                ? ` · ${detail.node.domains.map(domainName).join(", ")}`
-                : ""}
-              {detail.node.departamento ? ` · ${detail.node.departamento}` : ""}
-            </p>
-            {detail.node.aliases.length > 0 && (
-              <p className="muted">
-                También: {detail.node.aliases.map((a) => a.alias).join(", ")}
-              </p>
-            )}
-            <h4>Vínculos</h4>
-            {detail.edges.map((e) => {
-              const other =
-                e.sourceId === detail.node.id
-                  ? detail.nodes.find((n) => n.id === e.targetId)?.name
-                  : detail.nodes.find((n) => n.id === e.sourceId)?.name;
-              const sentence =
-                e.sourceId === detail.node.id
-                  ? `${detail.node.name} ${EDGE_TYPE_NAMES[e.type] ?? e.type} ${other ?? "?"}`
-                  : `${other ?? "?"} ${EDGE_TYPE_NAMES[e.type] ?? e.type} ${detail.node.name}`;
-              return (
-                <div key={e.id} className="edge-card">
-                  <p>{sentence}</p>
-                  <p className="muted">
-                    Confianza {confidenceName(e.confidence?.code)}
-                    {e.validFrom || e.validTo
-                      ? ` · ${e.validFrom ?? "?"} a ${e.validTo ?? "?"}`
-                      : ""}
-                  </p>
-                  {e.evidence.map((ev, i) => (
-                    <div key={i} className="doc-card">
-                      <p className="muted">
-                        {ev.published ?? "s/f"} · {ev.outlet ?? "—"}
-                        {!ev.reviewed && (
-                          <span className="warn"> · Sin revisar</span>
-                        )}
-                      </p>
-                      <p>
-                        {ev.ref.startsWith("http") ? (
-                          <a href={ev.ref} target="_blank" rel="noreferrer">
-                            {ev.title}
-                          </a>
-                        ) : (
-                          ev.title
-                        )}
-                      </p>
-                      {ev.summary && <p className="muted">{ev.summary}</p>}
-                      {ev.excerpt && <p className="excerpt">«{ev.excerpt}»</p>}
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-            {detail.edges.length === 0 && (
-              <p className="muted">Sin vínculos visibles.</p>
-            )}
-          </aside>
-        )}
       </div>
-      {stats && (
-        <footer className="stats-bar">
-          {stats.nodes} nodos · {stats.edges} vínculos · {stats.documents}{" "}
-          documentos · {judicialShare}% con confianza judicial ·{" "}
-          <span className="legend-unreviewed">ámbar</span>: hechos de la cosecha
-          sin revisar
-        </footer>
+      <h2>{searching ? "Resultados" : "Más conectados"}</h2>
+      {hits.kind === "loading" && <p className="muted">Buscando…</p>}
+      {hits.kind === "failed" && (
+        <p className="error" role="alert">
+          No se pudo buscar. Revisa la conexión e inténtalo otra vez.
+        </p>
       )}
+      {hits.kind === "ready" && hits.data.length === 0 && (
+        <p className="muted">
+          {searching
+            ? `Nada coincide con «${term}». Prueba con otra grafía o un alias.`
+            : "Esta área todavía no tiene vínculos."}
+        </p>
+      )}
+      {hits.kind === "ready" && hits.data.length > 0 && (
+        <ul className="node-list">
+          {hits.data.map((n) => (
+            <li key={n.id}>
+              <PlaceLink to={{ page: "red", node: n.id }} go={go}>
+                {n.name}
+              </PlaceLink>
+              <span className="muted">{nodeMeta(n)}</span>
+              {n.degree !== undefined && (
+                <span className="node-count">
+                  {n.degree} {n.degree === 1 ? "vínculo" : "vínculos"}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="red-export">
+        <a href="/api/v1/export.xlsx" download>
+          Descargar la red en Excel
+        </a>
+      </p>
+    </section>
+  );
+}
+
+function NodeProfile({ id, go }: { id: number; go: Go }) {
+  const [result, setResult] = useState<Keyed<Profile> | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const key = `${id}#${attempt}`;
+  const load = loaded(result, key);
+
+  useEffect(() => {
+    let live = true;
+    const settle = (next: Load<Profile>) => {
+      if (live) setResult({ key, load: next });
+    };
+    fetch(`/api/v1/nodes/${id}`)
+      .then(async (res) => {
+        if (res.status === 404) return settle({ kind: "missing" });
+        if (!res.ok) return settle({ kind: "failed" });
+        settle({ kind: "ready", data: (await res.json()) as Profile });
+      })
+      .catch(() => settle({ kind: "failed" }));
+    return () => {
+      live = false;
+    };
+  }, [id, key]);
+
+  const back = (
+    <PlaceLink to={{ page: "red" }} go={go} className="back-link">
+      ← Red
+    </PlaceLink>
+  );
+
+  if (load.kind === "loading")
+    return (
+      <section className="profile">
+        {back}
+        <p className="muted">Cargando…</p>
+      </section>
+    );
+  if (load.kind === "missing")
+    return (
+      <section className="profile">
+        {back}
+        <h1>Este nodo ya no existe</h1>
+        <p>
+          Pudo fusionarse con otro durante la revisión. Búscalo por su nombre en
+          la red.
+        </p>
+      </section>
+    );
+  if (load.kind === "failed")
+    return (
+      <section className="profile">
+        {back}
+        <p className="error" role="alert">
+          No se pudo cargar este nodo.{" "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Reintentar
+          </button>
+        </p>
+      </section>
+    );
+
+  const { node, relations } = load.data;
+  return (
+    <article className="profile">
+      {back}
+      <header className="profile-head">
+        <h1>{node.name}</h1>
+        <p className="muted">
+          {[nodeMeta(node), node.domains.map(domainName).join(", ") || null]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {node.aliases.length > 0 && (
+          <p className="profile-aliases">También: {node.aliases.join(", ")}</p>
+        )}
+        {node.attributes.length > 0 && (
+          <dl className="profile-attributes">
+            {node.attributes.map((a) => (
+              <div key={a.key}>
+                <dt>{a.key}</dt>
+                <dd>{a.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {node.notes && <p className="profile-notes">{node.notes}</p>}
+      </header>
+      {relations.length === 0 ? (
+        <p className="muted">
+          Todavía no tiene vínculos. Aparecerán cuando una noticia lo relacione
+          con otro actor.
+        </p>
+      ) : (
+        <div className="profile-body">
+          <RelationGroups node={node} relations={relations} go={go} />
+          <EgoGraph node={node} relations={relations} go={go} />
+        </div>
+      )}
+    </article>
+  );
+}
+
+/** One neighbour per node, keeping its strongest relation. */
+function neighbours(relations: Relation[]) {
+  const byId = new Map<number, { other: NodeHit; reviewed: boolean }>();
+  for (const r of relations) {
+    const seen = byId.get(r.other.id);
+    if (!seen) byId.set(r.other.id, { other: r.other, reviewed: r.reviewed });
+    else seen.reviewed ||= r.reviewed;
+  }
+  return [...byId.values()];
+}
+
+function EgoGraph({
+  node,
+  relations,
+  go,
+}: {
+  node: Profile["node"];
+  relations: Relation[];
+  go: Go;
+}) {
+  const all = neighbours(relations);
+  const shown = all.slice(0, EGO_LIMIT);
+  const size = 480;
+  const c = size / 2;
+  // Leaves room outside the circle for a 22-character label.
+  const radius = size / 2 - 110;
+  return (
+    <figure className="ego" aria-label={`Vecinos de ${node.name}`}>
+      <svg viewBox={`0 0 ${size} ${size}`}>
+        {shown.map(({ other, reviewed }, i) => {
+          const angle = (2 * Math.PI * i) / shown.length - Math.PI / 2;
+          const x = c + radius * Math.cos(angle);
+          const y = c + radius * Math.sin(angle);
+          const anchor =
+            Math.abs(Math.cos(angle)) < 0.2
+              ? "middle"
+              : Math.cos(angle) > 0
+                ? "start"
+                : "end";
+          const dx = anchor === "start" ? 9 : anchor === "end" ? -9 : 0;
+          const dy = anchor === "middle" ? (Math.sin(angle) > 0 ? 20 : -12) : 4;
+          return (
+            <g key={other.id}>
+              <line
+                x1={c}
+                y1={c}
+                x2={x}
+                y2={y}
+                className={reviewed ? "ego-edge" : "ego-edge unreviewed"}
+              />
+              <a
+                href={placeUrl({ page: "red", node: other.id })}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+                    return;
+                  e.preventDefault();
+                  go({ page: "red", node: other.id });
+                }}
+                className="ego-node"
+              >
+                <title>{`${other.name} (${typeName(other.type)})`}</title>
+                <circle cx={x} cy={y} r={6} />
+                <text x={x + dx} y={y + dy} textAnchor={anchor}>
+                  {other.name.length > 22
+                    ? `${other.name.slice(0, 21)}…`
+                    : other.name}
+                </text>
+              </a>
+            </g>
+          );
+        })}
+        <circle cx={c} cy={c} r={10} className="ego-centre" />
+      </svg>
+      <figcaption className="muted">
+        {all.length > shown.length
+          ? `Los ${shown.length} primeros de ${all.length} vecinos. `
+          : ""}
+        Línea continua: revisado. Línea discontinua ámbar: propuesto por la
+        lectura automática, sin revisar.
+      </figcaption>
+    </figure>
+  );
+}
+
+function groupRelations(relations: Relation[]) {
+  const groups = new Map<string, Relation[]>();
+  for (const r of relations) {
+    const key = `${r.direction}:${r.type}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+}
+
+function groupTitle(name: string, direction: string, type: string) {
+  const verb = EDGE_TYPE_NAMES[type] ?? type;
+  return direction === "out"
+    ? `${name} ${verb.toLowerCase()}`
+    : `${verb} ${name}`;
+}
+
+function RelationGroups({
+  node,
+  relations,
+  go,
+}: {
+  node: Profile["node"];
+  relations: Relation[];
+  go: Go;
+}) {
+  return (
+    <div className="relation-groups">
+      {groupRelations(relations).map(([key, rows]) => (
+        <RelationGroup
+          key={key}
+          title={groupTitle(node.name, rows[0]!.direction, rows[0]!.type)}
+          rows={rows}
+          go={go}
+        />
+      ))}
     </div>
+  );
+}
+
+function RelationGroup({
+  title,
+  rows,
+  go,
+}: {
+  title: string;
+  rows: Relation[];
+  go: Go;
+}) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? rows : rows.slice(0, GROUP_PREVIEW);
+  return (
+    <section className="relation-group">
+      <h2>
+        {title} <span className="node-count">{rows.length}</span>
+      </h2>
+      <ul>
+        {shown.map((r) => (
+          <RelationItem key={r.id} relation={r} go={go} />
+        ))}
+      </ul>
+      {rows.length > shown.length && (
+        <button type="button" className="link" onClick={() => setOpen(true)}>
+          Ver las {rows.length}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function period(r: Relation) {
+  if (!r.validFrom && !r.validTo) return null;
+  return `${r.validFrom ?? "…"} – ${r.validTo ?? "hoy"}`;
+}
+
+function RelationItem({ relation: r, go }: { relation: Relation; go: Go }) {
+  return (
+    <li className="relation">
+      <div className="relation-head">
+        <PlaceLink to={{ page: "red", node: r.other.id }} go={go}>
+          {r.other.name}
+        </PlaceLink>
+        <span className="muted">{nodeMeta(r.other)}</span>
+        {!r.reviewed && <span className="chip warn">Sin revisar</span>}
+      </div>
+      <p className="muted relation-meta">
+        {[confidenceName(r.confidence), period(r)].filter(Boolean).join(" · ")}
+      </p>
+      {r.evidence.length > 0 && (
+        <details className="relation-evidence">
+          <summary>
+            {r.evidence.length === 1
+              ? "1 fuente"
+              : `${r.evidence.length} fuentes`}
+          </summary>
+          <ul>
+            {r.evidence.map((ev, i) => (
+              <EvidenceItem key={i} ev={ev} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}
+
+function EvidenceItem({ ev }: { ev: Evidence }) {
+  const source = ev.documentId === null ? "Fuente eliminada" : ev.title;
+  return (
+    <li className="evidence">
+      <p>
+        {ev.ref?.startsWith("http") && ev.documentId !== null ? (
+          <a href={ev.ref} target="_blank" rel="noreferrer">
+            {source ?? ev.ref}
+          </a>
+        ) : (
+          <span>{source ?? ev.ref ?? "Sin título"}</span>
+        )}
+      </p>
+      <p className="muted">
+        {[ev.outlet, ev.published?.slice(0, 10), confidenceName(ev.confidence)]
+          .filter(Boolean)
+          .join(" · ")}
+        {!ev.reviewed && " · sin revisar"}
+      </p>
+      {ev.excerpt && <blockquote className="excerpt">{ev.excerpt}</blockquote>}
+    </li>
   );
 }

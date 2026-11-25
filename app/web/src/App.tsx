@@ -1,26 +1,26 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 
+import { hasRole } from "./api.ts";
 import type { Session } from "./auth/session.ts";
 import { GestionPage } from "./pages/Gestion.tsx";
 import { ManualPage } from "./pages/Manual.tsx";
 import { RedPage } from "./pages/Red.tsx";
 import { RevisionPage } from "./pages/Revision.tsx";
-import { VistasPage, type Go } from "./pages/Vistas.tsx";
+import { VistasPage } from "./pages/Vistas.tsx";
+import { usePlace, type Place } from "./router.ts";
 
 const MapPage = lazy(() => import("./map/MapPage.tsx"));
 
-const PAGES: Record<string, { title: string }> = {
-  vistas: { title: "Vistas" },
-  revision: { title: "Revisión" },
-  red: { title: "Red" },
-  mapa: { title: "Mapa" },
-  gestion: { title: "Gestión" },
-  manual: { title: "Manual" },
-};
-
-// `with` is what a view hands the page it opens: the Red page's domain or the
-// Mapa page's modality. A click in the menu opens a page with nothing set.
-type Place = { page: string; with?: string };
+// A reader reads; the review queues, the manual for reviewers and the
+// catalog settings are work for the roles that can act on them.
+const PAGES: { page: Place["page"]; title: string; role: string }[] = [
+  { page: "vistas", title: "Vistas", role: "reader" },
+  { page: "red", title: "Red", role: "reader" },
+  { page: "mapa", title: "Mapa", role: "reader" },
+  { page: "revision", title: "Revisión", role: "analyst" },
+  { page: "manual", title: "Manual", role: "analyst" },
+  { page: "gestion", title: "Gestión", role: "admin" },
+];
 
 export function App({
   session,
@@ -29,21 +29,32 @@ export function App({
   session: Session;
   logout: () => void;
 }) {
-  const [place, setPlace] = useState<Place>({ page: "vistas" });
-  const go: Go = (page, value) => setPlace({ page, with: value });
+  const [asked, go] = usePlace();
   const me = session.user;
-  const { page } = place;
+  const pages = PAGES.filter((p) => hasRole(me, p.role));
+  const place: Place = pages.some((p) => p.page === asked.page)
+    ? asked
+    : { page: "vistas" };
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand">Observatorio</span>
+        <a
+          className="brand"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            go({ page: "vistas" });
+          }}
+        >
+          Observatorio
+        </a>
         <nav className="nav" aria-label="Secciones">
-          {Object.entries(PAGES).map(([key, p]) => (
+          {pages.map((p) => (
             <button
-              key={key}
+              key={p.page}
               type="button"
-              aria-current={key === page ? "page" : undefined}
-              onClick={() => go(key)}
+              aria-current={p.page === place.page ? "page" : undefined}
+              onClick={() => go({ page: p.page } as Place)}
             >
               {p.title}
             </button>
@@ -56,16 +67,20 @@ export function App({
         )}
       </header>
       <main>
-        {page === "vistas" && <VistasPage me={me} go={go} />}
-        {page === "revision" && <RevisionPage me={me} />}
-        {page === "red" && <RedPage me={me} domain={place.with} />}
-        {page === "mapa" && (
+        {place.page === "vistas" && (
+          <VistasPage me={me} go={go} domain={place.domain} code={place.code} />
+        )}
+        {place.page === "red" && (
+          <RedPage go={go} area={place.area} node={place.node} />
+        )}
+        {place.page === "mapa" && (
           <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
-            <MapPage initial={place.with} />
+            <MapPage key={place.modalidad} initial={place.modalidad} />
           </Suspense>
         )}
-        {page === "gestion" && <GestionPage session={session} />}
-        {page === "manual" && <ManualPage />}
+        {place.page === "revision" && <RevisionPage me={me} />}
+        {place.page === "gestion" && <GestionPage session={session} />}
+        {place.page === "manual" && <ManualPage />}
       </main>
     </div>
   );
