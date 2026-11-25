@@ -39,6 +39,10 @@ const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 const FETCH_TIMEOUT = 20_000;
 const MIN_TEXT = 300;
+// A subscription past its usage limit fails every call until the window
+// resets. The run stops instead of spending its --limit on failures.
+const MAX_FAILURE_STREAK = 5;
+const HALTED_EXIT = 2;
 
 const { values: args } = parseArgs({
   options: {
@@ -139,18 +143,25 @@ async function pool<T>(
   items: T[],
   size: number,
   each: (item: T) => Promise<void>,
+  halted: () => boolean,
 ): Promise<void> {
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(size, items.length) }, async () => {
-      while (next < items.length) await each(items[next++]!);
+      while (next < items.length && !halted()) await each(items[next++]!);
     }),
   );
 }
 
 type Call = ReturnType<typeof api>;
 type Candidate = { item: FeedItem; domains: string[] };
-type Tally = { stored: number; skipped: number; failed: number };
+type Tally = {
+  stored: number;
+  skipped: number;
+  failed: number;
+  streak: number;
+};
+const halted = (t: Tally) => t.streak >= MAX_FAILURE_STREAK;
 type Terms = Parameters<typeof pickDomains>[2];
 
 /** The items a domain names that the API has not stored or skipped for it. */
@@ -221,53 +232,60 @@ async function tagAll(
   // An archive item carries only its URL; its page names the story.
   fromArchive: boolean,
 ): Promise<void> {
-  await pool(fresh, concurrency, async ({ item: listed, domains }) => {
-    let item = listed;
-    try {
-      let text = "";
+  await pool(
+    fresh,
+    concurrency,
+    async ({ item: listed, domains }) => {
+      let item = listed;
       try {
-        const html = await get(item.ref);
-        if (fromArchive) item = withPageMeta(item, html);
-        text = await articleText(html);
+        let text = "";
+        try {
+          const html = await get(item.ref);
+          if (fromArchive) item = withPageMeta(item, html);
+          text = await articleText(html);
+        } catch (err) {
+          console.error(`article ${item.ref}: ${err}`);
+        }
+        if (text.length < MIN_TEXT && item.description.length > text.length) {
+          text = item.description;
+        }
+        for (const domain of domains) {
+          const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
+          const doc = toDocument(item, domain, x);
+          if (dryRun) {
+            console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
+            continue;
+          }
+          if (!x.relevant) {
+            await call("/skip", {
+              ref: item.ref,
+              domain,
+              reason: `off ${domain}`,
+            });
+            tally.skipped++;
+            console.log(`skip ${item.ref}`);
+            continue;
+          }
+          const r = await call<{
+            mentions: number;
+            claims: number;
+            dropped: string[];
+          }>("/documents", doc);
+          tally.stored++;
+          console.log(
+            `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
+              (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+          );
+        }
+        tally.streak = 0;
       } catch (err) {
-        console.error(`article ${item.ref}: ${err}`);
+        tally.failed++;
+        tally.streak++;
+        console.error(`failed ${item.ref}: ${err}`);
       }
-      if (text.length < MIN_TEXT && item.description.length > text.length) {
-        text = item.description;
-      }
-      for (const domain of domains) {
-        const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
-        const doc = toDocument(item, domain, x);
-        if (dryRun) {
-          console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
-          continue;
-        }
-        if (!x.relevant) {
-          await call("/skip", {
-            ref: item.ref,
-            domain,
-            reason: `off ${domain}`,
-          });
-          tally.skipped++;
-          console.log(`skip ${item.ref}`);
-          continue;
-        }
-        const r = await call<{
-          mentions: number;
-          claims: number;
-          dropped: string[];
-        }>("/documents", doc);
-        tally.stored++;
-        console.log(
-          `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-            (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
-        );
-      }
-    } catch (err) {
-      tally.failed++;
-      console.error(`failed ${item.ref}: ${err}`);
-    }
-  });
+    },
+    () => halted(tally),
+  );
 }
 
 async function main(): Promise<void> {
@@ -287,7 +305,7 @@ async function main(): Promise<void> {
     exclude: c.harvest!.exclude,
   }));
 
-  const tally: Tally = { stored: 0, skipped: 0, failed: 0 };
+  const tally: Tally = { stored: 0, skipped: 0, failed: 0, streak: 0 };
   let tried = 0;
   const tagger = await openTagger();
   try {
@@ -296,7 +314,7 @@ async function main(): Promise<void> {
       // Newest month first, so an interrupted run resumes where it stopped:
       // the stories it finished are known to the API and are not read again.
       for (const month of months(args.from, to)) {
-        if (tried >= limit) break;
+        if (tried >= limit || halted(tally)) break;
         console.log(`month ${month}`);
         const fresh = await selectFresh(
           call,
@@ -330,6 +348,10 @@ async function main(): Promise<void> {
   console.log(
     `tokens: ${u.calls} calls, ${u.input} in (${u.cachedInput} cached), ${u.output} out`,
   );
+  if (halted(tally)) {
+    console.error(`stopped after ${MAX_FAILURE_STREAK} failures in a row`);
+    process.exit(HALTED_EXIT);
+  }
   if (tried > 0 && tally.failed === tried) process.exit(1);
 }
 
