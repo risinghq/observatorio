@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
-
-import { parseCatalog } from "../src/catalogs.ts";
+import { parseCatalogSet, readCatalogFiles } from "../src/catalogs.ts";
 import { harvestDocument } from "../src/harvest.ts";
 import {
   ARCHIVES,
@@ -19,8 +17,10 @@ import {
 import { canonicalRef, parseFeed } from "../scripts/harvest/feeds.ts";
 import { pickDomain, pickDomains } from "../scripts/harvest/relevance.ts";
 
-const catalog = async (name: string) =>
-  parseCatalog(await readFile(`../catalogs/${name}.yaml`, "utf8"));
+const catalog = async (domain: string) => {
+  const set = parseCatalogSet(await readCatalogFiles("../catalogs"));
+  return set.catalogs.find((c) => c.domain === domain)!;
+};
 
 describe("feeds", () => {
   test("RSS items keep the Lima day, clean text and a canonical ref", () => {

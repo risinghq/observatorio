@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 import { Miniflare } from "miniflare";
 
 import { createApp } from "../src/api.ts";
-import { loadCatalogDir } from "../src/catalogs.ts";
+import { loadCatalogDir, TYPES_FILE } from "../src/catalogs.ts";
 import { resolveConfig, type Config } from "../src/config.ts";
 import { BunSqliteD1 } from "../src/db/bun-d1.ts";
 import {
@@ -94,20 +94,17 @@ export async function fixture(
   });
   const orgId = await insertNode(db, config, {
     name: "Clan Norte",
-    domain: "crimen-organizado",
     type: "organization",
     departamento: "Callao",
     aliases: ["los del norte"],
   });
   const placeId = await insertNode(db, config, {
     name: "Zona Portuaria",
-    domain: "crimen-organizado",
     type: "place",
     departamento: "Callao",
   });
   const eventId = await insertNode(db, config, {
     name: "Hecho de prueba",
-    domain: "crimen-organizado",
     type: "extorsion",
     departamento: "Callao",
   });
@@ -127,7 +124,7 @@ export async function fixture(
 /** Every catalog's domain, sorted: the order the API lists views in. */
 export function catalogDomains(): string[] {
   return readdirSync("../catalogs")
-    .filter((file) => file.endsWith(".yaml"))
+    .filter((file) => file.endsWith(".yaml") && file !== TYPES_FILE)
     .map((file) => file.replace(/\.yaml$/, ""))
     .sort();
 }

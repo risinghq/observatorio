@@ -2,44 +2,7 @@ domain: politico
 name: Político
 
 node_types:
-  - code: organization
-    name: Organización
-    prefix: ORG
-    colour: "#7a4f2e"
-    is_person: false
-  - code: person
-    name: Persona
-    prefix: PER
-    colour: "#8a3324"
-    is_person: true
-  - code: place
-    name: Lugar
-    prefix: UBI
-    colour: "#3d5a6c"
-    is_person: false
-  - code: event
-    name: Hecho
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: mocion
-    name: Moción en el Congreso
-    parent: event
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: crisis_gabinete
-    name: Crisis de gabinete
-    parent: event
-    prefix: HECHO
-    colour: "#8a3324"
-    is_person: false
-  - code: hecho_electoral
-    name: Hecho electoral
-    parent: event
-    prefix: HECHO
-    colour: "#c08b3e"
-    is_person: false
+  [organization, person, place, event, mocion, crisis_gabinete, hecho_electoral]
 
 edge_types:
   - code: MEMBER_OF

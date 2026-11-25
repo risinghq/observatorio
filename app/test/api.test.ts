@@ -44,9 +44,15 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
 
     test("nodes lists and filters", async () => {
       await setup();
+      // A domain holds the nodes its edges or mentions touch; the fixture's
+      // event has neither, so it is in no domain.
       let r = await get("/api/v1/nodes?domain=crimen-organizado");
       expect(r.status).toBe(200);
-      expect(r.body.nodes.length).toBe(3);
+      expect(r.body.nodes.map((n: any) => n.id).sort()).toEqual(
+        [fx.orgId, fx.placeId].sort((a, b) => a - b),
+      );
+      r = await get("/api/v1/nodes?domain=el-nino");
+      expect(r.body.nodes).toEqual([]);
 
       r = await get("/api/v1/nodes?domain=crimen-organizado&type=place");
       expect(r.body.nodes.map((n: any) => n.name)).toEqual(["Zona Portuaria"]);
@@ -115,9 +121,7 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       ]);
       const csv = strFromU8(files["nodes.csv"]!);
       expect(csv).toContain("Clan Norte");
-      expect(csv.split("\n")[0]).toBe(
-        "id,name,domain,type,departamento,ubigeo,notes",
-      );
+      expect(csv.split("\n")[0]).toBe("id,name,type,departamento,ubigeo,notes");
     });
 
     test("export neutralises spreadsheet formulas", async () => {
@@ -125,7 +129,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const { insertNode } = await import("../src/rules.ts");
       await insertNode(db, testConfig(), {
         name: "=cmd|'/c calc'!A0",
-        domain: "crimen-organizado",
         type: "place",
       });
       const res = await app.fetch(new Request("http://t/api/v1/export.zip"));
@@ -141,7 +144,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const { insertNode } = await import("../src/rules.ts");
       await insertNode(db, testConfig(), {
         name: "=cmd|'/c calc'!A0",
-        domain: "crimen-organizado",
         type: "place",
       });
       const res = await app.fetch(new Request("http://t/api/v1/export.xlsx"));
@@ -251,9 +253,16 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
     test("a view sums up its domain from the catalog's saved view", async () => {
       await setup();
       const { mentions } = await import("../src/db/schema.ts");
-      await db
-        .insert(mentions)
-        .values({ documentId: fx.docId, proposedName: "Banda Sur" });
+      await db.insert(mentions).values([
+        { documentId: fx.docId, proposedName: "Banda Sur" },
+        // A linked mention is what puts the event in the story's domain.
+        {
+          documentId: fx.docId,
+          proposedName: "Hecho de prueba",
+          nodeId: fx.eventId,
+          status: "linked",
+        },
+      ]);
 
       const list = (await get("/api/v1/views")).body.views;
       expect(list.map((v: any) => v.domain)).toEqual(catalogDomains());

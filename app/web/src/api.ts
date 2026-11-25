@@ -71,7 +71,6 @@ export const SPANISH_ERRORS: Record<string, string> = {
   evidence_requires_supervisor:
     "Tiene evidencia confirmada: la borra un supervisor.",
   same_node: "Elige dos nodos distintos.",
-  cross_domain: "Sólo se fusionan nodos del mismo dominio.",
   document_excluded: "Esta fuente ya se borró una vez y no vuelve a entrar.",
   source_exists: "Esa dirección ya está en la lista de fuentes.",
   invalid_body: "Revisa los datos: falta uno o no tiene el formato esperado.",

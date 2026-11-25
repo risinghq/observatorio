@@ -430,7 +430,7 @@ describe("web ui", () => {
             id: 1,
             name: "A",
             type: "person",
-            domain: "crimen-organizado",
+            domains: ["crimen-organizado"],
             departamento: null,
             aliases: [],
             attributes: [],

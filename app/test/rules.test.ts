@@ -47,7 +47,7 @@ describe("graph rules", () => {
   });
 
   test("edge type check walks up type parents", async () => {
-    const ancestors = await typeAncestors(db, "crimen-organizado", "extorsion");
+    const ancestors = await typeAncestors(db, "extorsion");
     expect(ancestors.has("event")).toBe(true);
 
     const id = await insertEdge(db, {
@@ -77,7 +77,6 @@ describe("graph rules", () => {
     await expect(
       insertNode(db, config, {
         name: "otro",
-        domain: "crimen-organizado",
         type: "organization",
         aliases: ["Los Del Norte"],
       }),
@@ -96,34 +95,31 @@ describe("graph rules", () => {
     ).rejects.toMatchObject({ code: "duplicate_edge" });
   });
 
-  test("edges cannot join nodes across domains", async () => {
-    const ninoOrg = await insertNode(db, config, {
+  test("one node holds edges from two domains", async () => {
+    const org = await insertNode(db, config, {
       name: "Institución N",
-      domain: "el-nino",
       type: "organization",
     });
-    await expect(
-      insertEdge(db, {
-        sourceId: ninoOrg,
-        targetId: fx.placeId,
-        domain: "crimen-organizado",
-        type: "OPERATES_IN",
-        evidence: [{ documentId: fx.docId, confidence: "prensa" }],
-      }),
-    ).rejects.toMatchObject({ code: "cross_domain" });
     const alerta = await insertNode(db, config, {
       name: "Alerta N",
-      domain: "el-nino",
       type: "alerta",
     });
-    const id = await insertEdge(db, {
-      sourceId: ninoOrg,
+    const nino = await insertEdge(db, {
+      sourceId: org,
       targetId: alerta,
       domain: "el-nino",
       type: "EMITS",
       evidence: [{ documentId: fx.docId, confidence: "oficial" }],
     });
-    expect(id).toBeGreaterThan(0);
+    const crimen = await insertEdge(db, {
+      sourceId: org,
+      targetId: fx.placeId,
+      domain: "crimen-organizado",
+      type: "OPERATES_IN",
+      evidence: [{ documentId: fx.docId, confidence: "prensa" }],
+    });
+    expect(nino).toBeGreaterThan(0);
+    expect(crimen).toBeGreaterThan(0);
   });
 
   test("document refs are URLs or closed:<sha256>", async () => {

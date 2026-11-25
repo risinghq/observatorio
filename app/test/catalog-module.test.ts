@@ -24,11 +24,11 @@ describe("catalog module", () => {
     const social = files.find((file) => file.name === "social.yaml")!;
     const renamed = {
       name: social.name,
-      yaml: social.yaml.replace("name: Lugar", "name: Sitio"),
+      yaml: social.yaml.replace("name: Ocurre en", "name: Sucede en"),
     };
     const others = files.filter((file) => file !== social);
     expect(() => catalogModule([...others, renamed])).toThrow(
-      /place is named "Sitio" here and "Lugar" in another catalog/,
+      /OCCURS_IN is named "Sucede en" here and "Ocurre en" in another catalog/,
     );
   });
 });

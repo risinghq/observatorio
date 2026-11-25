@@ -10,6 +10,7 @@ import {
   confidenceLevels,
   documentExclusions,
   documentDomains,
+  domainNodeTypes,
   harvestOutcomes,
   documents,
   edgeTypes,
@@ -75,7 +76,15 @@ export type DomainRules = {
 
 export async function domainRules(db: AppDatabase, domain: string) {
   const [nt, et, cl] = await Promise.all([
-    db.select().from(nodeTypes).where(eq(nodeTypes.domain, domain)),
+    db
+      .select({
+        code: nodeTypes.code,
+        parent: nodeTypes.parent,
+        isPerson: nodeTypes.isPerson,
+      })
+      .from(domainNodeTypes)
+      .innerJoin(nodeTypes, eq(nodeTypes.code, domainNodeTypes.code))
+      .where(eq(domainNodeTypes.domain, domain)),
     db.select().from(edgeTypes).where(eq(edgeTypes.domain, domain)),
     db
       .select({ code: confidenceLevels.code })

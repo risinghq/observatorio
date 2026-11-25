@@ -7,25 +7,39 @@ import { z } from "zod";
 
 import { catalogs as embeddedCatalogs } from "./catalogs.generated.ts";
 import type { AppDatabase } from "./db/index.ts";
-import { confidenceLevels, edgeTypes, nodeTypes, views } from "./db/schema.ts";
+import {
+  confidenceLevels,
+  domainNodeTypes,
+  edgeTypes,
+  nodeTypes,
+  views,
+} from "./db/schema.ts";
+
+/** The file that holds the node types every domain shares. */
+export const TYPES_FILE = "types.yaml";
+
+export type CatalogFile = { name: string; yaml: string };
+
+const nodeTypeSchema = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  parent: z.string().nullish(),
+  prefix: z.string().min(1),
+  colour: z.string().min(1),
+  is_person: z.boolean().default(false),
+});
+
+export type NodeType = z.infer<typeof nodeTypeSchema>;
+
+const typesSchema = z.object({ node_types: z.array(nodeTypeSchema).min(1) });
 
 // Every code carries the Spanish `name` the web and the export show. A code
 // that two catalogs share must carry the same name in both.
-const catalogSchema = z.object({
+const domainSchema = z.object({
   domain: z.string().min(1),
   name: z.string().min(1),
-  node_types: z
-    .array(
-      z.object({
-        code: z.string().min(1),
-        name: z.string().min(1),
-        parent: z.string().nullish(),
-        prefix: z.string().min(1),
-        colour: z.string().min(1),
-        is_person: z.boolean().default(false),
-      }),
-    )
-    .default([]),
+  // The codes from types.yaml this domain extracts and draws.
+  node_types: z.array(z.string().min(1)).default([]),
   edge_types: z
     .array(
       z.object({
@@ -74,21 +88,117 @@ const catalogSchema = z.object({
     .default([]),
 });
 
-export type Catalog = z.infer<typeof catalogSchema>;
+/** A domain catalog with its node type codes resolved to their definitions. */
+export type Catalog = Omit<z.infer<typeof domainSchema>, "node_types"> & {
+  node_types: NodeType[];
+};
 
-export function parseCatalog(source: string): Catalog {
-  return catalogSchema.parse(parse(source));
+export type CatalogSet = { types: NodeType[]; catalogs: Catalog[] };
+
+/** Parses and checks types.yaml and every domain catalog beside it. */
+export function parseCatalogSet(files: CatalogFile[]): CatalogSet {
+  const typesFile = files.find((f) => f.name === TYPES_FILE);
+  if (!typesFile) throw new Error(`catalogs: ${TYPES_FILE} is missing`);
+  const types = parseTypes(typesFile.yaml);
+  const byCode = new Map(types.map((t) => [t.code, t]));
+  const catalogs = files
+    .filter((f) => f !== typesFile)
+    .map((f) => {
+      const raw = domainSchema.parse(parse(f.yaml));
+      const catalog: Catalog = {
+        ...raw,
+        node_types: raw.node_types.map((code) => {
+          const type = byCode.get(code);
+          if (!type) {
+            throw new Error(
+              `catalog ${raw.domain}: node type ${code} is not in ${TYPES_FILE}`,
+            );
+          }
+          return type;
+        }),
+      };
+      validateCatalog(catalog);
+      return catalog;
+    });
+  const domains = catalogs.map((c) => c.domain);
+  if (new Set(domains).size !== domains.length) {
+    throw new Error("catalogs: two catalogs share a domain");
+  }
+  return { types, catalogs };
 }
 
-// One batch per catalog: a round trip per row made each load take seconds
-// over D1.
-export async function loadCatalog(
-  db: AppDatabase,
-  catalog: Catalog,
-): Promise<void> {
-  const domain = catalog.domain;
-  const upserts: BatchItem<"sqlite">[] = [];
+// A parent comes before its children, so the rows insert in file order.
+function parseTypes(source: string): NodeType[] {
+  const types = typesSchema.parse(parse(source)).node_types;
+  const seen = new Set<string>();
+  for (const t of types) {
+    if (seen.has(t.code)) {
+      throw new Error(`${TYPES_FILE}: node type ${t.code} appears twice`);
+    }
+    if (t.parent && !seen.has(t.parent)) {
+      throw new Error(
+        `${TYPES_FILE}: node type ${t.code} has parent ${t.parent}, which is not listed before it`,
+      );
+    }
+    seen.add(t.code);
+  }
+  return types;
+}
+
+function validateCatalog(catalog: Catalog): void {
+  const codes = new Set(catalog.node_types.map((t) => t.code));
   for (const t of catalog.node_types) {
+    if (t.parent && !codes.has(t.parent)) {
+      throw new Error(
+        `catalog ${catalog.domain}: node type ${t.code} needs its parent ${t.parent} in the list`,
+      );
+    }
+  }
+  for (const e of catalog.edge_types) {
+    for (const [side, list] of [
+      ["source", e.source],
+      ["target", e.target],
+    ] as const) {
+      for (const t of list) {
+        if (!codes.has(t)) {
+          throw new Error(
+            `catalog ${catalog.domain}: edge type ${e.code} ${side} type ${t} is not a node type of the domain`,
+          );
+        }
+      }
+    }
+  }
+  const ranks = catalog.confidence_levels.map((c) => c.rank);
+  if (new Set(ranks).size !== ranks.length) {
+    throw new Error(`catalog ${catalog.domain}: duplicate confidence ranks`);
+  }
+  const viewCodes = catalog.views.map((v) => v.code);
+  if (new Set(viewCodes).size !== viewCodes.length) {
+    throw new Error(`catalog ${catalog.domain}: duplicate view codes`);
+  }
+}
+
+export async function readCatalogFiles(dir: string): Promise<CatalogFile[]> {
+  const names = (await readdir(dir))
+    .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
+    .sort();
+  return Promise.all(
+    names.map(async (name) => ({
+      name,
+      yaml: await readFile(join(dir, name), "utf8"),
+    })),
+  );
+}
+
+// One batch for the whole set: a round trip per row made each load take
+// seconds over D1. domain_node_types is rewritten whole, so a code a catalog
+// drops leaves its domain.
+export async function loadCatalogSet(
+  db: AppDatabase,
+  set: CatalogSet,
+): Promise<string[]> {
+  const upserts: BatchItem<"sqlite">[] = [];
+  for (const t of set.types) {
     const row = {
       parent: t.parent ?? null,
       prefix: t.prefix,
@@ -98,11 +208,29 @@ export async function loadCatalog(
     upserts.push(
       db
         .insert(nodeTypes)
-        .values({ domain, code: t.code, ...row })
-        .onConflictDoUpdate({
-          target: [nodeTypes.domain, nodeTypes.code],
-          set: row,
-        }),
+        .values({ code: t.code, ...row })
+        .onConflictDoUpdate({ target: nodeTypes.code, set: row }),
+    );
+  }
+  upserts.push(db.delete(domainNodeTypes));
+  for (const catalog of set.catalogs) {
+    upserts.push(...catalogUpserts(db, catalog));
+  }
+  await db.batch(upserts as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+  return set.catalogs.map((c) => c.domain);
+}
+
+function catalogUpserts(
+  db: AppDatabase,
+  catalog: Catalog,
+): BatchItem<"sqlite">[] {
+  const domain = catalog.domain;
+  const upserts: BatchItem<"sqlite">[] = [];
+  if (catalog.node_types.length > 0) {
+    upserts.push(
+      db
+        .insert(domainNodeTypes)
+        .values(catalog.node_types.map((t) => ({ domain, code: t.code }))),
     );
   }
   for (const e of catalog.edge_types) {
@@ -153,76 +281,16 @@ export async function loadCatalog(
         .onConflictDoUpdate({ target: [views.domain, views.code], set: row }),
     );
   }
-  if (upserts.length > 0) {
-    await db.batch(upserts as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
-  }
+  return upserts;
 }
 
-export async function loadCatalogFile(
-  db: AppDatabase,
-  path: string,
-): Promise<string> {
-  const catalog = parseCatalog(await readFile(path, "utf8"));
-  validateCatalog(catalog);
-  await loadCatalog(db, catalog);
-  return catalog.domain;
-}
-
+/** Loads the catalogs in `dir`, or the embedded ones when `dir` is null. */
 export async function loadCatalogDir(
   db: AppDatabase,
   dir: string | null,
 ): Promise<string[]> {
-  if (!dir) {
-    const domains: string[] = [];
-    for (const c of embeddedCatalogs) {
-      const catalog = parseCatalog(c.yaml);
-      validateCatalog(catalog);
-      await loadCatalog(db, catalog);
-      domains.push(catalog.domain);
-    }
-    return domains;
-  }
-  const files = (await readdir(dir))
-    .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
-    .sort();
-  const domains: string[] = [];
-  for (const f of files) {
-    domains.push(await loadCatalogFile(db, join(dir, f)));
-  }
-  return domains;
-}
-
-export function validateCatalog(catalog: Catalog): void {
-  const codes = new Set(catalog.node_types.map((t) => t.code));
-  for (const t of catalog.node_types) {
-    if (t.parent && !codes.has(t.parent)) {
-      throw new Error(
-        `catalog ${catalog.domain}: node type ${t.code} has unknown parent ${t.parent}`,
-      );
-    }
-  }
-  for (const e of catalog.edge_types) {
-    for (const [side, list] of [
-      ["source", e.source],
-      ["target", e.target],
-    ] as const) {
-      for (const t of list) {
-        if (!codes.has(t)) {
-          throw new Error(
-            `catalog ${catalog.domain}: edge type ${e.code} ${side} type ${t} is not a node type`,
-          );
-        }
-      }
-    }
-  }
-  const ranks = catalog.confidence_levels.map((c) => c.rank);
-  if (new Set(ranks).size !== ranks.length) {
-    throw new Error(`catalog ${catalog.domain}: duplicate confidence ranks`);
-  }
-  const viewCodes = catalog.views.map((v) => v.code);
-  if (new Set(viewCodes).size !== viewCodes.length) {
-    throw new Error(`catalog ${catalog.domain}: duplicate view codes`);
-  }
+  const files = dir ? await readCatalogFiles(dir) : embeddedCatalogs;
+  return loadCatalogSet(db, parseCatalogSet(files));
 }
 
 export type CatalogNames = {
@@ -233,15 +301,15 @@ export type CatalogNames = {
 };
 
 /** The Spanish name of every code across the catalogs, one name per code. */
-export function catalogNames(catalogs: Catalog[]): CatalogNames {
+export function catalogNames(set: CatalogSet): CatalogNames {
   const names: CatalogNames = {
     domains: {},
-    types: {},
+    types: Object.fromEntries(set.types.map((t) => [t.code, t.name])),
     edges: {},
     confidence: {},
   };
   const put = (
-    kind: keyof CatalogNames,
+    kind: "domains" | "edges" | "confidence",
     domain: string,
     code: string,
     name: string,
@@ -255,9 +323,8 @@ export function catalogNames(catalogs: Catalog[]): CatalogNames {
     names[kind][code] = name;
   };
 
-  for (const c of catalogs) {
+  for (const c of set.catalogs) {
     put("domains", c.domain, c.domain, c.name);
-    for (const t of c.node_types) put("types", c.domain, t.code, t.name);
     for (const e of c.edge_types) put("edges", c.domain, e.code, e.name);
     for (const l of c.confidence_levels) {
       put("confidence", c.domain, l.code, l.name);

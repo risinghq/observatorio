@@ -9,8 +9,16 @@ import { loadCatalogDir } from "../src/catalogs.ts";
 import { BunSqliteD1 } from "../src/db/bun-d1.ts";
 import { applyMigrations, openDatabase } from "../src/db/index.ts";
 
-const TABLES = ["node_types", "edge_types", "confidence_levels", "views"];
-const KEY = ["domain", "code"];
+// Each catalog table with its primary key. domain_node_types is rewritten
+// whole, as loadCatalogSet does, so a code a catalog drops leaves its domain.
+const TABLES: Record<string, string[]> = {
+  node_types: ["code"],
+  domain_node_types: ["domain", "code"],
+  edge_types: ["domain", "code"],
+  confidence_levels: ["domain", "code"],
+  views: ["domain", "code"],
+};
+const REWRITTEN = new Set(["domain_node_types"]);
 
 function literal(v: unknown): string {
   if (v === null || v === undefined) return "NULL";
@@ -21,7 +29,8 @@ function literal(v: unknown): string {
 /** The upserts that bring a database's catalog tables to these rows. */
 export function catalogSql(sqlite: Database): string {
   const lines: string[] = [];
-  for (const table of TABLES) {
+  for (const [table, key] of Object.entries(TABLES)) {
+    if (REWRITTEN.has(table)) lines.push(`DELETE FROM ${table};`);
     const rows = sqlite.query(`SELECT * FROM ${table}`).all() as Record<
       string,
       unknown
@@ -29,14 +38,14 @@ export function catalogSql(sqlite: Database): string {
     for (const row of rows) {
       const cols = Object.keys(row);
       const set = cols
-        .filter((c) => !KEY.includes(c))
+        .filter((c) => !key.includes(c))
         .map((c) => `${c} = excluded.${c}`);
+      const conflict =
+        set.length > 0 ? `DO UPDATE SET ${set.join(", ")}` : "DO NOTHING";
       lines.push(
         `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols
           .map((c) => literal(row[c]))
-          .join(
-            ", ",
-          )}) ON CONFLICT (${KEY.join(", ")}) DO UPDATE SET ${set.join(", ")};`,
+          .join(", ")}) ON CONFLICT (${key.join(", ")}) ${conflict};`,
       );
     }
   }

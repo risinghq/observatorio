@@ -2,49 +2,16 @@ domain: economico
 name: Económico
 
 node_types:
-  - code: organization
-    name: Organización
-    prefix: ORG
-    colour: "#7a4f2e"
-    is_person: false
-  - code: company
-    name: Empresa
-    prefix: EMP
-    colour: "#5f6f52"
-    is_person: false
-  - code: project
-    name: Proyecto o activo
-    prefix: PRY
-    colour: "#6b5b73"
-    is_person: false
-  - code: place
-    name: Lugar
-    prefix: UBI
-    colour: "#3d5a6c"
-    is_person: false
-  - code: event
-    name: Hecho
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: paralizacion
-    name: Paralización
-    parent: event
-    prefix: HECHO
-    colour: "#8a3324"
-    is_person: false
-  - code: inversion
-    name: Anuncio de inversión
-    parent: event
-    prefix: HECHO
-    colour: "#5f6f52"
-    is_person: false
-  - code: desabastecimiento
-    name: Desabastecimiento o alza de precios
-    parent: event
-    prefix: HECHO
-    colour: "#c08b3e"
-    is_person: false
+  [
+    organization,
+    company,
+    project,
+    place,
+    event,
+    paralizacion,
+    inversion,
+    desabastecimiento,
+  ]
 
 edge_types:
   - code: OPERATES

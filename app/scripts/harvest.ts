@@ -12,12 +12,16 @@
 // deepseek.key in ~/.config/observatorio, hold the keys. OBSERVATORIO_URL
 // defaults to https://observatorio.rising.sh.
 
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { parseCatalog, type Catalog } from "../src/catalogs.ts";
+import {
+  parseCatalogSet,
+  readCatalogFiles,
+  type Catalog,
+} from "../src/catalogs.ts";
 import {
   ARCHIVES,
   months,
@@ -75,13 +79,8 @@ async function readSecret(env: string, file: string): Promise<string | null> {
 
 async function loadCatalogs(): Promise<Catalog[]> {
   const dir = new URL("../../catalogs/", import.meta.url).pathname;
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".yaml")).sort();
-  const out: Catalog[] = [];
-  for (const f of files) {
-    const c = parseCatalog(await readFile(join(dir, f), "utf8"));
-    if (c.harvest) out.push(c);
-  }
-  return out;
+  const { catalogs } = parseCatalogSet(await readCatalogFiles(dir));
+  return catalogs.filter((c) => c.harvest);
 }
 
 async function get(url: string): Promise<string> {

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import type { AppDatabase } from "./db/index.ts";
@@ -17,6 +17,7 @@ import {
   EDGE_TYPE_NAMES,
   TYPE_NAMES,
 } from "./labels.ts";
+import { domainList, splitDomains } from "./node-domains.ts";
 import { workbook, type Sheet } from "./xlsx.ts";
 
 // The reviewed network as one workbook a reader opens in Excel: every node,
@@ -27,7 +28,10 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
 
   const [nodeRows, aliasRows, edgeRows, evidenceRows, docRows, domainRows] =
     await Promise.all([
-      db.select().from(nodes).orderBy(nodes.name),
+      db
+        .select({ ...getTableColumns(nodes), domains: domainList(nodes.id) })
+        .from(nodes)
+        .orderBy(nodes.name),
       db.select().from(aliases),
       db
         .select({
@@ -39,7 +43,7 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
           sourceType: source.type,
           target: target.name,
           targetType: target.type,
-          domain: source.domain,
+          domain: edges.typeDomain,
         })
         .from(edges)
         .innerJoin(source, eq(source.id, edges.sourceId))
@@ -165,7 +169,7 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
     header: [
       "Nombre",
       "Tipo",
-      "Dominio",
+      "Dominios",
       "Departamento",
       "Ubigeo",
       "Alias",
@@ -175,7 +179,9 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
     rows: nodeRows.map((n) => [
       n.name,
       label(TYPE_NAMES, n.type),
-      label(DOMAIN_NAMES, n.domain),
+      splitDomains(n.domains)
+        .map((d) => label(DOMAIN_NAMES, d))
+        .join("; "),
       n.departamento,
       n.ubigeo,
       (aliasesByNode.get(n.id) ?? []).join("; "),

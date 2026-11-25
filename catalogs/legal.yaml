@@ -2,44 +2,7 @@ domain: legal
 name: Legal
 
 node_types:
-  - code: organization
-    name: Organización
-    prefix: ORG
-    colour: "#7a4f2e"
-    is_person: false
-  - code: person
-    name: Persona
-    prefix: PER
-    colour: "#8a3324"
-    is_person: true
-  - code: subject
-    name: Materia
-    prefix: MAT
-    colour: "#6b5b73"
-    is_person: false
-  - code: event
-    name: Hecho
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: norma
-    name: Norma
-    parent: event
-    prefix: NOR
-    colour: "#3d5a6c"
-    is_person: false
-  - code: proyecto_ley
-    name: Proyecto de ley
-    parent: event
-    prefix: NOR
-    colour: "#c08b3e"
-    is_person: false
-  - code: decision_judicial
-    name: Decisión judicial
-    parent: event
-    prefix: NOR
-    colour: "#8a3324"
-    is_person: false
+  [organization, person, subject, event, norma, proyecto_ley, decision_judicial]
 
 edge_types:
   - code: EMITS

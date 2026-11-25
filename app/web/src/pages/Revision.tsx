@@ -732,8 +732,8 @@ function EvidenceQueue({
 }
 
 type MergePair = {
-  a: { id: number; name: string; domain: string };
-  b: { id: number; name: string; domain: string };
+  a: { id: number; name: string; type: string };
+  b: { id: number; name: string; type: string };
   shared: string;
 };
 
@@ -786,8 +786,14 @@ function MergesQueue({ me }: { me: Me | null }) {
         <tbody>
           {pairs.map((p) => (
             <tr key={`${p.a.id}:${p.b.id}`}>
-              <td>{p.a.name}</td>
-              <td>{p.b.name}</td>
+              <td>
+                {p.a.name}
+                <div className="muted">{typeName(p.a.type)}</div>
+              </td>
+              <td>
+                {p.b.name}
+                <div className="muted">{typeName(p.b.type)}</div>
+              </td>
               <td className="muted">{p.shared}</td>
               <td className="row-actions">
                 {canMerge && (

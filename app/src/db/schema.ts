@@ -23,11 +23,11 @@ export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 export const USER_ROLES = ["reader", "analyst", "supervisor", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
+// One vocabulary of node types for every domain (catalogs/types.yaml).
 export const nodeTypes = sqliteTable(
   "node_types",
   {
-    domain: text("domain").notNull(),
-    code: text("code").notNull(),
+    code: text("code").primaryKey(),
     parent: text("parent"),
     prefix: text("prefix").notNull(),
     colour: text("colour").notNull(),
@@ -36,12 +36,23 @@ export const nodeTypes = sqliteTable(
       .default(false),
   },
   (t) => [
-    primaryKey({ columns: [t.domain, t.code] }),
     foreignKey({
-      columns: [t.domain, t.parent],
-      foreignColumns: [t.domain, t.code],
+      columns: [t.parent],
+      foreignColumns: [t.code],
     }),
   ],
+);
+
+// The node types a domain extracts and draws.
+export const domainNodeTypes = sqliteTable(
+  "domain_node_types",
+  {
+    domain: text("domain").notNull(),
+    code: text("code")
+      .notNull()
+      .references(() => nodeTypes.code),
+  },
+  (t) => [primaryKey({ columns: [t.domain, t.code] })],
 );
 
 export const edgeTypes = sqliteTable(
@@ -136,24 +147,21 @@ export const harvestOutcomes = sqliteTable(
   (t) => [primaryKey({ columns: [t.ref, t.domain] })],
 );
 
+// A node has no domain. It belongs to a domain through that domain's edges and
+// the mentions that link to it, so one entity is one node across domains.
 export const nodes = sqliteTable(
   "nodes",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     name: text("name").notNull(),
-    domain: text("domain").notNull(),
-    type: text("type").notNull(),
+    type: text("type")
+      .notNull()
+      .references(() => nodeTypes.code),
     departamento: text("departamento"),
     ubigeo: text("ubigeo"),
     notes: text("notes"),
   },
-  (t) => [
-    foreignKey({
-      columns: [t.domain, t.type],
-      foreignColumns: [nodeTypes.domain, nodeTypes.code],
-    }),
-    index("nodes_domain_name").on(t.domain, sql`lower(${t.name})`),
-  ],
+  (t) => [index("nodes_name").on(sql`lower(${t.name})`)],
 );
 
 export const aliases = sqliteTable(

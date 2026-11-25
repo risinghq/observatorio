@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import type { Config } from "./config.ts";
 import type { AppDatabase } from "./db/index.ts";
@@ -91,7 +91,6 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
     orgs.push(
       await insertNode(db, config, {
         name: `${pick(rand, ORG_KIND)} ${pick(rand, ORG_SUFFIX)} ${i + 1}`,
-        domain,
         type: "organization",
         departamento: pick(rand, DEPARTAMENTOS),
         aliases: [`${pick(rand, ORG_SUFFIX)}-${i + 1}`],
@@ -104,7 +103,6 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
     companies.push(
       await insertNode(db, config, {
         name: `${pick(rand, COMPANY_KIND)} ${pick(rand, ORG_SUFFIX)} S.A.C. ${i + 1}`,
-        domain,
         type: "company",
         departamento: pick(rand, DEPARTAMENTOS),
       }),
@@ -116,7 +114,6 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
     places.push(
       await insertNode(db, config, {
         name: pick(rand, PLACES),
-        domain,
         type: "place",
         departamento: pick(rand, DEPARTAMENTOS),
         ubigeo: `15${String(1000 + i)}`,
@@ -129,7 +126,6 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
     const type = pick(rand, EVENT_TYPES);
     const id = await insertNode(db, config, {
       name: `Hecho ${type} ${i + 1}`,
-      domain,
       type,
       departamento: pick(rand, DEPARTAMENTOS),
     });
@@ -149,7 +145,6 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
       persons.push(
         await insertNode(db, config, {
           name: `${pick(rand, PERSON_FIRST)} ${pick(rand, PERSON_LAST)} Sintético ${i + 1}`,
-          domain,
           type: "person",
           departamento: pick(rand, DEPARTAMENTOS),
         }),
@@ -212,14 +207,12 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
     ninoOrgs.push(
       await insertNode(db, config, {
         name: `Institución ${pick(rand, ORG_SUFFIX)} ${i + 1}`,
-        domain: nino,
         type: "organization",
       }),
     );
     ninoPlaces.push(
       await insertNode(db, config, {
         name: pick(rand, PLACES),
-        domain: nino,
         type: "place",
         departamento: pick(rand, DEPARTAMENTOS),
       }),
@@ -228,7 +221,6 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
   for (let i = 0; i < 8; i++) {
     const ev = await insertNode(db, config, {
       name: `Alerta ${i + 1}`,
-      domain: nino,
       type: "alerta",
       departamento: pick(rand, DEPARTAMENTOS),
     });
@@ -239,7 +231,7 @@ export async function seed(db: AppDatabase, config: Config): Promise<void> {
   const namedNodes = await db
     .select({ id: nodes.id, name: nodes.name })
     .from(nodes)
-    .where(eq(nodes.domain, domain));
+    .where(inArray(nodes.id, [orgs[0]!, places[0]!]));
   const someOrg = namedNodes.find((n) => n.id === orgs[0])!;
   const somePlace = namedNodes.find((n) => n.id === places[0])!;
   const mentionIds: number[] = [];

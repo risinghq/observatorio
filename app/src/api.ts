@@ -1,4 +1,13 @@
-import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  like,
+  or,
+  sql,
+} from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -18,12 +27,14 @@ import {
   confidenceLevels,
   documents,
   documentDomains,
+  domainNodeTypes,
   edgeEvidence,
   edges,
   edgeTypes,
   nodes,
   nodeTypes,
 } from "./db/schema.ts";
+import { domainList, inDomain, splitDomains } from "./node-domains.ts";
 import { edgeConfidence, insertNode, RuleError } from "./rules.ts";
 import { seriesRoutes, type SeriesStore } from "./series.ts";
 import { sourceRoutes } from "./sources.ts";
@@ -56,11 +67,18 @@ export function createApi(
 
   api.get("/catalogs", async (c) => {
     const domain = c.req.query("domain");
-    const cond = domain ? eq(nodeTypes.domain, domain) : undefined;
+    const cond = domain ? eq(domainNodeTypes.domain, domain) : undefined;
     const condE = domain ? eq(edgeTypes.domain, domain) : undefined;
     const condC = domain ? eq(confidenceLevels.domain, domain) : undefined;
     const [nt, et, cl] = await Promise.all([
-      db.select().from(nodeTypes).where(cond),
+      db
+        .select({
+          domain: domainNodeTypes.domain,
+          ...getTableColumns(nodeTypes),
+        })
+        .from(domainNodeTypes)
+        .innerJoin(nodeTypes, eq(nodeTypes.code, domainNodeTypes.code))
+        .where(cond),
       db.select().from(edgeTypes).where(condE),
       db
         .select()
@@ -78,7 +96,7 @@ export function createApi(
   api.get("/nodes", async (c) => {
     const q = c.req.query();
     const conds = [];
-    if (q.domain) conds.push(eq(nodes.domain, q.domain));
+    if (q.domain) conds.push(inDomain(nodes.id, q.domain));
     if (q.type) conds.push(eq(nodes.type, q.type));
     if (q.departamento) conds.push(eq(nodes.departamento, q.departamento));
     if (q.q) {
@@ -130,7 +148,6 @@ export function createApi(
       .select({
         id: nodes.id,
         name: nodes.name,
-        domain: nodes.domain,
         type: nodes.type,
         departamento: nodes.departamento,
         ubigeo: nodes.ubigeo,
@@ -145,8 +162,13 @@ export function createApi(
   api.get("/nodes/:id", async (c) => {
     const id = Number(c.req.param("id"));
     const hops = Math.min(2, Math.max(1, Number(c.req.query("hops") ?? 1)));
-    const node = await db.select().from(nodes).where(eq(nodes.id, id)).get();
-    if (!node) return c.json({ error: "not_found" }, 404);
+    const row = await db
+      .select({ ...getTableColumns(nodes), domains: domainList(nodes.id) })
+      .from(nodes)
+      .where(eq(nodes.id, id))
+      .get();
+    if (!row) return c.json({ error: "not_found" }, 404);
+    const node = { ...row, domains: splitDomains(row.domains) };
 
     const [nodeAliases, nodeAttributes] = await Promise.all([
       db.select().from(aliases).where(eq(aliases.nodeId, id)),
@@ -347,7 +369,6 @@ export function createApi(
 
   const createNodeSchema = z.object({
     name: z.string().min(1),
-    domain: z.string().min(1),
     type: z.string().min(1),
     departamento: z.string().optional(),
     ubigeo: z.string().optional(),

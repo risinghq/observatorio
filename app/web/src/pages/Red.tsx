@@ -20,7 +20,6 @@ import { focusPartition } from "../graph-focus.ts";
 type GraphNode = {
   id: number;
   name: string;
-  domain: string;
   type: string;
   departamento: string | null;
   colour: string;
@@ -53,7 +52,7 @@ type NodeDetail = {
     id: number;
     name: string;
     type: string;
-    domain: string;
+    domains: string[];
     departamento: string | null;
     aliases: { alias: string }[];
     attributes: { key: string; value: string }[];
@@ -284,9 +283,14 @@ export function RedPage({
       .catch((e: Error) => setNote(e.message));
   };
 
-  const nodeTypes = catalogs?.node_types.filter(
-    (t) => !filters.domain || t.domain === filters.domain,
-  );
+  // Without a domain filter every catalog lists its types, so a code repeats.
+  const nodeTypes = [
+    ...new Map(
+      (catalogs?.node_types ?? [])
+        .filter((t) => !filters.domain || t.domain === filters.domain)
+        .map((t) => [t.code, t]),
+    ).values(),
+  ];
   const confidences = catalogs?.confidence_levels.filter(
     (c) => !filters.domain || c.domain === filters.domain,
   );
@@ -325,8 +329,8 @@ export function RedPage({
             onChange={(e) => set("type")(e.target.value)}
           >
             <option value="">Todos</option>
-            {(nodeTypes ?? []).map((t) => (
-              <option key={`${t.domain}/${t.code}`} value={t.code}>
+            {nodeTypes.map((t) => (
+              <option key={t.code} value={t.code}>
                 {TYPE_NAMES[t.code] ?? t.code}
               </option>
             ))}
@@ -420,7 +424,10 @@ export function RedPage({
             </button>
             <h3>{detail.node.name}</h3>
             <p className="muted">
-              {typeName(detail.node.type)} · {domainName(detail.node.domain)}
+              {typeName(detail.node.type)}
+              {detail.node.domains.length > 0
+                ? ` · ${detail.node.domains.map(domainName).join(", ")}`
+                : ""}
               {detail.node.departamento ? ` · ${detail.node.departamento}` : ""}
             </p>
             {detail.node.aliases.length > 0 && (

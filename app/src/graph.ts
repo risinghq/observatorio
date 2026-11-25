@@ -10,6 +10,7 @@ import {
   nodes,
   nodeTypes,
 } from "./db/schema.ts";
+import { inDomain } from "./node-domains.ts";
 
 export type GraphFilters = {
   domain?: string;
@@ -26,7 +27,7 @@ async function seedQuery(
   f: GraphFilters,
 ): Promise<{ query: SQL; error?: undefined } | { error: string }> {
   const conds = [];
-  if (f.domain) conds.push(eq(nodes.domain, f.domain));
+  if (f.domain) conds.push(inDomain(nodes.id, f.domain));
   if (f.type) conds.push(eq(nodes.type, f.type));
   if (f.departamento) conds.push(eq(nodes.departamento, f.departamento));
   if (f.from || f.to) {
@@ -100,7 +101,6 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
       .select({
         id: nodes.id,
         name: nodes.name,
-        domain: nodes.domain,
         type: nodes.type,
         departamento: nodes.departamento,
         x: layout.x,
@@ -150,9 +150,7 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
     }
     if (ev.reviewed) reviewedEdges.add(ev.edgeId);
   }
-  const colourByType = new Map(
-    typeRows.map((t) => [`${t.domain}/${t.code}`, t.colour]),
-  );
+  const colourByType = new Map(typeRows.map((t) => [t.code, t.colour]));
 
   const degreeInView = new Map<number, number>();
   for (const e of edgeRows) {
@@ -163,7 +161,7 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
   return {
     nodes: nodeRows.map((n) => ({
       ...n,
-      colour: colourByType.get(`${n.domain}/${n.type}`) ?? "#888888",
+      colour: colourByType.get(n.type) ?? "#888888",
       degree: n.degree ?? degreeInView.get(n.id) ?? 0,
     })),
     edges: edgeRows.map((e) => ({

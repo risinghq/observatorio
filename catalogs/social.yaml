@@ -2,50 +2,7 @@ domain: social
 name: Social
 
 node_types:
-  - code: organization
-    name: Organización
-    prefix: ORG
-    colour: "#7a4f2e"
-    is_person: false
-  - code: person
-    name: Persona
-    prefix: PER
-    colour: "#8a3324"
-    is_person: true
-  - code: place
-    name: Lugar
-    prefix: UBI
-    colour: "#3d5a6c"
-    is_person: false
-  - code: event
-    name: Hecho
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: paro
-    name: Paro o huelga
-    parent: event
-    prefix: HECHO
-    colour: "#a0574a"
-    is_person: false
-  - code: bloqueo
-    name: Bloqueo de vías
-    parent: event
-    prefix: HECHO
-    colour: "#8a3324"
-    is_person: false
-  - code: movilizacion
-    name: Movilización
-    parent: event
-    prefix: HECHO
-    colour: "#c08b3e"
-    is_person: false
-  - code: toma
-    name: Toma de instalaciones
-    parent: event
-    prefix: HECHO
-    colour: "#6b5b73"
-    is_person: false
+  [organization, person, place, event, paro, bloqueo, movilizacion, toma]
 
 edge_types:
   - code: CONVENES

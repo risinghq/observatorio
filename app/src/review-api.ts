@@ -4,7 +4,11 @@ import { z } from "zod";
 import { hasRole, requireRole, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { AppDatabase } from "./db/index.ts";
-import { nodeTypes, type ReviewStatus, REVIEW_STATUSES } from "./db/schema.ts";
+import {
+  domainNodeTypes,
+  type ReviewStatus,
+  REVIEW_STATUSES,
+} from "./db/schema.ts";
 import { RuleError } from "./rules.ts";
 import {
   confirmClaims,
@@ -201,9 +205,9 @@ export function createReviewApi(db: AppDatabase, config: Config): Hono<AppEnv> {
     const domain = c.req.query("domain");
     if (!domain) return c.json({ error: "missing_domain" }, 400);
     const known = await db
-      .select({ domain: nodeTypes.domain })
-      .from(nodeTypes)
-      .where(eq(nodeTypes.domain, domain))
+      .select({ domain: domainNodeTypes.domain })
+      .from(domainNodeTypes)
+      .where(eq(domainNodeTypes.domain, domain))
       .limit(1)
       .get();
     if (!known) return c.json({ error: "unknown_domain" }, 422);
