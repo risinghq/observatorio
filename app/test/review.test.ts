@@ -6,6 +6,7 @@ import type { AppDatabase } from "../src/db/index.ts";
 import {
   claims,
   documentExclusions,
+  documents,
   layout,
   mentions,
   nodeAttributes,
@@ -120,6 +121,55 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const base = await fixture(db, config);
       fx = { ...base, ...(await reviewFixture(db, config, base)) };
     };
+
+    test("queues page through more than 100 pending items", async () => {
+      await setup();
+      for (let start = 0; start < 105; start += 10) {
+        const nums = Array.from(
+          { length: Math.min(10, 105 - start) },
+          (_, i) => start + i,
+        );
+        await db.insert(mentions).values(
+          nums.map((i) => ({
+            documentId: fx.docId,
+            proposedName: `Mención ${i}`,
+          })),
+        );
+        await db.insert(claims).values(
+          nums.map(() => ({
+            documentId: fx.docId,
+            subjectMentionId: fx.m1,
+            objectMentionId: fx.m2,
+            typeDomain: "crimen-organizado",
+            type: "OPERATES_IN",
+            confidence: "prensa",
+            excerpt: "en la zona",
+          })),
+        );
+        await db.insert(documents).values(
+          nums.map((i) => ({
+            ref: `https://example.org/page-${i}`,
+            title: `Documento ${i}`,
+            domain: "social",
+            published: "2026-11-25",
+          })),
+        );
+      }
+      for (const key of ["mentions", "claims", "documents"]) {
+        const first = (await get(`/api/v1/review/${key}?page=0`)).body[key];
+        const second = (await get(`/api/v1/review/${key}?page=1`)).body[key];
+        expect(first).toHaveLength(100);
+        expect(second.length).toBeGreaterThan(0);
+        expect(
+          new Set([...first, ...second].map((row: any) => row.id)).size,
+        ).toBe(first.length + second.length);
+      }
+      const first = (await get("/api/v1/review/mentions?page=0")).body.mentions;
+      const second = (await get("/api/v1/review/mentions?page=1")).body
+        .mentions;
+      expect(first[0].proposedName).toBe("Mención 104");
+      expect(second.some((row: any) => row.id === fx.m1)).toBe(true);
+    });
 
     test("a claim confirms only when both mentions are linked", async () => {
       await setup();

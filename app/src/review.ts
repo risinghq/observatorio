@@ -69,7 +69,11 @@ async function batch(
   return { done, failed };
 }
 
-export async function listMentions(db: DB, status: ReviewStatus = "proposed") {
+export async function listMentions(
+  db: DB,
+  status: ReviewStatus = "proposed",
+  page = 0,
+) {
   const linkedNode = alias(nodes, "linked_node");
   return db
     .select({
@@ -91,8 +95,9 @@ export async function listMentions(db: DB, status: ReviewStatus = "proposed") {
     .innerJoin(documents, eq(documents.id, mentions.documentId))
     .leftJoin(linkedNode, eq(linkedNode.id, mentions.nodeId))
     .where(eq(mentions.status, status))
-    .orderBy(mentions.id)
-    .limit(500);
+    .orderBy(desc(mentions.id))
+    .limit(100)
+    .offset(page * 100);
 }
 
 function normalize(s: string): string {
@@ -277,7 +282,11 @@ export function discardMentions(
   });
 }
 
-export async function listClaims(db: DB, status: ReviewStatus = "proposed") {
+export async function listClaims(
+  db: DB,
+  status: ReviewStatus = "proposed",
+  page = 0,
+) {
   const sm = alias(mentions, "sm");
   const om = alias(mentions, "om");
   const sn = alias(nodes, "sn");
@@ -316,8 +325,9 @@ export async function listClaims(db: DB, status: ReviewStatus = "proposed") {
       ),
     )
     .where(eq(claims.status, status))
-    .orderBy(claims.id)
-    .limit(500);
+    .orderBy(desc(claims.id))
+    .limit(100)
+    .offset(page * 100);
   return rows;
 }
 
@@ -669,7 +679,12 @@ export async function mergeNodes(
   await db.batch(stmts as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
 }
 
-export async function reviewDocuments(db: DB, q?: string, pending = false) {
+export async function reviewDocuments(
+  db: DB,
+  q?: string,
+  pending = false,
+  page = 0,
+) {
   const counts = {
     mentions: sql<number>`(select count(*) from mentions m where m.document_id = ${documents.id})`,
     mentionsPending: sql<number>`(select count(*) from mentions m where m.document_id = ${documents.id} and m.status = 'proposed')`,
@@ -695,8 +710,9 @@ export async function reviewDocuments(db: DB, q?: string, pending = false) {
     })
     .from(documents)
     .where(conds.length ? and(...conds) : undefined)
-    .orderBy(desc(documents.published))
-    .limit(500);
+    .orderBy(desc(documents.published), desc(documents.id))
+    .limit(100)
+    .offset(page * 100);
 }
 
 export async function documentEvidenceCount(

@@ -34,13 +34,19 @@ function status(c: { req: { query: (k: string) => string | undefined } }) {
     : "proposed";
 }
 
+function page(c: { req: { query: (k: string) => string | undefined } }) {
+  const raw = c.req.query("page") ?? "0";
+  if (!/^\d+$/.test(raw)) return 0;
+  return Math.min(Number(raw), 10000);
+}
+
 export function createReviewApi(db: AppDatabase, config: Config): Hono<AppEnv> {
   const api = new Hono<AppEnv>();
 
   api.get("/summary", async (c) => c.json(await reviewSummary(db)));
 
   api.get("/mentions", async (c) =>
-    c.json({ mentions: await listMentions(db, status(c)) }),
+    c.json({ mentions: await listMentions(db, status(c), page(c)) }),
   );
 
   api.get("/mentions/:id/candidates", async (c) => {
@@ -89,7 +95,7 @@ export function createReviewApi(db: AppDatabase, config: Config): Hono<AppEnv> {
   });
 
   api.get("/claims", async (c) =>
-    c.json({ claims: await listClaims(db, status(c)) }),
+    c.json({ claims: await listClaims(db, status(c), page(c)) }),
   );
 
   api.post("/claims/confirm", requireRole("analyst"), async (c) => {
@@ -142,6 +148,7 @@ export function createReviewApi(db: AppDatabase, config: Config): Hono<AppEnv> {
         db,
         c.req.query("q"),
         c.req.query("pending") === "1",
+        page(c),
       ),
     }),
   );
