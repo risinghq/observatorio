@@ -7,7 +7,9 @@ email.
 
 Each queue is a table. Tick several rows to act on them together, or tick one
 row to open its detail panel. If one row in a batch fails, the rest go on and
-the errors are listed at the end.
+the errors are listed at the end. Mentions, claims and documents show up to 100
+rows per page. Use **Anterior** and **Siguiente** to move through them; mentions
+and claims start with the newest proposals.
 
 The **Manual** page in the app holds the coding rules in Spanish: what counts as
 an event, how to pick a type, place and actors, what each confidence level means
