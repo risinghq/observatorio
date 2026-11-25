@@ -263,7 +263,7 @@ describe("extraction", () => {
   });
 
   test("claims become mention indices, and the API accepts the document", () => {
-    const doc = toDocument(
+    const { document: doc } = toDocument(
       {
         ref: "https://diario.pe/n",
         outlet: "Diario",
@@ -300,30 +300,43 @@ describe("extraction", () => {
       },
     ]);
     expect(harvestDocument.safeParse(doc).success).toBe(true);
-    expect(() =>
-      toDocument(
-        {
-          ref: "https://diario.pe/n",
-          outlet: "Diario",
-          title: "T",
-          description: "",
-        },
-        "crimen-organizado",
-        {
-          relevant: true,
-          summary: "Resumen",
-          mentions: [{ name: "Fiscalía", type: "organization", excerpt: "" }],
-          claims: [
-            {
-              subject: "La Fiscalía",
-              object: "Fiscalía",
-              type: "OPERATES_IN",
-              confidence: "prensa",
-              excerpt: "",
-            },
-          ],
-        },
-      ),
-    ).toThrow("unknown mention");
+  });
+
+  test("a claim that names no mention is dropped, and the rest lands", () => {
+    const { document, dropped } = toDocument(
+      {
+        ref: "https://diario.pe/n",
+        outlet: "Diario",
+        title: "T",
+        description: "",
+      },
+      "crimen-organizado",
+      {
+        relevant: true,
+        summary: "Resumen",
+        mentions: [
+          { name: "Fiscalía", type: "organization", excerpt: "" },
+          { name: "Lima", type: "place", excerpt: "" },
+        ],
+        claims: [
+          {
+            subject: "La Fiscalía",
+            object: "Lima",
+            type: "OPERATES_IN",
+            confidence: "prensa",
+            excerpt: "",
+          },
+          {
+            subject: "Fiscalía",
+            object: "Lima",
+            type: "OPERATES_IN",
+            confidence: "prensa",
+            excerpt: "",
+          },
+        ],
+      },
+    );
+    expect(document.claims.map((c) => [c.subject, c.object])).toEqual([[0, 1]]);
+    expect(dropped).toEqual(["unknown mention: La Fiscalía -> Lima"]);
   });
 });

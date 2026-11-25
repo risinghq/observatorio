@@ -251,7 +251,7 @@ async function tagAll(
         }
         for (const domain of domains) {
           const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
-          const doc = toDocument(item, domain, x);
+          const { document: doc, dropped } = toDocument(item, domain, x);
           if (dryRun) {
             console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
             continue;
@@ -272,9 +272,10 @@ async function tagAll(
             dropped: string[];
           }>("/documents", doc);
           tally.stored++;
+          const all = [...dropped, ...r.dropped];
           console.log(
             `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-              (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+              (all.length ? `, dropped ${all.join("; ")}` : ""),
           );
         }
         tally.streak = 0;
