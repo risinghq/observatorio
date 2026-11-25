@@ -31,7 +31,7 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/review-api.ts` — the `/api/v1/review/*` routes: queues for the
   reader, writes for `analyst`, merges and evidence-backed deletes for
   `supervisor`.
-- `app/src/harvest.ts` — `/api/v1/harvest/*`, the door the news harvest on zeus
+- `app/src/harvest.ts` — `/api/v1/harvest/*`, the door the news harvest script
   writes through (bearer `HARVEST_TOKEN`; without it the routes answer 404). A
   harvested document arrives with its mentions and claims. The API drops types
   the catalog lacks, persons when `ALLOW_PERSONS=false`, and claims that break

@@ -1,20 +1,36 @@
+import { z } from "zod";
+
 import type { Catalog } from "../../src/catalogs.ts";
 import type { HarvestDocument } from "../../src/harvest.ts";
 import type { FeedItem } from "./feeds.ts";
 
-export type Extraction = {
-  relevant: boolean;
-  summary: string;
-  mentions: { name: string; type: string; excerpt: string }[];
-  claims: {
-    subject: string;
-    type: string;
-    object: string;
-    confidence: string;
-    excerpt: string;
-  }[];
-};
+// The model's JSON mode guarantees JSON, not the schema; the API checks types
+// and codes against the catalog, so this only checks the shape.
+const extraction = z.object({
+  relevant: z.boolean(),
+  summary: z.string(),
+  mentions: z.array(
+    z.object({ name: z.string(), type: z.string(), excerpt: z.string() }),
+  ),
+  claims: z.array(
+    z.object({
+      subject: z.string(),
+      type: z.string(),
+      object: z.string(),
+      confidence: z.string(),
+      excerpt: z.string(),
+    }),
+  ),
+});
 
+export type Extraction = z.infer<typeof extraction>;
+
+/** Parses the model's reply; throws with the reason when it is not one. */
+export function parseExtraction(reply: string): Extraction {
+  return extraction.parse(JSON.parse(reply));
+}
+
+// The system prompt carries the schema; DeepSeek's JSON mode takes no schema.
 export type Task = { system: string; schema: object };
 
 function extractableTypes(catalog: Catalog, allowPersons: boolean) {
@@ -107,10 +123,15 @@ export function buildTask(catalog: Catalog, allowPersons: boolean): Task {
       },
     },
   };
-  return { system, schema };
+  const reply = [
+    "",
+    "Responde solo con un objeto JSON que cumpla este JSON Schema:",
+    JSON.stringify(schema),
+  ].join("\n");
+  return { system: system + reply, schema };
 }
 
-/** The note as the model reads it on stdin. */
+/** The note as the model reads it in the user message. */
 export function noteText(item: FeedItem, text: string): string {
   return [
     `Medio: ${item.outlet}`,

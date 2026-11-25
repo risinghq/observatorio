@@ -1,8 +1,8 @@
 # News harvest
 
-Every two hours, the harvest reads Peruvian outlets' feeds and picks each
-domain's stories. It leaves their mentions and claims in review. Nothing enters
-the graph until an analyst confirms it.
+The harvest reads Peruvian outlets' feeds and picks each domain's stories. It
+leaves their mentions and claims in review. Nothing enters the graph until an
+analyst confirms it.
 
 ## Flow
 
@@ -14,35 +14,35 @@ the graph until an analyst confirms it.
 3. The API answers which refs it already knows: stored documents, stories the
    harvest skipped, and documents deleted in review. The 40 newest new stories
    go on.
-4. The script fetches each story and keeps its paragraphs. A Claude Sonnet
-   session (`claude -p`, on the host's subscription) reads it with the domain's
-   instructions. It returns whether the story is relevant, a summary in its own
-   words, the mentions with a proposed type, and the claims with a confidence.
+4. The script fetches each story and keeps its paragraphs. DeepSeek
+   (`deepseek-v4-pro` by default) reads it with the domain's instructions. It
+   returns whether the story is relevant, a summary in its own words, the
+   mentions with a proposed type, and the claims with a confidence.
 5. A story outside the domain goes into `harvest_skips` and is not read again.
    The others go to `POST /api/v1/harvest/documents`.
 
 The story's text is not stored. Only the link, the model's summary and short
-quotes as evidence are kept.
+quotes as evidence are kept. Only public news goes to DeepSeek; a closed CSV
+never passes through the harvest.
 
-## Where it runs
+## Running it
 
-It runs on zeus, from the user units in `deploy/`. The service runs `git pull`,
-`bun install` and then the harvest. The token is
-`~/.config/observatorio/harvest.token` on zeus and the Worker secret
-`HARVEST_TOKEN`.
+An operator runs it by hand from a checkout. It needs two keys, each in an
+environment variable or a file:
 
-```sh
-cp deploy/observatorio-harvest.* ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now observatorio-harvest.timer
-journalctl --user -u observatorio-harvest   # what each run did
-```
-
-To try it without writing anything:
+| Key                           | Variable           | File                                   |
+| ----------------------------- | ------------------ | -------------------------------------- |
+| The API token (Worker secret) | `HARVEST_TOKEN`    | `~/.config/observatorio/harvest.token` |
+| The DeepSeek API key          | `DEEPSEEK_API_KEY` | `~/.config/observatorio/deepseek.key`  |
 
 ```sh
-cd app && bun run harvest --dry-run --limit 3
+cd app
+bun run harvest --dry-run --limit 3   # prints what it would send, writes nothing
+bun run harvest                       # up to 40 new stories
+bun run harvest --model deepseek-flash --concurrency 5
 ```
+
+`OBSERVATORIO_URL` points it at another deployment.
 
 ## Changing what is harvested
 

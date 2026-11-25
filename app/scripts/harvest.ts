@@ -1,14 +1,15 @@
-// Reads the outlets' feeds, keeps the items a domain's keywords name, has a
-// Claude session extract each new one, and posts the result to the API for
-// review. It runs on zeus from a systemd timer; docs/harvest.md installs it.
+// Reads the outlets' feeds, keeps the items a domain's keywords name, has
+// DeepSeek extract each new one, and posts the result to the API for review.
+// An operator runs it by hand; docs/harvest.md explains it.
 //
-//   bun scripts/harvest.ts [--limit 40] [--concurrency 3] [--dry-run]
+//   bun scripts/harvest.ts [--limit 40] [--concurrency 3] [--model M] [--dry-run]
 //
-// HARVEST_TOKEN, or the file ~/.config/observatorio/harvest.token, holds the
-// API token. OBSERVATORIO_URL defaults to https://observatorio.rising.sh.
+// HARVEST_TOKEN and DEEPSEEK_API_KEY, or the files harvest.token and
+// deepseek.key in ~/.config/observatorio, hold the keys. OBSERVATORIO_URL
+// defaults to https://observatorio.rising.sh.
 
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { readdir, readFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -17,6 +18,7 @@ import { articleText } from "./harvest/article.ts";
 import {
   buildTask,
   noteText,
+  parseExtraction,
   toDocument,
   type Extraction,
   type Task,
@@ -28,11 +30,13 @@ const USER_AGENT = "Mozilla/5.0 (compatible; observatorio-harvest/1.0)";
 const FETCH_TIMEOUT = 20_000;
 const MODEL_TIMEOUT = 300_000;
 const MIN_TEXT = 300;
+const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 
 const { values: args } = parseArgs({
   options: {
     limit: { type: "string", default: "40" },
     concurrency: { type: "string", default: "3" },
+    model: { type: "string", default: "deepseek-v4-pro" },
     "dry-run": { type: "boolean", default: false },
   },
 });
@@ -42,13 +46,12 @@ const dryRun = args["dry-run"];
 const baseUrl = (
   process.env.OBSERVATORIO_URL ?? "https://observatorio.rising.sh"
 ).replace(/\/$/, "");
-const claudeBin = process.env.CLAUDE_BIN ?? "claude";
 
-async function readToken(): Promise<string | null> {
-  if (process.env.HARVEST_TOKEN) return process.env.HARVEST_TOKEN;
-  const file = join(homedir(), ".config/observatorio/harvest.token");
+async function readSecret(env: string, file: string): Promise<string | null> {
+  if (process.env[env]) return process.env[env];
   try {
-    return (await readFile(file, "utf8")).trim();
+    const path = join(homedir(), ".config/observatorio", file);
+    return (await readFile(path, "utf8")).trim();
   } catch {
     return null;
   }
@@ -105,56 +108,34 @@ async function readFeeds(): Promise<FeedItem[]> {
   return items;
 }
 
-async function extract(
-  task: Task,
-  note: string,
-  dir: string,
-): Promise<Extraction> {
-  const proc = Bun.spawn(
-    [
-      claudeBin,
-      "-p",
-      "--model",
-      "sonnet",
-      "--output-format",
-      "json",
-      "--no-session-persistence",
-      "--tools",
-      "",
-      "--strict-mcp-config",
-      "--setting-sources",
-      "",
-      "--system-prompt",
-      task.system,
-      "--json-schema",
-      JSON.stringify(task.schema),
-      "Analiza la nota que llega por la entrada estándar.",
-    ],
-    {
-      cwd: dir,
-      stdin: new Blob([note]),
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: MODEL_TIMEOUT,
-    },
-  );
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  if (code !== 0) {
-    throw new Error(`claude exited ${code}: ${(err || out).slice(0, 300)}`);
-  }
-  const result = JSON.parse(out) as {
-    is_error?: boolean;
-    result?: string;
-    structured_output?: Extraction;
+function model(key: string) {
+  return async (task: Task, note: string): Promise<Extraction> => {
+    const res = await fetch(DEEPSEEK_URL, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model: args.model,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: task.system },
+          { role: "user", content: note },
+        ],
+      }),
+      signal: AbortSignal.timeout(MODEL_TIMEOUT),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      throw new Error(`deepseek: HTTP ${res.status} ${text.slice(0, 300)}`);
+    }
+    const reply = (
+      JSON.parse(text) as { choices: { message: { content: string } }[] }
+    ).choices[0]?.message.content;
+    if (!reply) throw new Error("deepseek gave an empty reply");
+    return parseExtraction(reply);
   };
-  if (result.is_error || !result.structured_output) {
-    throw new Error(`claude gave no extraction: ${result.result ?? out}`);
-  }
-  return result.structured_output;
 }
 
 async function pool<T>(
@@ -171,8 +152,11 @@ async function pool<T>(
 }
 
 async function main(): Promise<void> {
-  const token = await readToken();
+  const token = await readSecret("HARVEST_TOKEN", "harvest.token");
   if (!token && !dryRun) throw new Error("no HARVEST_TOKEN");
+  const key = await readSecret("DEEPSEEK_API_KEY", "deepseek.key");
+  if (!key) throw new Error("no DEEPSEEK_API_KEY");
+  const extract = model(key);
   const call = api(token);
   const { allowPersons } = token
     ? await call<{ allowPersons: boolean }>("/setup")
@@ -215,50 +199,45 @@ async function main(): Promise<void> {
     `${seen.size} items, ${candidates.length} on a domain, ${fresh.length} new`,
   );
 
-  const dir = await mkdtemp(join(tmpdir(), "observatorio-harvest-"));
   const tally = { stored: 0, skipped: 0, failed: 0 };
-  try {
-    await pool(fresh, concurrency, async ({ item, domain }) => {
+  await pool(fresh, concurrency, async ({ item, domain }) => {
+    try {
+      let text = "";
       try {
-        let text = "";
-        try {
-          text = await articleText(await get(item.ref));
-        } catch (err) {
-          console.error(`article ${item.ref}: ${err}`);
-        }
-        if (text.length < MIN_TEXT && item.description.length > text.length) {
-          text = item.description;
-        }
-        const x = await extract(tasks.get(domain)!, noteText(item, text), dir);
-        const doc = toDocument(item, domain, x);
-        if (dryRun) {
-          console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
-          return;
-        }
-        if (!x.relevant) {
-          await call("/skip", { ref: item.ref, reason: `off ${domain}` });
-          tally.skipped++;
-          console.log(`skip ${item.ref}`);
-          return;
-        }
-        const r = await call<{
-          mentions: number;
-          claims: number;
-          dropped: string[];
-        }>("/documents", doc);
-        tally.stored++;
-        console.log(
-          `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-            (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
-        );
+        text = await articleText(await get(item.ref));
       } catch (err) {
-        tally.failed++;
-        console.error(`failed ${item.ref}: ${err}`);
+        console.error(`article ${item.ref}: ${err}`);
       }
-    });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+      if (text.length < MIN_TEXT && item.description.length > text.length) {
+        text = item.description;
+      }
+      const x = await extract(tasks.get(domain)!, noteText(item, text));
+      const doc = toDocument(item, domain, x);
+      if (dryRun) {
+        console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
+        return;
+      }
+      if (!x.relevant) {
+        await call("/skip", { ref: item.ref, reason: `off ${domain}` });
+        tally.skipped++;
+        console.log(`skip ${item.ref}`);
+        return;
+      }
+      const r = await call<{
+        mentions: number;
+        claims: number;
+        dropped: string[];
+      }>("/documents", doc);
+      tally.stored++;
+      console.log(
+        `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
+          (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+      );
+    } catch (err) {
+      tally.failed++;
+      console.error(`failed ${item.ref}: ${err}`);
+    }
+  });
   console.log(
     `stored ${tally.stored}, skipped ${tally.skipped}, failed ${tally.failed}`,
   );

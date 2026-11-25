@@ -4,7 +4,11 @@ import { readFile } from "node:fs/promises";
 import { parseCatalog } from "../src/catalogs.ts";
 import { harvestDocument } from "../src/harvest.ts";
 import { articleText } from "../scripts/harvest/article.ts";
-import { buildTask, toDocument } from "../scripts/harvest/extract.ts";
+import {
+  buildTask,
+  parseExtraction,
+  toDocument,
+} from "../scripts/harvest/extract.ts";
 import { canonicalRef, parseFeed } from "../scripts/harvest/feeds.ts";
 import { pickDomain } from "../scripts/harvest/relevance.ts";
 
@@ -117,6 +121,14 @@ describe("extraction", () => {
     expect(on.schema.properties.mentions.items.properties.type.enum).toContain(
       "person",
     );
+    expect(on.system).toContain(JSON.stringify(on.schema));
+  });
+
+  test("a reply that misses the shape is rejected", () => {
+    const ok = { relevant: false, summary: "", mentions: [], claims: [] };
+    expect(parseExtraction(JSON.stringify(ok))).toEqual(ok);
+    expect(() => parseExtraction('{"relevant": true}')).toThrow();
+    expect(() => parseExtraction("no es json")).toThrow();
   });
 
   test("claims become mention indices, and the API accepts the document", () => {

@@ -274,7 +274,7 @@ export async function knownRefs(
 }
 
 /**
- * The machine routes the harvest on zeus calls. They answer only to the
+ * The machine routes the harvest script calls. They answer only to the
  * HARVEST_TOKEN bearer, and do not exist when the token is unset.
  */
 export function harvestRoutes(db: AppDatabase, config: Config): Hono {
