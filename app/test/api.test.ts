@@ -107,6 +107,7 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
       expect(Object.keys(files).sort()).toEqual([
         "aliases.csv",
+        "document_domains.csv",
         "documents.csv",
         "edge_evidence.csv",
         "edges.csv",

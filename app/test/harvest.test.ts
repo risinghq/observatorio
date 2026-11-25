@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { BunSqliteD1 } from "../src/db/bun-d1.ts";
+import { applyMigrations, migrations } from "../src/db/migrations.ts";
 
 import { eq } from "drizzle-orm";
+import { unzipSync, strFromU8 } from "fflate";
 
 import { createApp } from "../src/api.ts";
 import type { AppDatabase } from "../src/db/index.ts";
@@ -167,6 +171,94 @@ function harvestSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect((await call("/documents", note())).status).toBe(409);
     });
 
+    test("one story can be reviewed in two domains", async () => {
+      await setup();
+      const first = await call("/documents", note());
+      const second = await call(
+        "/documents",
+        note({
+          domain: "social",
+          mentions: [{ name: "Sindicato", type: "organization", excerpt: "" }],
+          claims: [],
+        }),
+      );
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+      expect(second.body.documentId).toBe(first.body.documentId);
+      const state = await call("/known-domains", { refs: [note().ref] });
+      expect(new Set(state.body.outcomes.map((x: any) => x.domain))).toEqual(
+        new Set(["social", "crimen-organizado"]),
+      );
+      expect(
+        (
+          await call(
+            "/documents",
+            note({ domain: "social", mentions: [], claims: [] }),
+          )
+        ).status,
+      ).toBe(409);
+      const queue = await app.fetch(
+        new Request("http://t/api/v1/review/mentions"),
+      );
+      const entries = ((await queue.json()) as any).mentions;
+      expect(
+        entries.find((m: any) => m.proposedName === "Sindicato")?.domain,
+      ).toBe("social");
+      const view = await app.fetch(
+        new Request("http://t/api/v1/views/social/social"),
+      );
+      expect(view.status).toBe(200);
+      const viewData = (await view.json()) as any;
+      expect(viewData.figures.stories).toBeGreaterThanOrEqual(1);
+      expect(viewData.figures.pending).toBeGreaterThanOrEqual(1);
+      const zipped = await app.fetch(new Request("http://t/api/v1/export.zip"));
+      const files = unzipSync(new Uint8Array(await zipped.arrayBuffer()));
+      const domains = strFromU8(files["document_domains.csv"]!);
+      expect(domains).toContain(`${first.body.documentId},social`);
+      expect(domains).toContain(`${first.body.documentId},crimen-organizado`);
+      const workbook = await app.fetch(
+        new Request("http://t/api/v1/export.xlsx"),
+      );
+      const sheets = unzipSync(new Uint8Array(await workbook.arrayBuffer()));
+      expect(strFromU8(sheets["xl/worksheets/sheet4.xml"]!)).toContain(
+        "Crimen organizado, Social",
+      );
+      const socialMention = entries.find(
+        (m: any) => m.proposedName === "Sindicato",
+      );
+      const review = await app.fetch(
+        new Request("http://t/api/v1/review/mentions/create", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ids: [socialMention.id],
+            type: "organization",
+          }),
+        }),
+      );
+      expect(review.status).toBe(200);
+      const result = (await review.json()) as any;
+      expect(result.failed).toEqual([]);
+    });
+
+    test("a skip in one domain does not hide another", async () => {
+      await setup();
+      const ref = "https://diario.pe/caso";
+      await call("/skip", { ref, domain: "social", reason: "off social" });
+      const state = await call("/known-domains", { refs: [ref] });
+      expect(state.body.outcomes).toContainEqual({ ref, domain: "social" });
+      expect(state.body.excluded).not.toContain(ref);
+      expect((await call("/documents", note({ ref }))).status).toBe(201);
+      expect(
+        (
+          await call(
+            "/documents",
+            note({ ref, domain: "social", mentions: [], claims: [] }),
+          )
+        ).status,
+      ).toBe(409);
+    });
+
     test("known lists stored, skipped and deleted refs", async () => {
       await setup();
       await call("/documents", note());
@@ -267,4 +359,48 @@ describe("planHarvest", () => {
       "claim 3: names a dropped or missing mention",
     ]);
   });
+});
+
+test("migration preserves old stories, mentions and domain skips", async () => {
+  const sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  sqlite.exec(
+    "CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))",
+  );
+  for (const migration of migrations.slice(0, -1)) {
+    for (const statement of migration.sql.split("--> statement-breakpoint")) {
+      const sql = statement
+        .replace(/--[^\n]*/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (sql) sqlite.exec(sql);
+    }
+    sqlite
+      .query("INSERT INTO _migrations(name) VALUES (?)")
+      .run(migration.name);
+  }
+  sqlite.exec(
+    "INSERT INTO documents (id, ref, title, domain) VALUES (1, 'https://x.pe/one', 'Uno', 'social')",
+  );
+  sqlite.exec(
+    "INSERT INTO mentions (document_id, proposed_name) VALUES (1, 'Sindicato')",
+  );
+  sqlite.exec(
+    "INSERT INTO harvest_skips (ref, reason) VALUES ('https://x.pe/two', 'off legal')",
+  );
+  await applyMigrations(new BunSqliteD1(sqlite));
+  expect(
+    sqlite.query("SELECT document_id, domain FROM document_domains").all(),
+  ).toEqual([{ document_id: 1, domain: "social" }]);
+  expect(sqlite.query("SELECT domain FROM mentions").all()).toEqual([
+    { domain: "social" },
+  ]);
+  expect(
+    sqlite
+      .query("SELECT ref, domain, status FROM harvest_outcomes ORDER BY ref")
+      .all(),
+  ).toEqual([
+    { ref: "https://x.pe/one", domain: "social", status: "stored" },
+    { ref: "https://x.pe/two", domain: "legal", status: "skipped" },
+  ]);
 });
