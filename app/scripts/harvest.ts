@@ -1,8 +1,9 @@
-// Reads the outlets' feeds, keeps the items a domain's keywords name, has
-// DeepSeek extract each new one, and posts the result to the API for review.
+// Reads the outlets' feeds, keeps the items a domain's keywords name, has a
+// tagger extract each new one, and posts the result to the API for review.
 // An operator runs it by hand; docs/harvest.md explains it.
 //
-//   bun scripts/harvest.ts [--limit 40] [--concurrency 3] [--model M] [--dry-run]
+//   bun scripts/harvest.ts [--tagger sonnet|deepseek] [--model M]
+//                          [--limit 40] [--concurrency 3] [--dry-run]
 //
 // HARVEST_TOKEN and DEEPSEEK_API_KEY, or the files harvest.token and
 // deepseek.key in ~/.config/observatorio, hold the keys. OBSERVATORIO_URL
@@ -15,28 +16,27 @@ import { parseArgs } from "node:util";
 
 import { parseCatalog, type Catalog } from "../src/catalogs.ts";
 import { articleText } from "./harvest/article.ts";
-import {
-  buildTask,
-  noteText,
-  parseExtraction,
-  toDocument,
-  type Extraction,
-  type Task,
-} from "./harvest/extract.ts";
+import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
 import { parseFeed, SOURCES, type FeedItem } from "./harvest/feeds.ts";
 import { pickDomain } from "./harvest/relevance.ts";
+import {
+  deepseekTagger,
+  sonnetTagger,
+  type Tagger,
+} from "./harvest/taggers.ts";
 
-const USER_AGENT = "Mozilla/5.0 (compatible; observatorio-harvest/1.0)";
+// La República answers 403 to a bot User-Agent and 200 to a browser's.
+const USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 const FETCH_TIMEOUT = 20_000;
-const MODEL_TIMEOUT = 300_000;
 const MIN_TEXT = 300;
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 
 const { values: args } = parseArgs({
   options: {
+    tagger: { type: "string", default: "sonnet" },
+    model: { type: "string" },
     limit: { type: "string", default: "40" },
     concurrency: { type: "string", default: "3" },
-    model: { type: "string", default: "deepseek-v4-pro" },
     "dry-run": { type: "boolean", default: false },
   },
 });
@@ -108,34 +108,19 @@ async function readFeeds(): Promise<FeedItem[]> {
   return items;
 }
 
-function model(key: string) {
-  return async (task: Task, note: string): Promise<Extraction> => {
-    const res = await fetch(DEEPSEEK_URL, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${key}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: args.model,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: task.system },
-          { role: "user", content: note },
-        ],
-      }),
-      signal: AbortSignal.timeout(MODEL_TIMEOUT),
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      throw new Error(`deepseek: HTTP ${res.status} ${text.slice(0, 300)}`);
-    }
-    const reply = (
-      JSON.parse(text) as { choices: { message: { content: string } }[] }
-    ).choices[0]?.message.content;
-    if (!reply) throw new Error("deepseek gave an empty reply");
-    return parseExtraction(reply);
-  };
+async function openTagger(): Promise<Tagger> {
+  if (args.tagger === "sonnet") {
+    return sonnetTagger(
+      process.env.CLAUDE_BIN ?? "claude",
+      args.model ?? "sonnet",
+    );
+  }
+  if (args.tagger === "deepseek") {
+    const key = await readSecret("DEEPSEEK_API_KEY", "deepseek.key");
+    if (!key) throw new Error("no DEEPSEEK_API_KEY");
+    return deepseekTagger(key, args.model ?? "deepseek-v4-pro");
+  }
+  throw new Error(`unknown tagger ${args.tagger}`);
 }
 
 async function pool<T>(
@@ -154,9 +139,6 @@ async function pool<T>(
 async function main(): Promise<void> {
   const token = await readSecret("HARVEST_TOKEN", "harvest.token");
   if (!token && !dryRun) throw new Error("no HARVEST_TOKEN");
-  const key = await readSecret("DEEPSEEK_API_KEY", "deepseek.key");
-  if (!key) throw new Error("no DEEPSEEK_API_KEY");
-  const extract = model(key);
   const call = api(token);
   const { allowPersons } = token
     ? await call<{ allowPersons: boolean }>("/setup")
@@ -200,44 +182,49 @@ async function main(): Promise<void> {
   );
 
   const tally = { stored: 0, skipped: 0, failed: 0 };
-  await pool(fresh, concurrency, async ({ item, domain }) => {
-    try {
-      let text = "";
+  const tagger = await openTagger();
+  try {
+    await pool(fresh, concurrency, async ({ item, domain }) => {
       try {
-        text = await articleText(await get(item.ref));
+        let text = "";
+        try {
+          text = await articleText(await get(item.ref));
+        } catch (err) {
+          console.error(`article ${item.ref}: ${err}`);
+        }
+        if (text.length < MIN_TEXT && item.description.length > text.length) {
+          text = item.description;
+        }
+        const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
+        const doc = toDocument(item, domain, x);
+        if (dryRun) {
+          console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
+          return;
+        }
+        if (!x.relevant) {
+          await call("/skip", { ref: item.ref, reason: `off ${domain}` });
+          tally.skipped++;
+          console.log(`skip ${item.ref}`);
+          return;
+        }
+        const r = await call<{
+          mentions: number;
+          claims: number;
+          dropped: string[];
+        }>("/documents", doc);
+        tally.stored++;
+        console.log(
+          `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
+            (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+        );
       } catch (err) {
-        console.error(`article ${item.ref}: ${err}`);
+        tally.failed++;
+        console.error(`failed ${item.ref}: ${err}`);
       }
-      if (text.length < MIN_TEXT && item.description.length > text.length) {
-        text = item.description;
-      }
-      const x = await extract(tasks.get(domain)!, noteText(item, text));
-      const doc = toDocument(item, domain, x);
-      if (dryRun) {
-        console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
-        return;
-      }
-      if (!x.relevant) {
-        await call("/skip", { ref: item.ref, reason: `off ${domain}` });
-        tally.skipped++;
-        console.log(`skip ${item.ref}`);
-        return;
-      }
-      const r = await call<{
-        mentions: number;
-        claims: number;
-        dropped: string[];
-      }>("/documents", doc);
-      tally.stored++;
-      console.log(
-        `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-          (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
-      );
-    } catch (err) {
-      tally.failed++;
-      console.error(`failed ${item.ref}: ${err}`);
-    }
-  });
+    });
+  } finally {
+    await tagger.close();
+  }
   console.log(
     `stored ${tally.stored}, skipped ${tally.skipped}, failed ${tally.failed}`,
   );

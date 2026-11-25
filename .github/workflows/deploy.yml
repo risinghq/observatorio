@@ -23,4 +23,5 @@ jobs:
       - run: mise run install
       - run: mise run check
       - run: cd app && bun run db:migrate:remote
+      - run: cd app && bun run db:catalogs:remote
       - run: cd app && bun run deploy

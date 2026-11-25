@@ -14,6 +14,7 @@
     "build:bin": "bun scripts/embed.ts && bun build --compile --minify src/local.ts --outfile observatorio",
     "db:generate": "drizzle-kit generate && bun scripts/gen-migrations.ts",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:catalogs:remote": "bun scripts/catalogs-sql.ts > catalogs.generated.sql && wrangler d1 execute DB --remote --file catalogs.generated.sql",
     "deploy": "bun run build:web && wrangler deploy",
     "invite": "bun scripts/invite.ts",
     "harvest": "bun scripts/harvest.ts",

@@ -14,21 +14,35 @@ analyst confirms it.
 3. The API answers which refs it already knows: stored documents, stories the
    harvest skipped, and documents deleted in review. The 40 newest new stories
    go on.
-4. The script fetches each story and keeps its paragraphs. DeepSeek
-   (`deepseek-v4-pro` by default) reads it with the domain's instructions. It
-   returns whether the story is relevant, a summary in its own words, the
-   mentions with a proposed type, and the claims with a confidence.
+4. The script fetches each story and keeps its paragraphs. A tagger reads it
+   with the domain's instructions. It returns whether the story is relevant, a
+   summary in its own words, the mentions with a proposed type, and the claims
+   with a confidence.
 5. A story outside the domain goes into `harvest_skips` and is not read again.
    The others go to `POST /api/v1/harvest/documents`.
 
 The story's text is not stored. Only the link, the model's summary and short
-quotes as evidence are kept. Only public news goes to DeepSeek; a closed CSV
+quotes as evidence are kept. Only public news goes to a tagger; a closed CSV
 never passes through the harvest.
+
+## Taggers
+
+`--tagger` picks who reads the stories:
+
+- `sonnet`, the default, runs one Claude Code session per story on the
+  subscription of the account `CLAUDE_CONFIG_DIR` names. The session has no
+  tools, MCP servers or settings, and answers to the extraction's JSON Schema.
+  This is for bulk runs from a workstation. `CLAUDE_BIN` names the `claude`
+  binary when it is not on `PATH`.
+- `deepseek` calls DeepSeek's API in JSON mode. It is the tagger for live
+  harvesting once the harvest runs unattended.
+
+`--model` overrides the model: `sonnet` and `deepseek-v4-pro` by default.
 
 ## Running it
 
-An operator runs it by hand from a checkout. It needs two keys, each in an
-environment variable or a file:
+An operator runs it by hand from a checkout. It needs the API token, and the
+DeepSeek key for that tagger, each in an environment variable or a file:
 
 | Key                           | Variable           | File                                   |
 | ----------------------------- | ------------------ | -------------------------------------- |
@@ -38,11 +52,17 @@ environment variable or a file:
 ```sh
 cd app
 bun run harvest --dry-run --limit 3   # prints what it would send, writes nothing
-bun run harvest                       # up to 40 new stories
-bun run harvest --model deepseek-flash --concurrency 5
+bun run harvest                       # up to 40 new stories, Sonnet
+bun run harvest --limit 500 --concurrency 8
+bun run harvest --tagger deepseek --model deepseek-flash
 ```
 
-`OBSERVATORIO_URL` points it at another deployment.
+A failed story is not recorded, so the next run tries it again.
+`OBSERVATORIO_URL` points it at another deployment. The script fetches with a
+browser User-Agent because some outlets refuse a bot's.
+
+The API keeps a story's mentions only when the domain's catalog is in the
+database. The deploy writes `catalogs/*.yaml` to D1 on every push to `master`.
 
 ## Changing what is harvested
 
