@@ -19,7 +19,7 @@ import { parseCatalog, type Catalog } from "../src/catalogs.ts";
 import { articleText } from "./harvest/article.ts";
 import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
 import { parseFeed, type FeedItem, type Source } from "./harvest/feeds.ts";
-import { pickDomain } from "./harvest/relevance.ts";
+import { pickDomains } from "./harvest/relevance.ts";
 import {
   deepseekTagger,
   sonnetTagger,
@@ -156,25 +156,33 @@ async function main(): Promise<void> {
   }));
 
   const seen = new Set<string>();
-  const candidates: { item: FeedItem; domain: string }[] = [];
+  const candidates: { item: FeedItem; domains: string[] }[] = [];
   const { sources } = await call<{ sources: Source[] }>(
     args.backfill ? "/sources?backfill=1" : "/sources",
   );
   for (const item of await readFeeds(sources)) {
     if (seen.has(item.ref)) continue;
     seen.add(item.ref);
-    const domain = pickDomain(item.title, item.description, terms);
-    if (domain) candidates.push({ item, domain });
+    const domains = pickDomains(item.title, item.description, terms);
+    if (domains.length) candidates.push({ item, domains });
   }
-  const known = new Set(
-    (
-      await call<{ known: string[] }>("/known", {
-        refs: candidates.map((c) => c.item.ref),
-      })
-    ).known,
-  );
+  const state = await call<{
+    outcomes: { ref: string; domain: string }[];
+    excluded: string[];
+  }>("/known-domains", {
+    refs: candidates.map((c) => c.item.ref),
+  });
+  const known = new Set(state.outcomes.map((o) => `${o.ref}\0${o.domain}`));
+  const excluded = new Set(state.excluded);
   const fresh = candidates
-    .filter((c) => !known.has(c.item.ref))
+    .filter((c) => !excluded.has(c.item.ref))
+    .map((c) => ({
+      ...c,
+      domains: c.domains.filter(
+        (domain) => !known.has(`${c.item.ref}\0${domain}`),
+      ),
+    }))
+    .filter((c) => c.domains.length)
     .sort((a, b) =>
       (b.item.published ?? "").localeCompare(a.item.published ?? ""),
     )
@@ -186,7 +194,7 @@ async function main(): Promise<void> {
   const tally = { stored: 0, skipped: 0, failed: 0 };
   const tagger = await openTagger();
   try {
-    await pool(fresh, concurrency, async ({ item, domain }) => {
+    await pool(fresh, concurrency, async ({ item, domains }) => {
       try {
         let text = "";
         try {
@@ -197,28 +205,34 @@ async function main(): Promise<void> {
         if (text.length < MIN_TEXT && item.description.length > text.length) {
           text = item.description;
         }
-        const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
-        const doc = toDocument(item, domain, x);
-        if (dryRun) {
-          console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
-          return;
+        for (const domain of domains) {
+          const x = await tagger.tag(tasks.get(domain)!, noteText(item, text));
+          const doc = toDocument(item, domain, x);
+          if (dryRun) {
+            console.log(JSON.stringify({ relevant: x.relevant, ...doc }));
+            continue;
+          }
+          if (!x.relevant) {
+            await call("/skip", {
+              ref: item.ref,
+              domain,
+              reason: `off ${domain}`,
+            });
+            tally.skipped++;
+            console.log(`skip ${item.ref}`);
+            continue;
+          }
+          const r = await call<{
+            mentions: number;
+            claims: number;
+            dropped: string[];
+          }>("/documents", doc);
+          tally.stored++;
+          console.log(
+            `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
+              (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
+          );
         }
-        if (!x.relevant) {
-          await call("/skip", { ref: item.ref, reason: `off ${domain}` });
-          tally.skipped++;
-          console.log(`skip ${item.ref}`);
-          return;
-        }
-        const r = await call<{
-          mentions: number;
-          claims: number;
-          dropped: string[];
-        }>("/documents", doc);
-        tally.stored++;
-        console.log(
-          `stored ${item.ref}: ${r.mentions} mentions, ${r.claims} claims` +
-            (r.dropped.length ? `, dropped ${r.dropped.join("; ")}` : ""),
-        );
       } catch (err) {
         tally.failed++;
         console.error(`failed ${item.ref}: ${err}`);

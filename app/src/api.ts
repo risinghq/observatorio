@@ -17,6 +17,7 @@ import {
   aliases,
   confidenceLevels,
   documents,
+  documentDomains,
   edgeEvidence,
   edges,
   edgeTypes,
@@ -226,7 +227,10 @@ export function createApi(
   api.get("/documents", async (c) => {
     const q = c.req.query();
     const conds = [];
-    if (q.domain) conds.push(eq(documents.domain, q.domain));
+    if (q.domain)
+      conds.push(
+        sql`(${documents.domain} = ${q.domain} or exists (select 1 from document_domains dd where dd.document_id = ${documents.id} and dd.domain = ${q.domain}))`,
+      );
     if (q.from) conds.push(sql`${documents.published} >= ${q.from}`);
     if (q.to) conds.push(sql`${documents.published} <= ${q.to}`);
     const rows = await db
@@ -283,7 +287,7 @@ export function createApi(
   });
 
   api.get("/export.zip", async () => {
-    const [nodeRows, aliasRows, edgeRows, evidenceRows, docRows] =
+    const [nodeRows, aliasRows, edgeRows, evidenceRows, docRows, domainRows] =
       await Promise.all([
         db.select().from(nodes).orderBy(nodes.id),
         db.select().from(aliases).orderBy(aliases.id),
@@ -302,14 +306,24 @@ export function createApi(
           })
           .from(documents)
           .orderBy(documents.id),
+        db.select().from(documentDomains),
       ]);
 
+    const domainKeys = new Set(
+      domainRows.map((row) => `${row.documentId}\0${row.domain}`),
+    );
+    const allDomains = [...domainRows];
+    for (const row of docRows) {
+      if (!domainKeys.has(`${row.id}\0${row.domain}`))
+        allDomains.push({ documentId: row.id, domain: row.domain });
+    }
     const zip = zipSync({
       "nodes.csv": strToU8(toCsv(nodeRows)),
       "aliases.csv": strToU8(toCsv(aliasRows)),
       "edges.csv": strToU8(toCsv(edgeRows)),
       "edge_evidence.csv": strToU8(toCsv(evidenceRows)),
       "documents.csv": strToU8(toCsv(docRows)),
+      "document_domains.csv": strToU8(toCsv(allDomains)),
     });
     return new Response(zip as unknown as BodyInit, {
       headers: {

@@ -20,11 +20,19 @@ function hits(text: string, terms: string[]): number {
     .length;
 }
 
-/**
- * The domain whose keywords the item names most, or null. Two distinct
- * exclude terms rule the item out of that domain: one alone is often a
- * passing word in a crime story.
- */
+/** Domains whose keywords match, after domain-specific exclusions. */
+export function pickDomains(
+  title: string,
+  description: string,
+  domains: DomainTerms[],
+): string[] {
+  const text = fold(`${title} ${description}`);
+  return domains
+    .filter((d) => hits(text, d.exclude) < 2 && hits(text, d.keywords) > 0)
+    .map((d) => d.domain);
+}
+
+/** Highest-scoring matching domain, retained for discovery comparisons. */
 export function pickDomain(
   title: string,
   description: string,
@@ -35,9 +43,8 @@ export function pickDomain(
   for (const d of domains) {
     if (hits(text, d.exclude) >= 2) continue;
     const score = hits(text, d.keywords);
-    if (score > 0 && (!best || score > best.score)) {
+    if (score > 0 && (!best || score > best.score))
       best = { domain: d.domain, score };
-    }
   }
   return best?.domain ?? null;
 }

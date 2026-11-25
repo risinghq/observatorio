@@ -6,6 +6,7 @@ import {
   aliases,
   confidenceLevels,
   documents,
+  documentDomains,
   edgeEvidence,
   edges,
   nodes,
@@ -24,7 +25,7 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
   const source = alias(nodes, "source");
   const target = alias(nodes, "target");
 
-  const [nodeRows, aliasRows, edgeRows, evidenceRows, docRows] =
+  const [nodeRows, aliasRows, edgeRows, evidenceRows, docRows, domainRows] =
     await Promise.all([
       db.select().from(nodes).orderBy(nodes.name),
       db.select().from(aliases),
@@ -66,6 +67,7 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
         .orderBy(confidenceLevels.rank),
       db
         .select({
+          id: documents.id,
           title: documents.title,
           outlet: documents.outlet,
           published: documents.published,
@@ -75,6 +77,7 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
         })
         .from(documents)
         .orderBy(documents.published),
+      db.select().from(documentDomains),
     ]);
 
   const aliasesByNode = new Map<number, string[]>();
@@ -185,7 +188,16 @@ export async function networkWorkbook(db: AppDatabase): Promise<Uint8Array> {
       d.title,
       d.outlet,
       d.published,
-      label(DOMAIN_NAMES, d.domain),
+      [
+        ...new Set([
+          d.domain,
+          ...domainRows
+            .filter((x) => x.documentId === d.id)
+            .map((x) => x.domain),
+        ]),
+      ]
+        .map((domain) => label(DOMAIN_NAMES, domain))
+        .join(", "),
       d.ref,
       d.summary,
     ]),

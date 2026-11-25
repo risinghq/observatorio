@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
 import { z } from "zod";
@@ -9,6 +9,8 @@ import {
   claims,
   confidenceLevels,
   documentExclusions,
+  documentDomains,
+  harvestOutcomes,
   documents,
   edgeTypes,
   harvestSkips,
@@ -189,13 +191,20 @@ export async function storeHarvest(
     input,
   );
   const existing = await db
-    .select({ id: documents.id })
-    .from(documents)
-    .where(eq(documents.ref, input.ref))
+    .select()
+    .from(harvestOutcomes)
+    .where(
+      and(
+        eq(harvestOutcomes.ref, input.ref),
+        eq(harvestOutcomes.domain, input.domain),
+      ),
+    )
     .get();
-  if (existing) {
-    throw new RuleError("already_harvested", `${input.ref} is already stored`);
-  }
+  if (existing)
+    throw new RuleError(
+      "already_harvested",
+      `${input.ref} is already processed for ${input.domain}`,
+    );
   const documentId = await getOrCreateDocument(db, {
     ref: input.ref,
     outlet: input.outlet,
@@ -204,38 +213,47 @@ export async function storeHarvest(
     summary: input.summary,
     domain: input.domain,
   });
-  const mentionIds: number[] = [];
-  for (const m of plan.mentions) {
-    const row = await db
-      .insert(mentions)
-      .values({
+  const ops = [
+    db
+      .insert(harvestOutcomes)
+      .values({ ref: input.ref, domain: input.domain, status: "stored" }),
+    db
+      .insert(documentDomains)
+      .values({ documentId, domain: input.domain })
+      .onConflictDoNothing(),
+    ...plan.mentions.map((m) =>
+      db.insert(mentions).values({
         documentId,
+        domain: input.domain,
         proposedName: m.name,
         proposedType: m.type,
         excerpt: m.excerpt,
-      })
-      .returning({ id: mentions.id })
-      .get();
-    mentionIds.push(row!.id);
-  }
-  for (const c of plan.claims) {
-    await db.insert(claims).values({
-      documentId,
-      subjectMentionId: mentionIds[c.subject]!,
-      objectMentionId: mentionIds[c.object]!,
-      typeDomain: input.domain,
-      type: c.type,
-      confidence: c.confidence,
-      excerpt: c.excerpt,
-    });
-  }
-  await db.insert(reviewLog).values({
-    actor: ACTOR,
-    action: "document.harvest",
-    objectType: "document",
-    objectId: String(documentId),
-    detail: JSON.stringify({ dropped: plan.dropped }),
-  });
+      }),
+    ),
+    ...plan.claims.map((c) => {
+      const subject = plan.mentions[c.subject]!;
+      const object = plan.mentions[c.object]!;
+      const mentionId = (m: MentionInput) =>
+        sql<number>`(select id from mentions where document_id = ${documentId} and domain = ${input.domain} and proposed_name = ${m.name} and proposed_type = ${m.type} limit 1)`;
+      return db.insert(claims).values({
+        documentId,
+        subjectMentionId: mentionId(subject),
+        objectMentionId: mentionId(object),
+        typeDomain: input.domain,
+        type: c.type,
+        confidence: c.confidence,
+        excerpt: c.excerpt,
+      });
+    }),
+    db.insert(reviewLog).values({
+      actor: ACTOR,
+      action: "document.harvest",
+      objectType: "document",
+      objectId: String(documentId),
+      detail: JSON.stringify({ dropped: plan.dropped }),
+    }),
+  ];
+  await db.batch(ops as [(typeof ops)[number], ...typeof ops]);
   return {
     documentId,
     mentions: plan.mentions.length,
@@ -264,6 +282,10 @@ export async function knownRefs(
         .select({ ref: harvestSkips.ref })
         .from(harvestSkips)
         .where(inArray(harvestSkips.ref, part)),
+      db
+        .select({ ref: harvestOutcomes.ref })
+        .from(harvestOutcomes)
+        .where(inArray(harvestOutcomes.ref, part)),
       db
         .select({ ref: documentExclusions.ref })
         .from(documentExclusions)
@@ -305,12 +327,69 @@ export function harvestRoutes(db: AppDatabase, config: Config): Hono {
     return c.json({ known: await knownRefs(db, body.data.refs) });
   });
 
-  api.post("/skip", async (c) => {
+  api.post("/known-domains", async (c) => {
     const body = z
-      .object({ ref: z.string().min(1), reason: z.string().min(1).max(200) })
+      .object({ refs: z.array(z.string()).max(2000) })
       .safeParse(await c.req.json());
     if (!body.success) return c.json({ error: "invalid_body" }, 400);
-    await db.insert(harvestSkips).values(body.data).onConflictDoNothing();
+    const outcomes: { ref: string; domain: string }[] = [];
+    const excluded: string[] = [];
+    for (let i = 0; i < body.data.refs.length; i += CHUNK) {
+      const refs = body.data.refs.slice(i, i + CHUNK);
+      outcomes.push(
+        ...(await db
+          .select({ ref: harvestOutcomes.ref, domain: harvestOutcomes.domain })
+          .from(harvestOutcomes)
+          .where(inArray(harvestOutcomes.ref, refs))),
+      );
+      excluded.push(
+        ...(
+          await db
+            .select({ ref: documentExclusions.ref })
+            .from(documentExclusions)
+            .where(inArray(documentExclusions.ref, refs))
+        ).map((x) => x.ref),
+      );
+    }
+    for (let i = 0; i < body.data.refs.length; i += CHUNK) {
+      const refs = body.data.refs.slice(i, i + CHUNK);
+      const legacy = await db
+        .select({ ref: harvestSkips.ref, reason: harvestSkips.reason })
+        .from(harvestSkips)
+        .where(inArray(harvestSkips.ref, refs));
+      for (const row of legacy) {
+        if (row.reason.startsWith("off ") && row.reason.length > 4)
+          outcomes.push({ ref: row.ref, domain: row.reason.slice(4) });
+        else excluded.push(row.ref);
+      }
+    }
+    return c.json({ outcomes, excluded });
+  });
+
+  api.post("/skip", async (c) => {
+    const body = z
+      .object({
+        ref: z.string().min(1),
+        reason: z.string().min(1).max(200),
+        domain: z.string().min(1).optional(),
+      })
+      .safeParse(await c.req.json());
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    const domain =
+      body.data.domain ??
+      (body.data.reason.startsWith("off ") ? body.data.reason.slice(4) : "");
+    if (domain) {
+      await db
+        .insert(harvestOutcomes)
+        .values({
+          ref: body.data.ref,
+          domain,
+          status: "skipped",
+        })
+        .onConflictDoNothing();
+    } else {
+      await db.insert(harvestSkips).values(body.data).onConflictDoNothing();
+    }
     return c.json({ ok: true });
   });
 

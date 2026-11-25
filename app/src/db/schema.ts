@@ -107,6 +107,27 @@ export const documents = sqliteTable("documents", {
   text: text("text"),
 });
 
+export const documentDomains = sqliteTable(
+  "document_domains",
+  {
+    documentId: integer("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    domain: text("domain").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.documentId, t.domain] })],
+);
+
+export const harvestOutcomes = sqliteTable(
+  "harvest_outcomes",
+  {
+    ref: text("ref").notNull(),
+    domain: text("domain").notNull(),
+    status: text("status", { enum: ["stored", "skipped"] }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ref, t.domain] })],
+);
+
 export const nodes = sqliteTable(
   "nodes",
   {
@@ -206,6 +227,7 @@ export const mentions = sqliteTable(
       .notNull()
       .references(() => documents.id),
     excerpt: text("excerpt").notNull().default(""),
+    domain: text("domain"),
     proposedName: text("proposed_name").notNull(),
     proposedType: text("proposed_type"),
     nodeId: integer("node_id").references(() => nodes.id),

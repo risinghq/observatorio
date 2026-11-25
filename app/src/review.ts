@@ -85,7 +85,7 @@ export async function listMentions(db: DB, status: ReviewStatus = "proposed") {
       documentTitle: documents.title,
       documentOutlet: documents.outlet,
       documentPublished: documents.published,
-      domain: documents.domain,
+      domain: sql<string>`coalesce(${mentions.domain}, ${documents.domain})`,
     })
     .from(mentions)
     .innerJoin(documents, eq(documents.id, mentions.documentId))
@@ -119,7 +119,7 @@ export async function mentionCandidates(db: DB, mentionId: number) {
   const row = await db
     .select({
       proposedName: mentions.proposedName,
-      domain: documents.domain,
+      domain: sql<string>`coalesce(${mentions.domain}, ${documents.domain})`,
     })
     .from(mentions)
     .innerJoin(documents, eq(documents.id, mentions.documentId))
@@ -191,10 +191,13 @@ async function linkOne(
   const node = await db
     .select({ id: nodes.id })
     .from(nodes)
-    .where(and(eq(nodes.id, nodeId), eq(nodes.domain, doc.domain)))
+    .where(and(eq(nodes.id, nodeId), eq(nodes.domain, m.domain ?? doc.domain)))
     .get();
   if (!node) {
-    throw new RuleError("unknown_node", `node ${nodeId} not in ${doc.domain}`);
+    throw new RuleError(
+      "unknown_node",
+      `node ${nodeId} not in ${m.domain ?? doc.domain}`,
+    );
   }
   await db
     .update(mentions)
@@ -231,7 +234,7 @@ export function createNodesForMentions(
         : m.proposedName;
     const nodeId = await insertNode(db, config, {
       name: nodeName,
-      domain: doc.domain,
+      domain: m.domain ?? doc.domain,
       type,
       aliases: [m.proposedName],
     });
