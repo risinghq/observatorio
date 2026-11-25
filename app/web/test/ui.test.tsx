@@ -1,24 +1,25 @@
-import { beforeAll, describe, expect, mock, test } from "bun:test";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+import { App } from "../src/App.tsx";
+import { Gate } from "../src/auth/Gate.tsx";
+import { RedPage } from "../src/pages/Red.tsx";
+import { RevisionPage } from "../src/pages/Revision.tsx";
 
-const anyProxy: unknown = new Proxy(() => anyProxy, {
-  get: () => anyProxy,
-  apply: () => anyProxy,
-});
-
-const sigmaCalls = {
+const sigmaCalls = vi.hoisted(() => ({
   ctor: 0,
+  order: 0,
   refresh: 0,
   handlers: new Map<string, (e: Record<string, unknown>) => void>(),
-};
+}));
 
-mock.module("sigma", () => ({
+// The focus test counts constructions and refreshes, so sigma is replaced
+// with a recorder; the edge layer still draws on Chromium's real canvas.
+vi.mock("sigma", () => ({
   default: class {
-    constructor() {
+    constructor(graph: { order: number }) {
       sigmaCalls.ctor++;
+      sigmaCalls.order = graph.order;
     }
     setSetting() {}
     on(name: string, fn: (e: Record<string, unknown>) => void) {
@@ -40,43 +41,33 @@ mock.module("sigma", () => ({
 type Req = { url: string; body?: string; contentType?: string };
 
 let captured: Req[] = [];
-let routes: [RegExp, unknown][] = [];
 
-function installFetch(r: [RegExp, unknown][]) {
-  routes = r;
+function installFetch(routes: [RegExp, unknown][]) {
   captured = [];
-  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     captured.push({
       url,
       body: typeof init?.body === "string" ? init.body : undefined,
       contentType: (init?.headers as Record<string, string>)?.["content-type"],
     });
     const hit = routes.find(([re]) => re.test(url));
-    const data = hit?.[1] ?? {};
-    return {
-      ok: true,
-      json: async () => data,
-    } as Response;
-  }) as typeof fetch;
+    return Response.json(hit?.[1] ?? {});
+  });
 }
 
-async function until(fn: () => boolean): Promise<void> {
-  for (let i = 0; i < 100; i++) {
-    if (fn()) return;
-    await new Promise((r) => setTimeout(r, 20));
-  }
-  throw new Error("condition never became true");
-}
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
 
 function render() {
   const el = document.createElement("div");
   document.body.appendChild(el);
-  const root = createRoot(el);
-  return { el, root };
+  return { el, root: createRoot(el) };
 }
 
-function click(el: HTMLElement) {
-  el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+function button(el: HTMLElement, text: string): HTMLButtonElement | undefined {
+  return [...el.querySelectorAll("button")].find((b) => b.textContent === text);
 }
 
 const ME_URL = /\/api\/v1\/me$/;
@@ -89,12 +80,6 @@ const CATALOGS = {
 };
 
 describe("web ui", () => {
-  beforeAll(() => {
-    (
-      HTMLCanvasElement.prototype as unknown as Record<string, unknown>
-    ).getContext = () => anyProxy;
-  });
-
   test("the real /me shape gives an admin the recompute control", async () => {
     installFetch([
       [ME_URL, { user: { email: "a@b.c", role: "admin" }, mode: "local" }],
@@ -110,29 +95,17 @@ describe("web ui", () => {
       [/\/api\/v1\/nodes/, { nodes: [] }],
       [/\/api\/v1\/graph/, { nodes: [], edges: [] }],
     ]);
-    const { App } = await import("../web/src/App.tsx");
-    const { Gate } = await import("../web/src/auth/Gate.tsx");
     const { el, root } = render();
-    await act(async () => {
-      root.render(
-        <Gate>
-          {(session, logout) => <App session={session} logout={logout} />}
-        </Gate>,
-      );
-    });
-    await until(() =>
-      [...el.querySelectorAll("button")].some((b) => b.textContent === "Red"),
+    root.render(
+      <Gate>
+        {(session, logout) => <App session={session} logout={logout} />}
+      </Gate>,
     );
-    const navBtn = [...el.querySelectorAll("button")].find(
-      (b) => b.textContent === "Red",
-    )!;
-    await act(async () => {
-      click(navBtn);
-    });
-    await until(
-      () => el.textContent?.includes("Recalcular disposición") === true,
+    await vi.waitFor(() => expect(button(el, "Red")).toBeDefined());
+    button(el, "Red")!.click();
+    await vi.waitFor(() =>
+      expect(el.textContent).toContain("Recalcular disposición"),
     );
-    expect(el.textContent).toContain("Recalcular disposición");
     root.unmount();
   });
 
@@ -147,47 +120,42 @@ describe("web ui", () => {
       [/\/api\/v1\/review\/mentions/, { mentions: [] }],
       [/\/api\/v1\/review\/documents/, { documents: [] }],
     ]);
-    const { RevisionPage } = await import("../web/src/pages/Revision.tsx");
     const me = { email: "a@b.c", role: "analyst" };
     const { el, root } = render();
-    await act(async () => {
-      root.render(<RevisionPage me={me} />);
-    });
+    root.render(<RevisionPage me={me} />);
 
-    const tab = [...el.querySelectorAll("button")].find(
-      (b) => b.textContent === "Documentos",
-    );
-    expect(tab).toBeTruthy();
-    await act(async () => {
-      click(tab!);
+    const tab = await vi.waitFor(() => {
+      const found = button(el, "Documentos");
+      expect(found).toBeDefined();
+      return found!;
     });
+    tab.click();
 
-    await until(() => el.querySelector('input[type="file"]') !== null);
-    const input = el.querySelector('input[type="file"]')!;
+    const input = await vi.waitFor(() => {
+      const found = el.querySelector<HTMLInputElement>('input[type="file"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
     const csv = "titulo,texto,fecha,fuente\nTítulo,Texto,2025-01-01,Fuente\n";
-    const file = new File([csv], "datos.csv", { type: "text/csv" });
-    Object.defineProperty(input, "files", {
-      value: [file],
-      configurable: true,
-    });
-    await act(async () => {
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      await new Promise((r) => setTimeout(r, 0));
-    });
+    const picked = new DataTransfer();
+    picked.items.add(new File([csv], "datos.csv", { type: "text/csv" }));
+    input.files = picked.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
 
-    await until(
-      () =>
-        captured.find((r) => r.url.includes("documents/closed")) !== undefined,
-    );
-    const post = captured.find((r) => r.url.includes("documents/closed"))!;
+    const post = await vi.waitFor(() => {
+      const found = captured.find((r) => r.url.includes("documents/closed"));
+      expect(found).toBeDefined();
+      return found!;
+    });
     expect(post.body).toBe(csv);
     expect(post.contentType).toBe("text/csv");
-    await until(() => el.textContent?.includes("1 nuevos") === true);
+    await vi.waitFor(() => expect(el.textContent).toContain("1 nuevos"));
     root.unmount();
   });
 
   test("focus changes refresh sigma instead of rebuilding it", async () => {
     sigmaCalls.ctor = 0;
+    sigmaCalls.order = 0;
     sigmaCalls.refresh = 0;
     sigmaCalls.handlers.clear();
     installFetch([
@@ -244,25 +212,23 @@ describe("web ui", () => {
         },
       ],
     ]);
-    const { RedPage } = await import("../web/src/pages/Red.tsx");
     const { el, root } = render();
-    await act(async () => {
-      root.render(<RedPage me={null} />);
-    });
-    await until(() => captured.some((r) => r.url.includes("/api/v1/graph")));
-    await new Promise((r) => setTimeout(r, 50));
+    root.render(<RedPage me={null} />);
+    // Sigma is built once empty at mount and again when the graph arrives.
+    await vi.waitFor(() => expect(sigmaCalls.order).toBe(2));
     const built = sigmaCalls.ctor;
     const refreshes = sigmaCalls.refresh;
 
-    await act(async () => {
-      sigmaCalls.handlers.get("clickNode")?.({ node: "1" });
-    });
-    await until(() => sigmaCalls.refresh > refreshes);
+    sigmaCalls.handlers.get("clickNode")!({ node: "1" });
+    await vi.waitFor(() =>
+      expect(sigmaCalls.refresh).toBeGreaterThan(refreshes),
+    );
     expect(sigmaCalls.ctor).toBe(built);
 
-    await until(
-      () =>
-        captured.find((r) => r.url.includes("/api/v1/nodes/1")) !== undefined,
+    await vi.waitFor(() =>
+      expect(captured.some((r) => r.url.includes("/api/v1/nodes/1"))).toBe(
+        true,
+      ),
     );
     expect(el.querySelector("canvas")).not.toBeNull();
     root.unmount();

@@ -1,10 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 
 import {
   adjacency,
   focusPartition,
   neighbourhood,
-} from "../web/src/graph-focus.ts";
+} from "../src/graph-focus.ts";
 
 const edges = [
   { source: 1, target: 2 },

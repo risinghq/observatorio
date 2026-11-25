@@ -9,6 +9,7 @@ oxfmt = "0.79.0"
 description = "Install app and pipelines dependencies"
 run = """
 cd app && bun install
+bunx playwright install --only-shell chromium
 cd ../pipelines && uv sync
 cd ../app && bun scripts/embed.ts
 """
@@ -29,12 +30,14 @@ cd pipelines && uv run ruff check && uv run ruff format --check
 description = "Format the repository with oxfmt"
 run = "oxfmt 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md' 'catalogs/*.yaml' '!**/*.generated.ts'"
 
-# bun:test over vitest: bun:sqlite only exists under the Bun runtime,
-# and the suite must drive it next to real D1.
+# The API suite stays on bun test: bun:sqlite only exists under the Bun
+# runtime, and the suite drives it next to real D1. The web suite runs under
+# Vitest in headless Chromium, on the same Vite config as the build.
 [tasks.test]
-description = "Run the API suite against both runtimes and the pipeline tests"
+description = "Run the API suite on both runtimes, the web suite in Chromium and the pipeline tests"
 run = """
 cd app && bun test --timeout=15000
+bunx vitest run
 cd ../pipelines && uv run pytest -q
 """
 

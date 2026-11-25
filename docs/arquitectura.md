@@ -71,8 +71,10 @@ All code works over `D1Database`:
   the web embedded in `web-assets.generated.ts` and the CLI (`migrate`,
   `catalogs load`, `seed`, `serve` by default).
 
-The `app/test` suite runs the same API twice: over `BunSqliteD1` and over a real
-`D1Database` from Miniflare.
+The `app/test` suite runs the same API twice under `bun test`: over
+`BunSqliteD1` and over a real `D1Database` from Miniflare. The `app/web/test`
+suite runs the web pages under Vitest in headless Chromium, on the Vite config
+the build uses.
 
 ## Deploy
 
