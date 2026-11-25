@@ -94,7 +94,7 @@ in the Manual page of the app.
 
 ## Not ported
 
-The extortion study (datos-extorsion-peru) used these. The Mapa leaves them out
+The retired extortion map used these. The Mapa leaves them out
 because none of them gives a figure for every district.
 
 | Source                       | What it gives                                             | Why the Mapa leaves it out                                                       |
