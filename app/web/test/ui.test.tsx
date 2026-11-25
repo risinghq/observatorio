@@ -482,6 +482,85 @@ describe("web ui", () => {
     root.unmount();
   });
 
+  test("the analyst's summary reaches the printable cover and the button calls print", async () => {
+    installFetch([
+      [
+        /\/api\/v1\/views$/,
+        {
+          views: [
+            {
+              domain: "crimen-organizado",
+              code: "crimen",
+              name: "Crimen organizado",
+              description: "Las organizaciones y sus hechos.",
+              series: "Extorsión",
+            },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/views\/crimen-organizado\/crimen$/,
+        {
+          figures: { stories: 120, pending: 7, nodes: 40, edges: 15 },
+          storiesByWeek: [],
+          factsByType: [{ type: "extorsion", count: 3 }],
+          actors: [
+            { id: 1, name: "Clan Norte", type: "organization", degree: 4 },
+          ],
+          recent: [
+            {
+              id: 9,
+              ref: "https://diario.pe/nota",
+              outlet: "Diario",
+              published: "2026-11-20",
+              title: "Capturan a cabecilla",
+            },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/series\/sidpol\.json$/,
+        {
+          built: "2026-11-01",
+          months: ["2026-09", "2026-10"],
+          modalities: [
+            { name: "Extorsión", file: "sidpol-extorsion.json", total: 9 },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/series\/sidpol-extorsion\.json$/,
+        { rows: { "150101": [2, 3], "150102": [1, 3] } },
+      ],
+    ]);
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    const { el, root } = render();
+    root.render(
+      <VistasPage me={{ email: "a@b.c", role: "analyst" }} go={vi.fn()} />,
+    );
+
+    await vi.waitFor(() => expect(el.textContent).toContain("Clan Norte"));
+    const notes = el.querySelector<HTMLTextAreaElement>("#vista-notes")!;
+    const set = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!;
+    set.call(notes, "La extorsión sube en el norte.");
+    notes.dispatchEvent(new Event("input", { bubbles: true }));
+
+    const cover = el.querySelector(".report-cover")!;
+    await vi.waitFor(() =>
+      expect(cover.textContent).toContain("La extorsión sube en el norte."),
+    );
+    expect(cover.querySelector("h1")?.textContent).toBe("Crimen organizado");
+    expect(cover.textContent).toContain("Impreso el");
+
+    button(el, "Imprimir informe")!.click();
+    expect(print).toHaveBeenCalledOnce();
+    root.unmount();
+  });
+
   test("the weekly chart counts back twelve Mondays and fills empty weeks", () => {
     const bars = weekBars(
       [
