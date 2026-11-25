@@ -29,7 +29,7 @@ export function seriesRoutes(store: SeriesStore | undefined): Hono {
       "content-type": name.endsWith(".geojson")
         ? "application/geo+json"
         : "application/json",
-      "cache-control": "private, max-age=300",
+      "cache-control": "public, max-age=300",
     });
   });
   return routes;
