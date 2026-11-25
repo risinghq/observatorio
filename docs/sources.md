@@ -94,8 +94,8 @@ in the Manual page of the app.
 
 ## Not ported
 
-The retired extortion map used these. The Mapa leaves them out
-because none of them gives a figure for every district.
+The retired extortion map used these. The Mapa leaves them out because none of
+them gives a figure for every district.
 
 | Source                       | What it gives                                             | Why the Mapa leaves it out                                                       |
 | ---------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
