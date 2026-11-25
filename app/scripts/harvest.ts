@@ -18,13 +18,7 @@ import { parseArgs } from "node:util";
 import { parseCatalog, type Catalog } from "../src/catalogs.ts";
 import { articleText } from "./harvest/article.ts";
 import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
-import {
-  BACKFILL,
-  parseFeed,
-  SOURCES,
-  type FeedItem,
-  type Source,
-} from "./harvest/feeds.ts";
+import { parseFeed, type FeedItem, type Source } from "./harvest/feeds.ts";
 import { pickDomain } from "./harvest/relevance.ts";
 import {
   deepseekTagger,
@@ -145,12 +139,11 @@ async function pool<T>(
 }
 
 async function main(): Promise<void> {
+  // A dry run also needs the token: the sources live in the database.
   const token = await readSecret("HARVEST_TOKEN", "harvest.token");
-  if (!token && !dryRun) throw new Error("no HARVEST_TOKEN");
+  if (!token) throw new Error("no HARVEST_TOKEN");
   const call = api(token);
-  const { allowPersons } = token
-    ? await call<{ allowPersons: boolean }>("/setup")
-    : { allowPersons: false };
+  const { allowPersons } = await call<{ allowPersons: boolean }>("/setup");
 
   const catalogs = await loadCatalogs();
   const tasks = new Map(
@@ -164,22 +157,22 @@ async function main(): Promise<void> {
 
   const seen = new Set<string>();
   const candidates: { item: FeedItem; domain: string }[] = [];
-  const sources = args.backfill ? [...SOURCES, ...BACKFILL] : SOURCES;
+  const { sources } = await call<{ sources: Source[] }>(
+    args.backfill ? "/sources?backfill=1" : "/sources",
+  );
   for (const item of await readFeeds(sources)) {
     if (seen.has(item.ref)) continue;
     seen.add(item.ref);
     const domain = pickDomain(item.title, item.description, terms);
     if (domain) candidates.push({ item, domain });
   }
-  const known = token
-    ? new Set(
-        (
-          await call<{ known: string[] }>("/known", {
-            refs: candidates.map((c) => c.item.ref),
-          })
-        ).known,
-      )
-    : new Set<string>();
+  const known = new Set(
+    (
+      await call<{ known: string[] }>("/known", {
+        refs: candidates.map((c) => c.item.ref),
+      })
+    ).known,
+  );
   const fresh = candidates
     .filter((c) => !known.has(c.item.ref))
     .sort((a, b) =>

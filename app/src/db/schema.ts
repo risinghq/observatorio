@@ -339,3 +339,14 @@ export const layout = sqliteTable("layout", {
   degree: integer("degree"),
   betweenness: real("betweenness"),
 });
+
+// A feed or news sitemap the harvest reads. A sitemap reaches further back
+// than a feed, so the harvest reads it only with --backfill. An admin pauses a
+// source rather than deleting it.
+export const sources = sqliteTable("sources", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  outlet: text("outlet").notNull(),
+  url: text("url").notNull().unique(),
+  backfill: integer("backfill", { mode: "boolean" }).notNull().default(false),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+});

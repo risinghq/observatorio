@@ -7,9 +7,9 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
   `edge_types`, `confidence_levels`), `documents`, `nodes`, `aliases`,
   `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
-  `document_exclusions`, `harvest_skips`, `review_log`, `users`, `sessions`,
-  `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is a node
-  whose type descends from `event`; there is no events table.
+  `document_exclusions`, `harvest_skips`, `sources`, `review_log`, `users`,
+  `sessions`, `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is
+  a node whose type descends from `event`; there is no events table.
 - `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
   `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
   one per line because `D1.exec` splits queries by lines.
@@ -36,7 +36,12 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   harvested document arrives with its mentions and claims. The API drops types
   the catalog lacks, persons when `ALLOW_PERSONS=false`, and claims that break
   an edge type's source and target rules. Nothing reaches the graph until
-  review. [harvest.md](harvest.md) covers the harvest.
+  review. `GET /harvest/sources` gives the script the active feeds, and the
+  sitemaps too with `?backfill=1`. [harvest.md](harvest.md) covers the harvest.
+- `app/src/sources.ts` — `/api/v1/sources`: the outlets' feeds and sitemaps the
+  harvest reads, each with its stored documents and latest date. Any member
+  reads the list; an admin adds a source or pauses one, and each change writes
+  `review_log`.
 - `app/src/graph.ts` — the filtered graph and footer stats for the Red page.
 - `app/src/layout.ts` — pure-JS layout compute: graphology ForceAtlas2 with
   deterministic seeding, Louvain communities, degree and betweenness, stored in
@@ -74,7 +79,8 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/web/` — React + Vite, Spanish UI: the sign-in gate, the Revisión page
   (four review queues), the Red page (a sigma.js network; edges are drawn on a
   plain canvas layer so confidence can drive solid, dashed and dotted styles)
-  and the people list under Gestión.
+  and Gestión: the published catalogs, the harvest's sources, and the people
+  list for a cloud admin.
 
 ## Two runtimes, one adapter
 

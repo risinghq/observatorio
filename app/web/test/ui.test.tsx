@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { App } from "../src/App.tsx";
 import { Gate } from "../src/auth/Gate.tsx";
+import { GestionPage } from "../src/pages/Gestion.tsx";
 import { RedPage } from "../src/pages/Red.tsx";
 import { RevisionPage } from "../src/pages/Revision.tsx";
 
@@ -150,6 +151,93 @@ describe("web ui", () => {
     expect(post.body).toBe(csv);
     expect(post.contentType).toBe("text/csv");
     await vi.waitFor(() => expect(el.textContent).toContain("1 nuevos"));
+    root.unmount();
+  });
+
+  test("Gestión shows the catalog in Spanish and an admin adds a feed", async () => {
+    installFetch([
+      [
+        /\/api\/v1\/catalogs/,
+        {
+          node_types: [
+            {
+              domain: "crimen-organizado",
+              code: "organization",
+              parent: null,
+              colour: "#a33",
+            },
+          ],
+          edge_types: [],
+          confidence_levels: [
+            {
+              domain: "crimen-organizado",
+              code: "prensa",
+              rank: 3,
+              criterion: "Reportaje periodístico.",
+              lineStyle: "dashed",
+            },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/sources/,
+        {
+          sources: [
+            {
+              id: 1,
+              outlet: "Diario Costero",
+              url: "https://costero.pe/rss",
+              backfill: false,
+              active: true,
+              documents: 4,
+              latest: "2026-11-20",
+            },
+          ],
+        },
+      ],
+    ]);
+    const session = {
+      user: { email: "a@b.c", role: "admin" as const },
+      mode: "local" as const,
+    };
+    const { el, root } = render();
+    root.render(<GestionPage session={session} />);
+
+    await vi.waitFor(() => expect(el.textContent).toContain("Organización"));
+    expect(el.textContent).toContain("Crimen organizado");
+    expect(el.textContent).toContain("Prensa");
+    expect(el.textContent).not.toContain("organization");
+    expect(button(el, "Personas")).toBeUndefined();
+
+    button(el, "Fuentes")!.click();
+    await vi.waitFor(() => expect(el.textContent).toContain("Diario Costero"));
+    expect(button(el, "Pausar")).toBeDefined();
+
+    const [outlet, url] = el.querySelectorAll<HTMLInputElement>(
+      "form input:not([type=checkbox])",
+    );
+    const type = (input: HTMLInputElement, value: string) => {
+      const set = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!;
+      set.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    type(outlet!, "Radio Andina");
+    type(url!, "https://andina.pe/rss");
+    button(el, "Agregar fuente")!.click();
+
+    const post = await vi.waitFor(() => {
+      const found = captured.find((r) => r.body?.includes("Radio Andina"));
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(JSON.parse(post.body!)).toEqual({
+      outlet: "Radio Andina",
+      url: "https://andina.pe/rss",
+      backfill: false,
+    });
     root.unmount();
   });
 

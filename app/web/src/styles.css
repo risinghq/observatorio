@@ -276,6 +276,40 @@ td.num {
   font-variant-numeric: tabular-nums;
 }
 
+h2 {
+  font-size: var(--text-base);
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+.catalog-note {
+  margin: 0 0 var(--space-2);
+}
+
+tr.paused td {
+  color: var(--ink-muted);
+}
+
+.source-url {
+  display: block;
+  max-width: 28rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.users-invite label.grow {
+  flex: 1 1 18rem;
+}
+
+.users-invite label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+
 .batch-bar {
   display: flex;
   align-items: center;

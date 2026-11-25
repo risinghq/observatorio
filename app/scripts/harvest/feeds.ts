@@ -2,53 +2,6 @@ import { XMLParser } from "fast-xml-parser";
 
 export type Source = { outlet: string; url: string };
 
-// Peruvian outlets whose feeds answered on 2026-11-24. Perú21 refuses
-// scripted reads, and Ojo Público, Exitosa and Canal N publish no feed.
-export const SOURCES: Source[] = [
-  {
-    outlet: "Infobae Perú",
-    url: "https://www.infobae.com/arc/outboundfeeds/rss/category/peru/",
-  },
-  { outlet: "RPP", url: "https://rpp.pe/rss" },
-  { outlet: "La República", url: "https://larepublica.pe/rss/sociedad.xml" },
-  {
-    outlet: "El Comercio",
-    url: "https://elcomercio.pe/arcio/rss/category/lima/",
-  },
-  { outlet: "Correo", url: "https://diariocorreo.pe/arcio/rss/" },
-  { outlet: "Trome", url: "https://trome.com/arcio/rss/" },
-  { outlet: "Andina", url: "https://andina.pe/agencia/rss/3.xml" },
-  { outlet: "Convoca", url: "https://convoca.pe/rss.xml" },
-  { outlet: "IDL-Reporteros", url: "https://www.idl-reporteros.pe/feed/" },
-  { outlet: "El Tiempo", url: "https://eltiempo.pe/feed/" },
-  {
-    outlet: "Diario Sin Fronteras",
-    url: "https://www.diariosinfronteras.com.pe/feed/",
-  },
-];
-
-// Google News sitemaps that list each section's stories of the last few days,
-// further back than the feeds reach. `--backfill` reads them.
-export const BACKFILL: Source[] = [
-  ...["lima", "peru", "politica"].map((s) => ({
-    outlet: "El Comercio",
-    url: `https://elcomercio.pe/sitemap/news/${s}/?outputType=xml`,
-  })),
-  ...["peru", "edicion"].map((s) => ({
-    outlet: "Correo",
-    url: `https://diariocorreo.pe/sitemap/news/${s}/?outputType=xml`,
-  })),
-  {
-    outlet: "Trome",
-    url: "https://trome.com/sitemap/news/actualidad/?outputType=xml",
-  },
-  ...["sociedad", "politica"].map((s) => ({
-    outlet: "La República",
-    url: `https://larepublica.pe/sitemap/${s}.xml`,
-  })),
-  { outlet: "Andina", url: "https://andina.pe/agencia/news-sitemap.xml" },
-];
-
 export type FeedItem = {
   ref: string;
   outlet: string;

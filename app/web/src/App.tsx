@@ -1,27 +1,11 @@
 import { lazy, Suspense, useState } from "react";
 
 import type { Session } from "./auth/session.ts";
-import { Users } from "./auth/Users.tsx";
+import { GestionPage } from "./pages/Gestion.tsx";
 import { RedPage } from "./pages/Red.tsx";
 import { RevisionPage } from "./pages/Revision.tsx";
 
 const MapPage = lazy(() => import("./map/MapPage.tsx"));
-
-function Soon({ title }: { title: string }) {
-  return (
-    <>
-      <h1>{title}</h1>
-      <p className="empty">Esta sección llega en la siguiente etapa.</p>
-    </>
-  );
-}
-
-function Gestion({ session }: { session: Session }) {
-  if (session.mode === "cloud" && session.user.role === "admin") {
-    return <Users me={session.user} />;
-  }
-  return <Soon title="Gestión" />;
-}
 
 const PAGES: Record<string, { title: string }> = {
   revision: { title: "Revisión" },
@@ -69,7 +53,7 @@ export function App({
             <MapPage />
           </Suspense>
         )}
-        {page === "gestion" && <Gestion session={session} />}
+        {page === "gestion" && <GestionPage session={session} />}
       </main>
     </div>
   );

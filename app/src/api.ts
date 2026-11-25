@@ -25,6 +25,7 @@ import {
 } from "./db/schema.ts";
 import { edgeConfidence, insertNode, RuleError } from "./rules.ts";
 import { seriesRoutes, type SeriesStore } from "./series.ts";
+import { sourceRoutes } from "./sources.ts";
 
 type Env = AppEnv;
 
@@ -45,6 +46,7 @@ export function createApi(
 
   api.route("/series", seriesRoutes(series));
   api.route("/users", userRoutes(db));
+  api.route("/sources", sourceRoutes(db));
 
   api.get("/me", (c) => c.json({ user: c.get("user"), mode: config.mode }));
 
