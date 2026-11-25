@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 import { parseCatalog } from "../src/catalogs.ts";
 import { harvestDocument } from "../src/harvest.ts";
-import { articleText } from "../scripts/harvest/article.ts";
+import { articleText, decodeBody } from "../scripts/harvest/article.ts";
 import {
   buildTask,
   parseExtraction,
@@ -124,6 +124,18 @@ describe("pickDomain", () => {
     expect(pickDomain("Balacera tras partido de fútbol", "", t)).toBe(
       "crimen-organizado",
     );
+  });
+});
+
+describe("decodeBody", () => {
+  test("reads a Latin-1 page in the charset its header names", () => {
+    const latin1 = new Uint8Array([
+      0x45, 0x78, 0x74, 0x6f, 0x72, 0x73, 0x69, 0xf3, 0x6e,
+    ]);
+    expect(decodeBody(latin1.buffer, "text/html; charset=ISO-8859-1")).toBe(
+      "Extorsión",
+    );
+    expect(decodeBody(latin1.buffer, "text/html")).not.toBe("Extorsión");
   });
 });
 
