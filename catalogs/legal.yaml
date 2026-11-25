@@ -1,0 +1,134 @@
+domain: legal
+name: Legal
+
+node_types:
+  - code: organization
+    name: Organización
+    prefix: ORG
+    colour: "#7a4f2e"
+    is_person: false
+  - code: person
+    name: Persona
+    prefix: PER
+    colour: "#8a3324"
+    is_person: true
+  - code: subject
+    name: Materia
+    prefix: MAT
+    colour: "#6b5b73"
+    is_person: false
+  - code: event
+    name: Hecho
+    prefix: HECHO
+    colour: "#a0574a"
+    is_person: false
+  - code: norma
+    name: Norma
+    parent: event
+    prefix: NOR
+    colour: "#3d5a6c"
+    is_person: false
+  - code: proyecto_ley
+    name: Proyecto de ley
+    parent: event
+    prefix: NOR
+    colour: "#c08b3e"
+    is_person: false
+  - code: decision_judicial
+    name: Decisión judicial
+    parent: event
+    prefix: NOR
+    colour: "#8a3324"
+    is_person: false
+
+edge_types:
+  - code: EMITS
+    name: Emite
+    source: [organization]
+    target: [event]
+    directed: true
+    definition: "El órgano emite la norma, la sentencia o la resolución."
+  - code: PROMOTES
+    name: Impulsa
+    source: [person, organization]
+    target: [event]
+    directed: true
+    definition: "El actor presenta o impulsa el proyecto de ley o la demanda."
+  - code: CONCERNS
+    name: Trata sobre
+    source: [event]
+    target: [subject]
+    directed: true
+    definition: "La norma o la decisión trata sobre la materia."
+  - code: TARGETS
+    name: Se dirige a
+    source: [event]
+    target: [person, organization]
+    directed: true
+    definition: "La decisión recae sobre el actor."
+
+confidence_levels:
+  - code: oficial
+    name: Oficial
+    rank: 1
+    criterion: "Publicada en El Peruano o en el portal del órgano emisor."
+    line_style: solid
+  - code: prensa
+    name: Prensa
+    rank: 2
+    criterion: "Reportaje periodístico con fuentes identificables."
+    line_style: dashed
+  - code: hipotesis
+    name: Hipótesis
+    rank: 3
+    criterion: "Hipótesis de trabajo del analista."
+    line_style: dotted
+
+harvest:
+  description: |
+    El marco legal y judicial del Perú en lo que toca a la seguridad, la
+    defensa y el orden interno: leyes, decretos y proyectos de ley; sentencias
+    y resoluciones del Tribunal Constitucional, el Poder Judicial, el
+    Ministerio Público, la JNJ y la Corte IDH.
+    Una organización es el órgano que emite o impulsa la norma ("Tribunal
+    Constitucional", "Comisión de Justicia del Congreso"). Una materia se
+    nombra en general ("Crimen organizado", "Amnistía y prescripción"). Una
+    norma o decisión se nombra con su número o su tipo, su materia y su fecha
+    ("Ley 32108 sobre crimen organizado, 2024-08-09").
+  keywords:
+    - tribunal constitucional
+    - poder judicial
+    - corte suprema
+    - fiscal de la nacion
+    - ministerio publico
+    - junta nacional de justicia
+    - jnj
+    - corte idh
+    - corte interamericana
+    - proyecto de ley
+    - decreto legislativo
+    - decreto supremo
+    - habeas corpus
+    - inconstitucional
+    - indulto
+    - amnistia
+    - prescripci
+    - promulga
+    - deroga
+  exclude:
+    - farandula
+    - futbol
+    - liga 1
+    - reality
+    - horoscopo
+    - receta
+    - cripto
+    - telenovela
+    - concierto
+
+views:
+  - code: legal
+    name: Marco legal y judicial
+    description: >-
+      Las normas, proyectos de ley y decisiones judiciales que recoge la prensa
+      revisada, quién los emite y de qué tratan.

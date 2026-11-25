@@ -1,0 +1,137 @@
+domain: politico
+name: Político
+
+node_types:
+  - code: organization
+    name: Organización
+    prefix: ORG
+    colour: "#7a4f2e"
+    is_person: false
+  - code: person
+    name: Persona
+    prefix: PER
+    colour: "#8a3324"
+    is_person: true
+  - code: place
+    name: Lugar
+    prefix: UBI
+    colour: "#3d5a6c"
+    is_person: false
+  - code: event
+    name: Hecho
+    prefix: HECHO
+    colour: "#a0574a"
+    is_person: false
+  - code: mocion
+    name: Moción en el Congreso
+    parent: event
+    prefix: HECHO
+    colour: "#a0574a"
+    is_person: false
+  - code: crisis_gabinete
+    name: Crisis de gabinete
+    parent: event
+    prefix: HECHO
+    colour: "#8a3324"
+    is_person: false
+  - code: hecho_electoral
+    name: Hecho electoral
+    parent: event
+    prefix: HECHO
+    colour: "#c08b3e"
+    is_person: false
+
+edge_types:
+  - code: MEMBER_OF
+    name: Integra
+    period: true
+    source: [person]
+    target: [organization]
+    directed: true
+    definition: "La persona integra el partido, la bancada o la institución."
+  - code: PROMOTES
+    name: Impulsa
+    source: [person, organization]
+    target: [event]
+    directed: true
+    definition:
+      "El actor presenta o impulsa la moción, la candidatura o la medida."
+  - code: TARGETS
+    name: Se dirige a
+    source: [event]
+    target: [person, organization]
+    directed: true
+    definition: "La moción o la crisis se dirige contra el actor."
+  - code: OCCURS_IN
+    name: Ocurre en
+    source: [event]
+    target: [place]
+    directed: true
+    definition: "El hecho ocurre en el lugar."
+
+confidence_levels:
+  - code: oficial
+    name: Oficial
+    rank: 1
+    criterion: "Acta, votación o resolución publicada por la institución."
+    line_style: solid
+  - code: prensa
+    name: Prensa
+    rank: 2
+    criterion: "Reportaje periodístico con fuentes identificables."
+    line_style: dashed
+  - code: hipotesis
+    name: Hipótesis
+    rank: 3
+    criterion: "Hipótesis de trabajo del analista."
+    line_style: dotted
+
+harvest:
+  description: |
+    Riesgo político e institucional en el Perú: el Ejecutivo y el Congreso
+    (mociones de vacancia, censura e interpelación, votos de confianza, crisis
+    de gabinete), el proceso electoral (JNE, ONPE, candidaturas, partidos) y
+    los gobiernos regionales y locales.
+    Una organización es un partido, una bancada o una institución del Estado,
+    nombrada como la llama la nota ("Fuerza Popular", "Congreso de la
+    República"). Un lugar es un departamento, provincia o distrito del Perú.
+    Un hecho se nombra con su tipo, su blanco y su fecha ("Moción de censura
+    contra el ministro del Interior, 2026-11-20").
+  keywords:
+    - vacancia
+    - censura
+    - mocion de
+    - interpelaci
+    - voto de confianza
+    - cuestion de confianza
+    - consejo de ministros
+    - premier
+    - gabinete
+    - pleno del congreso
+    - bancada
+    - crisis politica
+    - jurado nacional de elecciones
+    - jne
+    - onpe
+    - elecciones generales
+    - elecciones regionales
+    - candidat
+    - partido politico
+    - referendum
+  exclude:
+    - farandula
+    - futbol
+    - liga 1
+    - reality
+    - horoscopo
+    - receta
+    - cripto
+    - telenovela
+    - concierto
+
+views:
+  - code: politico
+    name: Riesgo político
+    description: >-
+      Las mociones, crisis de gabinete y hechos electorales que recoge la prensa
+      revisada, quién los impulsa y contra quién se dirigen.

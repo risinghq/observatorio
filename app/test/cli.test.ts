@@ -7,6 +7,8 @@ import { Database } from "bun:sqlite";
 
 import { runCli } from "../src/cli.ts";
 import { migrations } from "../src/db/migrations.ts";
+import { parseCatalog } from "../src/catalogs.ts";
+import { catalogs } from "../src/catalogs.generated.ts";
 import { testConfig } from "./helpers.ts";
 
 describe("cli", () => {
@@ -28,7 +30,12 @@ describe("cli", () => {
       const nodes = sqlite.query("select count(*) c from nodes").get() as {
         c: number;
       };
-      expect(types.c).toBe(14);
+      expect(types.c).toBe(
+        catalogs.reduce(
+          (sum, file) => sum + parseCatalog(file.yaml).node_types.length,
+          0,
+        ),
+      );
       expect(nodes.c).toBe(60);
     } finally {
       process.chdir(cwd);

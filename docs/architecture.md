@@ -20,10 +20,15 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   when `ALLOW_PERSONS=false`, and document refs in `document_exclusions` refused
   on re-ingest.
 - `app/src/catalogs.ts` — loads `catalogs/<domain>.yaml`. A new domain is a new
-  file. An edge type with `period: true` takes `valid_from`/`valid_to` on
-  review. A domain's `views:` list holds its saved views, one per UBA: a code, a
-  Spanish name and description, and an optional `series`, the SIDPOL modality
-  that counts the same crime. `series` is spelled as `name` in the map's
+  file and needs no code change: the domain, each node type, edge type and
+  confidence level carry the Spanish `name` the web and the export show. A code
+  that two catalogs share must carry the same name in both; embedding refuses a
+  conflict. `app/scripts/embed.ts` writes the files and their names into
+  `app/src/catalogs.generated.ts`, and a test fails when that module is stale.
+  An edge type with `period: true` takes `valid_from`/`valid_to` on review. A
+  domain's `views:` list holds its saved views, one per UBA: a code, a Spanish
+  name and description, and an optional `series`, the SIDPOL modality that
+  counts the same crime. `series` is spelled as `name` in the map's
   `sidpol.json` index ([series.md](series.md)).
 - `app/src/views.ts` — `/api/v1/views`: the saved views, and
   `/views/:domain/:code`, a view's summary computed on request. The summary
@@ -60,9 +65,9 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   `POST /nodes` (analyst), `POST /layout/recompute` (admin).
 - `app/src/network-sheet.ts` — `export.xlsx`: the reviewed network as one
   workbook for Excel readers. Sheets Relaciones, Evidencia, Nodos and Fuentes
-  name every node and use the Spanish labels of `app/src/labels.ts`, with no
-  ids. A relation's confidence is its strongest evidence. `export.zip` stays the
-  raw per-table CSV dump.
+  name every node and use the catalog names that `app/src/labels.ts` exposes,
+  with no ids. A relation's confidence is its strongest evidence. `export.zip`
+  stays the raw per-table CSV dump.
 - `app/src/xlsx.ts` — a minimal Office Open XML writer over fflate. Text goes in
   as inline strings, which spreadsheets never evaluate as formulas.
 - `app/src/auth.ts` — locally there is no login: the user is the configured
