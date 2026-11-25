@@ -10,7 +10,7 @@ type NodeRef = SQLiteColumn | SQL | number;
 // Drizzle renders a column in a single-table select list as a bare "id".
 // Inside these subqueries a bare "id" binds to the edge's or mention's own id,
 // so a column is always written with its table.
-function qualified(node: NodeRef): SQL | number {
+export function qualified(node: NodeRef): SQL | number {
   if (!(node instanceof Column)) return node;
   return sql`${sql.identifier(getTableName(node.table))}.${sql.identifier(node.name)}`;
 }

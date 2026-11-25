@@ -6,6 +6,7 @@ import { createApp } from "../src/api.ts";
 import type { AppDatabase } from "../src/db/index.ts";
 import { edgeEvidence, edges, nodes } from "../src/db/schema.ts";
 import { addAlias, getOrCreateDocument } from "../src/rules.ts";
+import { monthStart } from "../src/views.ts";
 import {
   catalogDomains,
   d1Db,
@@ -164,15 +165,53 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       ]);
     });
 
-    test("top actors rank organizations, people and companies", async () => {
+    test("the network lists actors with their reviewed relations and finds aliases", async () => {
       await setup();
-      const all = await get("/api/v1/actors");
-      expect(all.status).toBe(200);
-      expect(all.body.actors.map((a: any) => [a.name, a.degree])).toEqual([
-        ["Clan Norte", 1],
+      // A machine-filed relation: its only evidence awaits review.
+      const [unreviewed] = await db
+        .insert(edges)
+        .values({
+          sourceId: fx.orgId,
+          targetId: fx.eventId,
+          typeDomain: "crimen-organizado",
+          type: "EXECUTES",
+        })
+        .returning({ id: edges.id });
+      await db.insert(edgeEvidence).values({
+        edgeId: unreviewed!.id,
+        documentId: fx.docId,
+        confidenceDomain: "crimen-organizado",
+        confidence: "prensa",
+        reviewed: false,
+      });
+
+      const totals = await get("/api/v1/network");
+      expect(totals.body).toEqual({
+        nodes: 3,
+        edges: 2,
+        reviewed: 1,
+        dataAsOf: "2026-02-03",
+      });
+
+      // Without a query: actors only, so the place and the event are absent.
+      const top = (await get("/api/v1/network/nodes")).body.nodes;
+      expect(
+        top.map((n: any) => [n.name, n.degree, n.reviewed, n.domains]),
+      ).toEqual([["Clan Norte", 2, 1, ["crimen-organizado"]]]);
+      const none = await get("/api/v1/network/nodes?domain=el-nino");
+      expect(none.body.nodes).toEqual([]);
+
+      const byAlias = (await get("/api/v1/network/nodes?q=del%20norte")).body
+        .nodes;
+      expect(byAlias.map((n: any) => [n.name, n.alias])).toEqual([
+        ["Clan Norte", "los del norte"],
       ]);
-      const none = await get("/api/v1/actors?domain=el-nino");
-      expect(none.body.actors).toEqual([]);
+      const byName = (await get("/api/v1/network/nodes?q=zona")).body.nodes;
+      expect(
+        byName.map((n: any) => [n.name, n.alias, n.degree, n.reviewed]),
+      ).toEqual([["Zona Portuaria", null, 1, 1]]);
+      const outside = await get("/api/v1/network/nodes?q=zona&domain=el-nino");
+      expect(outside.body.nodes).toEqual([]);
     });
 
     test("node detail rejects unknown id", async () => {
@@ -348,10 +387,19 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         },
       ]);
 
+      await getOrCreateDocument(db, {
+        ref: "https://example.org/nota-del-mes",
+        outlet: "Diario Costero",
+        published: monthStart(),
+        title: "Nota de este mes",
+        domain: "crimen-organizado",
+      });
+
       const list = (await get("/api/v1/views")).body.views;
       expect(list.map((v: any) => v.domain)).toEqual(catalogDomains());
       expect(list[0].code).toBe("crimen");
       expect(list[0].series).toBe("Extorsión");
+      expect(list[0].month).toBe(1);
 
       const { status, body } = await get(
         "/api/v1/views/crimen-organizado/crimen",
@@ -359,20 +407,29 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(status).toBe(200);
       expect(body.view.name).toBe("Crimen organizado y delincuencia común");
       expect(body.figures).toEqual({
-        stories: 2,
+        stories: 3,
+        storiesThisMonth: 1,
         pending: 1,
         nodes: 3,
         edges: 1,
+        reviewedEdges: 1,
       });
       // 2026-01-15 is a Thursday and 2026-02-03 a Tuesday.
-      expect(body.storiesByWeek).toEqual([
+      expect(body.storiesByWeek.slice(0, 2)).toEqual([
         { week: "2026-01-12", count: 1 },
         { week: "2026-02-02", count: 1 },
       ]);
       expect(body.factsByType).toEqual([{ type: "extorsion", count: 1 }]);
       // a place is where actors operate, not an actor
-      expect(body.actors.map((a: any) => a.name)).toEqual(["Clan Norte"]);
-      expect(body.recent[0].title).toBe("Fallo en primera instancia");
+      expect(body.actors.map((a: any) => [a.name, a.reviewed])).toEqual([
+        ["Clan Norte", 1],
+      ]);
+      // The January story still holds a proposed mention.
+      expect(body.recent.map((r: any) => [r.title, r.reviewed])).toEqual([
+        ["Nota de este mes", true],
+        ["Fallo en primera instancia", true],
+        ["Operativo en el puerto", false],
+      ]);
 
       expect((await get("/api/v1/views/el-nino/nada")).status).toBe(404);
     });
@@ -434,3 +491,8 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
 
 apiSuite("bun:sqlite", sqliteDb);
 apiSuite("D1", d1Db);
+
+test("this month is Peru's month, not UTC's", () => {
+  // 22:00 on 30 November in Lima is already December in UTC.
+  expect(monthStart(new Date("2026-12-01T03:00:00Z"))).toBe("2026-11-01");
+});

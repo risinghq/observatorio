@@ -7,17 +7,21 @@ export function PlaceLink({
   to,
   go,
   className,
+  current,
   children,
 }: {
   to: Place;
   go: Go;
   className?: string;
+  /** Marks the link as the page the reader is on. */
+  current?: boolean;
   children: ReactNode;
 }) {
   return (
     <a
       href={placeUrl(to)}
       className={className}
+      aria-current={current ? "page" : undefined}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();

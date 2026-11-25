@@ -51,12 +51,48 @@ const CATALOGS = {
   confidence_levels: [],
 };
 
+const CRIMEN_SUMMARY = {
+  figures: {
+    stories: 120,
+    storiesThisMonth: 12,
+    pending: 7,
+    nodes: 40,
+    edges: 15,
+    reviewedEdges: 6,
+  },
+  storiesByWeek: [],
+  factsByType: [{ type: "extorsion", count: 3 }],
+  actors: [
+    {
+      id: 1,
+      name: "Clan Norte",
+      type: "organization",
+      degree: 4,
+      reviewed: 1,
+    },
+  ],
+  recent: [
+    {
+      id: 9,
+      ref: "https://diario.pe/nota",
+      outlet: "Diario",
+      published: "2026-11-20",
+      title: "Capturan a cabecilla",
+      reviewed: true,
+    },
+  ],
+};
+
 describe("web ui", () => {
   test("a reader's nav holds only the pages a reader can use", async () => {
     installFetch([
       [ME_URL, { user: { email: "a@b.c", role: "reader" }, mode: "local" }],
       [/\/api\/v1\/views$/, { views: [] }],
-      [/\/api\/v1\/actors/, { actors: [] }],
+      [
+        /\/api\/v1\/network$/,
+        { nodes: 40, edges: 15, reviewed: 6, dataAsOf: "2026-11-24" },
+      ],
+      [/\/api\/v1\/network\/nodes/, { nodes: [] }],
     ]);
     history.replaceState(null, "", "/gestion");
     const { el, root } = render();
@@ -72,10 +108,18 @@ describe("web ui", () => {
     expect(el.querySelector(".nav [aria-current=page]")?.textContent).toBe(
       "Vistas",
     );
+    await vi.waitFor(() =>
+      expect(el.querySelector(".data-as-of")?.textContent).toBe(
+        "Datos al 24 de noviembre de 2026",
+      ),
+    );
 
     button(el, "Red")!.click();
     await vi.waitFor(() => expect(location.pathname).toBe("/red"));
     expect(el.querySelector("h1")?.textContent).toBe("Red");
+    expect(el.textContent).toContain(
+      "40 nodos y 15 vínculos, de los cuales 6 están revisados.",
+    );
     root.unmount();
   });
 
@@ -100,32 +144,35 @@ describe("web ui", () => {
 
   test("Red lists the most connected, then searches what the reader types", async () => {
     installFetch([
+      [/\/api\/v1\/network\/nodes\?.*q=/, { nodes: [] }],
       [
-        /\/api\/v1\/actors/,
+        /\/api\/v1\/network\/nodes/,
         {
-          actors: [
+          nodes: [
             {
               id: 1,
               name: "Clan Norte",
               type: "organization",
               departamento: "La Libertad",
               degree: 4,
+              reviewed: 1,
+              domains: ["crimen-organizado"],
+              alias: null,
             },
           ],
         },
       ],
-      [/\/api\/v1\/nodes\?/, { nodes: [] }],
     ]);
     const go = vi.fn();
     const { el, root } = render();
-    root.render(<RedPage go={go} area="crimen-organizado" />);
+    root.render(<RedPage go={go} area="crimen-organizado" totals={null} />);
 
     await vi.waitFor(() => expect(el.textContent).toContain("Clan Norte"));
     expect(captured.at(-1)!.url).toBe(
-      "/api/v1/actors?domain=crimen-organizado&limit=12",
+      "/api/v1/network/nodes?domain=crimen-organizado",
     );
     const link = [
-      ...el.querySelectorAll<HTMLAnchorElement>(".node-list a"),
+      ...el.querySelectorAll<HTMLAnchorElement>(".node-list a.node-row"),
     ][0]!;
     expect(link.getAttribute("href")).toBe("/red/1");
     expect(el.textContent).toContain("Organización · La Libertad");
@@ -140,10 +187,12 @@ describe("web ui", () => {
     set.call(input, "zzz");
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await vi.waitFor(() =>
-      expect(el.textContent).toContain("Nada coincide con «zzz»"),
+      expect(el.textContent).toContain(
+        "No hay actores, lugares ni alias que coincidan con «zzz»",
+      ),
     );
     expect(captured.at(-1)!.url).toBe(
-      "/api/v1/nodes?domain=crimen-organizado&q=zzz",
+      "/api/v1/network/nodes?domain=crimen-organizado&q=zzz",
     );
     root.unmount();
   });
@@ -192,6 +241,7 @@ describe("web ui", () => {
               validFrom: null,
               validTo: null,
               confidence: "prensa",
+              rank: 3,
               reviewed: true,
               evidence: [evidence],
             },
@@ -209,6 +259,7 @@ describe("web ui", () => {
               validFrom: null,
               validTo: null,
               confidence: "prensa",
+              rank: 3,
               reviewed: false,
               evidence: [
                 {
@@ -223,34 +274,68 @@ describe("web ui", () => {
           ],
         },
       ],
+      [
+        /\/api\/v1\/catalogs$/,
+        {
+          ...CATALOGS,
+          confidence_levels: [
+            {
+              domain: "crimen-organizado",
+              code: "judicial",
+              rank: 1,
+              criterion: "Sentencia firme o resolución judicial.",
+            },
+            {
+              domain: "crimen-organizado",
+              code: "prensa",
+              rank: 3,
+              criterion: "Nota de un medio.",
+            },
+          ],
+        },
+      ],
     ]);
     const go = vi.fn();
     const { el, root } = render();
-    root.render(<RedPage go={go} node={1} />);
+    root.render(<RedPage go={go} node={1} totals={null} />);
 
     await vi.waitFor(() =>
       expect(el.querySelector("h1")?.textContent).toBe("Clan Norte"),
     );
-    expect(el.textContent).toContain("También: Los del Norte");
+    expect(el.textContent).toContain("También conocido como: Los del Norte");
+    await vi.waitFor(() =>
+      expect(el.querySelector(".answer")?.textContent).toBe(
+        "2 relaciones: 1 revisada y 1 sin revisar. Ninguna relación revisada tiene aún confianza Judicial.",
+      ),
+    );
+    expect(el.textContent).toContain("Sentencia firme o resolución judicial.");
     const headings = [...el.querySelectorAll(".relation-group h2")].map(
-      (h) => h.firstChild?.textContent,
+      (h) => h.textContent,
     );
     expect(headings).toEqual(["Clan Norte opera en", "Dirige Clan Norte"]);
-    expect(el.querySelector(".relation .warn")?.textContent).toBe(
+    expect(el.querySelector(".relation .status.unreviewed")?.textContent).toBe(
       "Sin revisar",
     );
-    expect(el.textContent).toContain("Capturan a cabecilla");
+    // Sources stay folded until the reader asks for them.
+    expect(el.textContent).not.toContain("Capturan a cabecilla");
+    for (const fold of [...el.querySelectorAll("button")].filter(
+      (b) => b.textContent === "Ver 1 fuente",
+    ))
+      fold.click();
+    await vi.waitFor(() =>
+      expect(el.textContent).toContain("Capturan a cabecilla"),
+    );
     expect(el.textContent).toContain("Fuente eliminada");
     // One SVG link per neighbour steps to its profile.
     expect(el.querySelectorAll(".ego-node")).toHaveLength(2);
-    expect(el.querySelector(".ego-edge.unreviewed")).not.toBeNull();
+    expect(el.querySelector(".unreviewed .ego-edge")).not.toBeNull();
     root.unmount();
   });
 
   test("a merged-away node explains itself instead of failing", async () => {
     installFetch([[/\/api\/v1\/nodes\/7$/, { error: "not_found" }, 404]]);
     const { el, root } = render();
-    root.render(<RedPage go={vi.fn()} node={7} />);
+    root.render(<RedPage go={vi.fn()} node={7} totals={null} />);
     await vi.waitFor(() =>
       expect(el.textContent).toContain("Pudo fusionarse con otro"),
     );
@@ -570,6 +655,7 @@ describe("web ui", () => {
               name: "Crimen organizado",
               description: "Las organizaciones y sus hechos.",
               series: "Extorsión",
+              month: 12,
             },
             {
               domain: "el-nino",
@@ -577,30 +663,12 @@ describe("web ui", () => {
               name: "Fenómeno El Niño",
               description: "",
               series: null,
+              month: 1,
             },
           ],
         },
       ],
-      [
-        /\/api\/v1\/views\/crimen-organizado\/crimen$/,
-        {
-          figures: { stories: 120, pending: 7, nodes: 40, edges: 15 },
-          storiesByWeek: [],
-          factsByType: [{ type: "extorsion", count: 3 }],
-          actors: [
-            { id: 1, name: "Clan Norte", type: "organization", degree: 4 },
-          ],
-          recent: [
-            {
-              id: 9,
-              ref: "https://diario.pe/nota",
-              outlet: "Diario",
-              published: "2026-11-20",
-              title: "Capturan a cabecilla",
-            },
-          ],
-        },
-      ],
+      [/\/api\/v1\/views\/crimen-organizado\/crimen$/, CRIMEN_SUMMARY],
       [
         /\/api\/v1\/series\/sidpol\.json$/,
         {
@@ -625,31 +693,39 @@ describe("web ui", () => {
     await vi.waitFor(() => expect(el.textContent).toContain("Clan Norte"));
     expect(el.querySelector("h1")?.textContent).toBe("Crimen organizado");
     expect(el.textContent).toContain("Organización");
-    expect(el.textContent).toContain("4 relaciones");
     expect(el.textContent).toContain("Capturan a cabecilla");
     expect(el.textContent).not.toContain("organization");
     await vi.waitFor(() => expect(el.textContent).toContain("Fuente: SIDPOL"));
     expect(el.textContent).toContain("Total: 9.");
+    expect(el.querySelector(".answer")?.textContent).toBe(
+      "6 denuncias de extorsión en octubre, +100 % frente a setiembre. Clan Norte es el actor con más relaciones: 4, 1 revisada.",
+    );
 
     const link = (text: string) =>
       [...el.querySelectorAll("a")].find((a) => a.textContent === text)!;
-    expect(link("Clan Norte").getAttribute("href")).toBe("/red/1");
-    link("Clan Norte").click();
+    const actor = el.querySelector<HTMLAnchorElement>(".actor-row")!;
+    expect(actor.getAttribute("href")).toBe("/red/1");
+    actor.click();
     expect(go).toHaveBeenLastCalledWith({ page: "red", node: 1 });
     link("Ver por departamento en el mapa").click();
     expect(go).toHaveBeenLastCalledWith({
       page: "mapa",
       modalidad: "Extorsión",
     });
-    link("Buscar en la red de esta área").click();
+    link("Abrir la red del área").click();
     expect(go).toHaveBeenLastCalledWith({
       page: "red",
       area: "crimen-organizado",
     });
-    expect(el.textContent).toContain("7 notas esperan revisión");
-    button(el, "Revisar")!.click();
+    expect(el.textContent).toContain("7 notas del área esperan revisión");
+    link("Ir a Revisión").click();
     expect(go).toHaveBeenLastCalledWith({ page: "revision" });
-    link("Fenómeno El Niño").click();
+    const rail = [...el.querySelectorAll<HTMLAnchorElement>(".rail-item")];
+    expect(rail.map((a) => a.textContent)).toEqual([
+      "Crimen organizado12 notas nuevas este mes",
+      "Fenómeno El Niño1 nota nueva este mes",
+    ]);
+    rail[1]!.click();
     expect(go).toHaveBeenLastCalledWith({
       page: "vistas",
       domain: "el-nino",
@@ -670,6 +746,7 @@ describe("web ui", () => {
               name: "Vista A",
               description: "",
               series: null,
+              month: 0,
             },
             {
               domain: "b",
@@ -677,6 +754,7 @@ describe("web ui", () => {
               name: "Vista B",
               description: "",
               series: null,
+              month: 0,
             },
           ],
         },
@@ -684,7 +762,14 @@ describe("web ui", () => {
       [
         /\/api\/v1\/views\/[ab]\/[ab]$/,
         {
-          figures: { stories: 0, pending: 0, nodes: 0, edges: 0 },
+          figures: {
+            stories: 0,
+            storiesThisMonth: 0,
+            pending: 0,
+            nodes: 0,
+            edges: 0,
+            reviewedEdges: 0,
+          },
           storiesByWeek: [],
           factsByType: [],
           actors: [],
@@ -721,30 +806,12 @@ describe("web ui", () => {
               name: "Crimen organizado",
               description: "Las organizaciones y sus hechos.",
               series: "Extorsión",
+              month: 12,
             },
           ],
         },
       ],
-      [
-        /\/api\/v1\/views\/crimen-organizado\/crimen$/,
-        {
-          figures: { stories: 120, pending: 7, nodes: 40, edges: 15 },
-          storiesByWeek: [],
-          factsByType: [{ type: "extorsion", count: 3 }],
-          actors: [
-            { id: 1, name: "Clan Norte", type: "organization", degree: 4 },
-          ],
-          recent: [
-            {
-              id: 9,
-              ref: "https://diario.pe/nota",
-              outlet: "Diario",
-              published: "2026-11-20",
-              title: "Capturan a cabecilla",
-            },
-          ],
-        },
-      ],
+      [/\/api\/v1\/views\/crimen-organizado\/crimen$/, CRIMEN_SUMMARY],
       [
         /\/api\/v1\/series\/sidpol\.json$/,
         {

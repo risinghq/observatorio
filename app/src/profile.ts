@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import type { AppDatabase } from "./db/index.ts";
@@ -12,10 +12,6 @@ import {
   nodes,
 } from "./db/schema.ts";
 import { domainList, splitDomains } from "./node-domains.ts";
-
-// The types that act: senior staff ask who is behind a fact, so places,
-// subjects and facts are not ranked as actors.
-export const ACTOR_TYPES = ["organization", "person", "company"];
 
 // D1 binds at most 100 parameters. A hub has hundreds of relations, so every
 // query below selects the node's edges with a subquery on its id, never with
@@ -60,6 +56,8 @@ export type Relation = {
   validTo: string | null;
   /** The strongest confidence among the evidence, or null with none. */
   confidence: string | null;
+  /** That confidence's rank in its domain, 1 the strongest. */
+  rank: number | null;
   /** True once a reviewer vouches for at least one piece of evidence. */
   reviewed: boolean;
   evidence: Evidence[];
@@ -168,6 +166,7 @@ export async function nodeProfile(db: AppDatabase, id: number) {
       validFrom: e.validFrom,
       validTo: e.validTo,
       confidence: rows[0]?.confidence ?? null,
+      rank: rows[0]?.rank ?? null,
       reviewed: rows.some((x) => x.reviewed),
       evidence: rows,
     };
@@ -186,34 +185,4 @@ export async function nodeProfile(db: AppDatabase, id: number) {
     },
     relations,
   };
-}
-
-/** The actors with the most relations, in one domain or in all of them. */
-export async function topActors(
-  db: AppDatabase,
-  { domain, limit }: { domain?: string; limit: number },
-) {
-  const degree = count(edges.id);
-  return db
-    .select({
-      id: nodes.id,
-      name: nodes.name,
-      type: nodes.type,
-      departamento: nodes.departamento,
-      degree,
-    })
-    .from(nodes)
-    .innerJoin(
-      edges,
-      or(eq(edges.sourceId, nodes.id), eq(edges.targetId, nodes.id)),
-    )
-    .where(
-      and(
-        inArray(nodes.type, ACTOR_TYPES),
-        domain ? eq(edges.typeDomain, domain) : undefined,
-      ),
-    )
-    .groupBy(nodes.id)
-    .orderBy(desc(degree), asc(nodes.name))
-    .limit(limit);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { apiGet, hasRole, typeName, type Me } from "../api.ts";
@@ -19,24 +19,43 @@ type View = {
   name: string;
   description: string;
   series: string | null;
+  /** The domain's stories published this month. */
+  month: number;
 };
 
 type Summary = {
   view: View;
-  figures: { stories: number; pending: number; nodes: number; edges: number };
+  figures: {
+    stories: number;
+    storiesThisMonth: number;
+    pending: number;
+    nodes: number;
+    edges: number;
+    reviewedEdges: number;
+  };
   storiesByWeek: { week: string; count: number }[];
   factsByType: { type: string; count: number }[];
-  actors: { id: number; name: string; type: string; degree: number }[];
+  actors: {
+    id: number;
+    name: string;
+    type: string;
+    degree: number;
+    reviewed: number;
+  }[];
   recent: {
     id: number;
     ref: string;
     outlet: string;
     published: string | null;
     title: string;
+    reviewed: boolean;
   }[];
 };
 
 type Bar = { label: string; value: number };
+
+/** The national series of a view's modality: its last months, oldest first. */
+export type Series = { modality: string; months: string[]; values: number[] };
 
 const WEEKS = 12;
 const MONTHS = 12;
@@ -51,6 +70,70 @@ function pickView(views: View[], domain?: string, code?: string): View {
   const wanted =
     domain && code ? `${domain}/${code}` : localStorage.getItem(LAST_VIEW);
   return views.find((v) => viewKey(v) === wanted) ?? views[0]!;
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${formatCount(n)} ${n === 1 ? one : many}`;
+}
+
+const MONTH_LONG = new Intl.DateTimeFormat("es-PE", {
+  month: "long",
+  timeZone: "UTC",
+});
+
+/** "2026-10" as "octubre"; some ICU builds capitalise es-PE month names. */
+function longMonth(month: string): string {
+  return MONTH_LONG.format(new Date(`${month}-01T00:00:00Z`)).toLowerCase();
+}
+
+/** The month and year in Peru, as "Noviembre 2026". */
+function currentMonth(now: Date): string {
+  const parts = new Intl.DateTimeFormat("es-PE", {
+    month: "long",
+    year: "numeric",
+    timeZone: "America/Lima",
+  }).formatToParts(now);
+  const month = parts.find((p) => p.type === "month")!.value;
+  const year = parts.find((p) => p.type === "year")!.value;
+  return `${month[0]!.toUpperCase()}${month.slice(1)} ${year}`;
+}
+
+/** The change from the month before to the last month, in whole percent. */
+function lastChange(series: Series): number | null {
+  const last = series.values.at(-1);
+  const prev = series.values.at(-2);
+  if (last === undefined || !prev) return null;
+  return Math.round(((last - prev) / prev) * 100);
+}
+
+function signed(n: number): string {
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCount(Math.abs(n))} %`;
+}
+
+/** The two sentences that open a view: the month's figure, then its top actor. */
+export function viewAnswer(
+  summary: Summary,
+  series: Series | null,
+  now: Date,
+): string {
+  let first: string;
+  const last = series?.values.at(-1);
+  if (series && last !== undefined) {
+    const change = lastChange(series);
+    const versus =
+      change === null
+        ? ""
+        : `, ${signed(change)} frente a ${longMonth(series.months.at(-2)!)}`;
+    first = `${plural(last, "denuncia", "denuncias")} de ${series.modality.toLowerCase()} en ${longMonth(series.months.at(-1)!)}${versus}.`;
+  } else {
+    const month = currentMonth(now).split(" ")[0]!.toLowerCase();
+    first = `${plural(summary.figures.storiesThisMonth, "nota recogida", "notas recogidas")} en ${month}.`;
+  }
+  const top = summary.actors[0];
+  const second = top
+    ? `${top.name} es el actor con más relaciones: ${formatCount(top.degree)}, ${formatCount(top.reviewed)} ${top.reviewed === 1 ? "revisada" : "revisadas"}.`
+    : "Todavía no hay relaciones en esta área.";
+  return `${first} ${second}`;
 }
 
 export function VistasPage({
@@ -93,23 +176,26 @@ export function VistasPage({
   }
 
   return (
-    <div className="page">
-      {views.length > 1 && (
-        <nav className="tabs" aria-label="Vistas guardadas">
-          {views.map((v) => (
-            <PlaceLink
-              key={viewKey(v)}
-              to={{ page: "vistas", domain: v.domain, code: v.code }}
-              go={go}
-              className={v === view ? "tab active" : "tab"}
-            >
-              <span aria-current={v === view ? "page" : undefined}>
-                {v.name}
-              </span>
-            </PlaceLink>
-          ))}
-        </nav>
-      )}
+    <div className="vistas">
+      <nav className="rail" aria-labelledby="rail-title">
+        <h2 id="rail-title" className="rail-title">
+          Áreas
+        </h2>
+        {views.map((v) => (
+          <PlaceLink
+            key={viewKey(v)}
+            to={{ page: "vistas", domain: v.domain, code: v.code }}
+            go={go}
+            className="rail-item"
+            current={v === view}
+          >
+            <span className="rail-name">{v.name}</span>
+            <span className="rail-meta">
+              {plural(v.month, "nota nueva", "notas nuevas")} este mes
+            </span>
+          </PlaceLink>
+        ))}
+      </nav>
       <ViewSummary
         key={viewKey(view)}
         view={view}
@@ -126,6 +212,29 @@ const PRINTED = new Intl.DateTimeFormat("es-PE", {
   year: "numeric",
 });
 
+/** The modality's national counts for the last MONTHS months, or "missing". */
+function useSeries(modality: string | null): Series | "missing" | null {
+  const [series, setSeries] = useState<Series | "missing" | null>(null);
+  useEffect(() => {
+    if (!modality) return;
+    getSeries<SeriesIndex>("sidpol.json")
+      .then(async (index) => {
+        const entry = index.modalities.find((m) => m.name === modality);
+        if (!entry) throw new Missing(modality);
+        const counts = await getSeries<Counts>(entry.file);
+        const totals = nationalByMonth(counts, index.months.length);
+        const from = Math.max(0, index.months.length - MONTHS);
+        setSeries({
+          modality,
+          months: index.months.slice(from),
+          values: totals.slice(from),
+        });
+      })
+      .catch(() => setSeries("missing"));
+  }, [modality]);
+  return series;
+}
+
 function ViewSummary({
   view,
   canReview,
@@ -136,18 +245,19 @@ function ViewSummary({
   go: Go;
 }) {
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [weeks, setWeeks] = useState<Bar[]>([]);
   const [notes, setNotes] = useState("");
   const [printed, setPrinted] = useState<Date | null>(null);
+  const [opened] = useState(() => new Date());
   const [error, setError] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const loaded = useSeries(view.series);
+  const series = loaded === "missing" ? null : loaded;
 
   useEffect(() => {
     apiGet<Summary>(`/api/v1/views/${view.domain}/${view.code}`)
       .then((s) => {
         setPrinted(new Date());
         setSummary(s);
-        setWeeks(weekBars(s.storiesByWeek, new Date()));
       })
       .catch(() => setError("No se pudo cargar el resumen de esta vista."));
   }, [view.domain, view.code]);
@@ -165,6 +275,7 @@ function ViewSummary({
     dialog.current?.close();
     window.print();
   };
+  const now = printed ?? opened;
 
   return (
     <section className="vista">
@@ -185,10 +296,11 @@ function ViewSummary({
         )}
       </div>
       <header className="vista-head">
-        <div>
+        <div className="vista-title">
+          <p className="eyebrow">{currentMonth(now)} · Vista del área</p>
           <h1>{view.name}</h1>
-          {view.description && (
-            <p className="vista-description">{view.description}</p>
+          {summary && (
+            <p className="answer">{viewAnswer(summary, series, now)}</p>
           )}
         </div>
         <div className="vista-actions">
@@ -200,6 +312,16 @@ function ViewSummary({
           >
             Imprimir informe
           </button>
+          <p className="vista-links">
+            <PlaceLink to={{ page: "red", area: view.domain }} go={go}>
+              Abrir la red del área
+            </PlaceLink>
+            {view.series && (
+              <PlaceLink to={{ page: "mapa", modalidad: view.series }} go={go}>
+                Ver en el mapa
+              </PlaceLink>
+            )}
+          </p>
         </div>
       </header>
 
@@ -242,59 +364,86 @@ function ViewSummary({
       {!error && !summary && <p className="empty">Cargando resumen…</p>}
       {summary && (
         <>
-          <Figures figures={summary.figures} />
-          <Backlog
+          <Figures figures={summary.figures} series={series} now={now} />
+          <Provisional
             pending={summary.figures.pending}
             canReview={canReview}
             go={go}
           />
           <div className="vista-grid">
-            <Actors actors={summary.actors} go={go} />
-            <Chart
-              title="Notas por semana"
-              caption="Notas recogidas de la prensa, por semana de publicación."
-              bars={weeks}
-              className="report-page"
+            {view.series && (
+              <Monthly modality={view.series} series={loaded} go={go} />
+            )}
+            <Weekly
+              bars={weekBars(summary.storiesByWeek, now)}
+              wide={!view.series}
             />
-            {view.series && <OfficialSeries modality={view.series} go={go} />}
+            <Actors actors={summary.actors} go={go} />
             <Facts facts={summary.factsByType} />
             <Recent recent={summary.recent} />
           </div>
-          <p className="vista-more">
-            <PlaceLink to={{ page: "red", area: view.domain }} go={go}>
-              Buscar en la red de esta área
-            </PlaceLink>
-          </p>
         </>
       )}
     </section>
   );
 }
 
-function Figures({ figures }: { figures: Summary["figures"] }) {
+function Figures({
+  figures,
+  series,
+  now,
+}: {
+  figures: Summary["figures"];
+  series: Series | null;
+  now: Date;
+}) {
+  const month = currentMonth(now).split(" ")[0]!.toLowerCase();
+  const last = series?.values.at(-1);
+  const change = series ? lastChange(series) : null;
   return (
     <div className="report-page">
       <h2 className="print-only">Cifras</h2>
-      <dl className="vista-figures">
+      <dl className="figures">
         <div>
           <dt>Notas recogidas</dt>
           <dd>{formatCount(figures.stories)}</dd>
+          <dd className="figure-note">
+            {formatCount(figures.storiesThisMonth)} en {month}
+          </dd>
         </div>
         <div>
           <dt>Actores y lugares</dt>
           <dd>{formatCount(figures.nodes)}</dd>
+          <dd className="figure-note">en la red del área</dd>
         </div>
         <div>
           <dt>Relaciones revisadas</dt>
-          <dd>{formatCount(figures.edges)}</dd>
+          <dd>{formatCount(figures.reviewedEdges)}</dd>
+          <dd className="figure-note pending">
+            de {formatCount(figures.edges)} propuestas
+          </dd>
         </div>
+        {series && last !== undefined && (
+          <div>
+            <dt>
+              Denuncias de {series.modality.toLowerCase()},{" "}
+              {longMonth(series.months.at(-1)!)}
+            </dt>
+            <dd>{formatCount(last)}</dd>
+            <dd className="figure-note">
+              {change !== null &&
+                `${signed(change)} frente a ${longMonth(series.months.at(-2)!)} · `}
+              SIDPOL
+            </dd>
+          </div>
+        )}
       </dl>
     </div>
   );
 }
 
 /** How much is still unread, so a reader weighs the figures above. */
-function Backlog({
+function Provisional({
   pending,
   canReview,
   go,
@@ -305,19 +454,18 @@ function Backlog({
 }) {
   if (pending === 0) return null;
   return (
-    <p className="vista-backlog">
-      {pending === 1
-        ? "1 nota espera revisión"
-        : `${formatCount(pending)} notas esperan revisión`}
-      ; las cifras pueden cambiar.
+    <p className="provisional">
+      <strong>Provisional</strong>
+      <span>
+        {pending === 1
+          ? "1 nota del área espera revisión"
+          : `${formatCount(pending)} notas del área esperan revisión`}
+        ; las cifras pueden cambiar.
+      </span>
       {canReview && (
-        <button
-          type="button"
-          className="link"
-          onClick={() => go({ page: "revision" })}
-        >
-          Revisar
-        </button>
+        <PlaceLink to={{ page: "revision" }} go={go}>
+          Ir a Revisión
+        </PlaceLink>
       )}
     </p>
   );
@@ -352,154 +500,208 @@ export function weekBars(rows: Summary["storiesByWeek"], today: Date): Bar[] {
   return out;
 }
 
-function OfficialSeries({ modality, go }: { modality: string; go: Go }) {
-  const [bars, setBars] = useState<Bar[] | null>(null);
-  const [missing, setMissing] = useState(false);
+function chartLabel(title: string, bars: Bar[]): string {
+  return `${title}: ${bars.map((b) => `${b.label}, ${formatCount(b.value)}`).join("; ")}`;
+}
 
-  useEffect(() => {
-    getSeries<SeriesIndex>("sidpol.json")
-      .then(async (index) => {
-        const entry = index.modalities.find((m) => m.name === modality);
-        if (!entry) throw new Missing(modality);
-        const counts = await getSeries<Counts>(entry.file);
-        const totals = nationalByMonth(counts, index.months.length);
-        const from = Math.max(0, index.months.length - MONTHS);
-        setBars(
-          index.months.slice(from).map((m, i) => ({
-            label: monthName(m),
-            value: totals[from + i]!,
-          })),
-        );
-      })
-      .catch(() => setMissing(true));
-  }, [modality]);
+function sum(bars: Bar[]): number {
+  return bars.reduce((s, b) => s + b.value, 0);
+}
 
-  const title = `Denuncias de ${modality.toLowerCase()} en el Perú`;
-  if (missing) {
+function Monthly({
+  modality,
+  series,
+  go,
+}: {
+  modality: string;
+  series: Series | "missing" | null;
+  go: Go;
+}) {
+  const title = `Denuncias de ${modality.toLowerCase()}, por mes`;
+  if (series === null || series === "missing") {
     return (
-      <section className="vista-card report-page">
+      <section className="card span-2 report-page">
         <h2>{title}</h2>
         <p className="muted">
-          Las cifras de la Policía todavía no están disponibles aquí.
+          {series === null
+            ? "Cargando cifras…"
+            : "Las cifras de la Policía todavía no están disponibles aquí."}
         </p>
       </section>
     );
   }
-  if (!bars) {
-    return (
-      <section className="vista-card report-page">
-        <h2>{title}</h2>
-        <p className="muted">Cargando cifras…</p>
-      </section>
-    );
-  }
+  const bars = series.months.map((m, i) => ({
+    label: monthName(m).split(" ")[0]!,
+    value: series.values[i]!,
+  }));
+  const max = Math.max(1, ...bars.map((b) => b.value));
   return (
-    <Chart
-      title={title}
-      caption="Denuncias registradas por mes; una denuncia no es un delito comprobado. Fuente: SIDPOL, Policía Nacional del Perú."
-      bars={bars}
-      className="report-page"
-      more={
-        <PlaceLink to={{ page: "mapa", modalidad: modality }} go={go}>
+    <figure className="card chart span-2 report-page">
+      <div className="card-head">
+        <h2>{title}</h2>
+        <span className="card-sub">
+          SIDPOL · {monthName(series.months[0]!)} –{" "}
+          {monthName(series.months.at(-1)!)}
+        </span>
+      </div>
+      <p className="visually-hidden">{chartLabel(title, bars)}</p>
+      <div className="bars monthly" aria-hidden="true">
+        {bars.map((b, i) => {
+          const last = i === bars.length - 1;
+          return (
+            <div
+              key={series.months[i]}
+              className={last ? "bar-col last" : "bar-col"}
+              title={`${b.label}: ${formatCount(b.value)}`}
+            >
+              {last && (
+                <span className="bar-value">{formatCount(b.value)}</span>
+              )}
+              <div
+                className="bar"
+                style={{ height: `${Math.round((b.value / max) * 112)}px` }}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div className="bar-labels" aria-hidden="true">
+        {bars.map((b, i) => (
+          <span key={series.months[i]}>{b.label}</span>
+        ))}
+      </div>
+      <figcaption className="chart-foot">
+        <span>
+          Denuncias registradas por mes; una denuncia no es un delito
+          comprobado. Fuente: SIDPOL, Policía Nacional del Perú. Total:{" "}
+          {formatCount(sum(bars))}.
+        </span>
+        <PlaceLink
+          to={{ page: "mapa", modalidad: modality }}
+          go={go}
+          className="chart-more"
+        >
           Ver por departamento en el mapa
         </PlaceLink>
-      }
-    />
+      </figcaption>
+    </figure>
   );
 }
 
-function Chart({
-  title,
-  caption,
-  bars,
-  className,
-  more,
-}: {
-  title: string;
-  caption: string;
-  bars: Bar[];
-  className?: string;
-  more?: ReactNode;
-}) {
+function Weekly({ bars, wide }: { bars: Bar[]; wide: boolean }) {
+  const title = "Notas por semana";
   const max = Math.max(1, ...bars.map((b) => b.value));
-  const total = bars.reduce((s, b) => s + b.value, 0);
-  const width = 100 / bars.length;
-  const extra = className ? ` ${className}` : "";
   return (
-    <figure className={`vista-card vista-chart${extra}`}>
-      <h2>{title}</h2>
-      <svg
-        viewBox="0 0 100 40"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`${title}: ${bars.map((b) => `${b.label}, ${formatCount(b.value)}`).join("; ")}`}
-      >
-        {bars.map((b, i) => {
-          const h = (b.value / max) * 38;
-          return (
-            <rect
-              key={b.label}
-              x={i * width + width * 0.15}
-              y={40 - h}
-              width={width * 0.7}
-              height={h}
-            >
-              <title>{`${b.label}: ${formatCount(b.value)}`}</title>
-            </rect>
-          );
-        })}
-      </svg>
-      <div className="vista-axis">
+    <figure className={`card chart report-page${wide ? " span-2" : ""}`}>
+      <div className="card-head">
+        <h2>{title}</h2>
+        <span className="card-sub">{WEEKS} semanas</span>
+      </div>
+      <p className="visually-hidden">{chartLabel(title, bars)}</p>
+      <div className="bars weekly" aria-hidden="true">
+        {bars.map((b, i) => (
+          <div
+            key={b.label}
+            className={i === bars.length - 1 ? "bar current" : "bar"}
+            style={{ height: `${Math.round((b.value / max) * 100)}%` }}
+            title={`${b.label}: ${plural(b.value, "nota", "notas")}`}
+          />
+        ))}
+      </div>
+      <div className="axis" aria-hidden="true">
         <span>{bars[0]?.label}</span>
         <span>{bars.at(-1)?.label}</span>
       </div>
-      <figcaption>
-        {caption} Total: {formatCount(total)}.
+      <figcaption className="chart-note">
+        Notas de prensa recogidas, por semana de publicación. Total:{" "}
+        {formatCount(sum(bars))}. La última barra es la semana en curso.
       </figcaption>
-      {more && <p className="vista-chart-more">{more}</p>}
     </figure>
   );
 }
 
 function Actors({ actors, go }: { actors: Summary["actors"]; go: Go }) {
   return (
-    <section className="vista-card report-page">
-      <h2>Actores más conectados</h2>
+    <section className="card report-page">
+      <div className="card-head">
+        <h2>Actores más conectados</h2>
+        <span className="card-sub">relaciones</span>
+      </div>
       {actors.length === 0 ? (
         <p className="muted">Todavía no hay relaciones en esta área.</p>
       ) : (
-        <ol className="vista-list">
-          {actors.map((a) => (
-            <li key={a.id}>
-              <span>
-                <PlaceLink to={{ page: "red", node: a.id }} go={go}>
-                  {a.name}
-                </PlaceLink>{" "}
-                <span className="muted">{typeName(a.type)}</span>
-              </span>
-              <span className="vista-count">
-                {a.degree === 1 ? "1 relación" : `${a.degree} relaciones`}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="rows">
+            {actors.map((a) => (
+              <li key={a.id}>
+                <PlaceLink
+                  to={{ page: "red", node: a.id }}
+                  go={go}
+                  className="actor-row"
+                >
+                  <span className="actor-name">
+                    <span className="name">{a.name}</span>
+                    <span className="type">{typeName(a.type)}</span>
+                  </span>
+                  <ReviewedMeter reviewed={a.reviewed} total={a.degree} />
+                  <span className="num">{formatCount(a.degree)}</span>
+                </PlaceLink>
+              </li>
+            ))}
+          </ol>
+          <p className="legend" aria-hidden="true">
+            <span className="swatch reviewed" />
+            revisadas
+            <span className="swatch unreviewed" />
+            sin revisar
+          </p>
+        </>
       )}
     </section>
   );
 }
 
-function Facts({ facts }: { facts: Summary["factsByType"] }) {
+/** A bar whose solid part is the share of relations a reviewer vouched for. */
+export function ReviewedMeter({
+  reviewed,
+  total,
+}: {
+  reviewed: number;
+  total: number;
+}) {
+  const pct = total > 0 ? Math.round((reviewed / total) * 100) : 0;
   return (
-    <section className="vista-card">
-      <h2>Hechos por tipo</h2>
+    <>
+      <span className="meter" aria-hidden="true">
+        <span style={{ width: `${pct}%` }} />
+      </span>
+      <span className="visually-hidden">
+        {formatCount(reviewed)} de {formatCount(total)} revisadas
+      </span>
+    </>
+  );
+}
+
+function Facts({ facts }: { facts: Summary["factsByType"] }) {
+  const max = Math.max(1, ...facts.map((f) => f.count));
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>Hechos por tipo</h2>
+      </div>
       {facts.length === 0 ? (
         <p className="muted">Todavía no hay hechos en la red.</p>
       ) : (
-        <ul className="vista-list">
+        <ul className="facts">
           {facts.map((f) => (
             <li key={f.type}>
               <span>{typeName(f.type)}</span>
-              <span className="vista-count">{formatCount(f.count)}</span>
+              <span className="num">{formatCount(f.count)}</span>
+              <span className="fact-bar" aria-hidden="true">
+                <span
+                  style={{ width: `${Math.round((f.count / max) * 100)}%` }}
+                />
+              </span>
             </li>
           ))}
         </ul>
@@ -511,20 +713,30 @@ function Facts({ facts }: { facts: Summary["factsByType"] }) {
 const DAY = new Intl.DateTimeFormat("es-PE", {
   day: "numeric",
   month: "short",
-  year: "numeric",
   timeZone: "UTC",
 });
 
+export function ReviewChip({ reviewed }: { reviewed: boolean }) {
+  return (
+    <span className={reviewed ? "status reviewed" : "status unreviewed"}>
+      {reviewed ? "Revisada" : "Sin revisar"}
+    </span>
+  );
+}
+
 function Recent({ recent }: { recent: Summary["recent"] }) {
   return (
-    <section className="vista-card vista-wide report-page">
-      <h2>Últimas notas</h2>
+    <section className="card report-page">
+      <div className="card-head">
+        <h2>Notas más recientes</h2>
+        <span className="card-sub">prensa</span>
+      </div>
       {recent.length === 0 ? (
         <p className="muted">Todavía no hay notas recogidas.</p>
       ) : (
-        <ul className="vista-list">
+        <ul className="rows">
           {recent.map((d) => (
-            <li key={d.id}>
+            <li key={d.id} className="story">
               {/^https?:\/\//.test(d.ref) ? (
                 <a href={d.ref} target="_blank" rel="noreferrer">
                   {d.title}
@@ -532,9 +744,12 @@ function Recent({ recent }: { recent: Summary["recent"] }) {
               ) : (
                 <span>{d.title}</span>
               )}
-              <span className="muted">
-                {d.outlet}
-                {d.published && ` · ${DAY.format(new Date(d.published))}`}
+              <span className="story-meta">
+                <span>
+                  {d.outlet}
+                  {d.published && ` · ${DAY.format(new Date(d.published))}`}
+                </span>
+                <ReviewChip reviewed={d.reviewed} />
               </span>
             </li>
           ))}

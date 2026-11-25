@@ -1,10 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
-import { hasRole } from "./api.ts";
+import { apiGet, hasRole } from "./api.ts";
 import type { Session } from "./auth/session.ts";
 import { GestionPage } from "./pages/Gestion.tsx";
 import { ManualPage } from "./pages/Manual.tsx";
-import { RedPage } from "./pages/Red.tsx";
+import { RedPage, type NetworkTotals } from "./pages/Red.tsx";
 import { RevisionPage } from "./pages/Revision.tsx";
 import { VistasPage } from "./pages/Vistas.tsx";
 import { usePlace, type Place } from "./router.ts";
@@ -30,6 +30,7 @@ export function App({
   logout: () => void;
 }) {
   const [asked, go] = usePlace();
+  const totals = useNetworkTotals();
   const me = session.user;
   const pages = PAGES.filter((p) => hasRole(me, p.role));
   const place: Place = pages.some((p) => p.page === asked.page)
@@ -60,6 +61,11 @@ export function App({
             </button>
           ))}
         </nav>
+        {totals?.dataAsOf && (
+          <span className="data-as-of">
+            Datos al {formatDay(totals.dataAsOf)}
+          </span>
+        )}
         {session.mode === "cloud" && (
           <button type="button" className="signout" onClick={logout}>
             Salir
@@ -71,7 +77,12 @@ export function App({
           <VistasPage me={me} go={go} domain={place.domain} code={place.code} />
         )}
         {place.page === "red" && (
-          <RedPage go={go} area={place.area} node={place.node} />
+          <RedPage
+            go={go}
+            area={place.area}
+            node={place.node}
+            totals={totals}
+          />
         )}
         {place.page === "mapa" && (
           <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
@@ -84,4 +95,26 @@ export function App({
       </main>
     </div>
   );
+}
+
+/** The network's size and newest story, read once per session. */
+function useNetworkTotals(): NetworkTotals | null {
+  const [totals, setTotals] = useState<NetworkTotals | null>(null);
+  useEffect(() => {
+    apiGet<NetworkTotals>("/api/v1/network")
+      .then(setTotals)
+      .catch(() => setTotals(null));
+  }, []);
+  return totals;
+}
+
+const DAY = new Intl.DateTimeFormat("es-PE", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function formatDay(iso: string): string {
+  return DAY.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 }
