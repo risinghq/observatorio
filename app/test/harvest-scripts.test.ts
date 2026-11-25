@@ -54,6 +54,31 @@ describe("feeds", () => {
     expect(item?.published).toBe("2026-11-24");
   });
 
+  test("news sitemap entries take the news title and date", () => {
+    const xml = `<?xml version="1.0"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+<url>
+  <loc>https://x.pe/huaico?outputType=xml</loc>
+  <lastmod>2026-11-25T09:00:00-05:00</lastmod>
+  <news:news>
+    <news:publication_date>2026-11-23T22:10:00-05:00</news:publication_date>
+    <news:title><![CDATA[Huaico en Chosica]]></news:title>
+  </news:news>
+</url>
+<url><loc>https://x.pe/sin-titulo</loc></url>
+</urlset>`;
+    expect(parseFeed(xml, "X")).toEqual([
+      {
+        ref: "https://x.pe/huaico",
+        outlet: "X",
+        title: "Huaico en Chosica",
+        published: "2026-11-23",
+        description: "",
+      },
+    ]);
+  });
+
   test("a non-web link has no ref", () => {
     expect(canonicalRef("javascript:alert(1)")).toBeNull();
   });

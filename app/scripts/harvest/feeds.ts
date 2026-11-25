@@ -27,6 +27,28 @@ export const SOURCES: Source[] = [
   },
 ];
 
+// Google News sitemaps that list each section's stories of the last few days,
+// further back than the feeds reach. `--backfill` reads them.
+export const BACKFILL: Source[] = [
+  ...["lima", "peru", "politica"].map((s) => ({
+    outlet: "El Comercio",
+    url: `https://elcomercio.pe/sitemap/news/${s}/?outputType=xml`,
+  })),
+  ...["peru", "edicion"].map((s) => ({
+    outlet: "Correo",
+    url: `https://diariocorreo.pe/sitemap/news/${s}/?outputType=xml`,
+  })),
+  {
+    outlet: "Trome",
+    url: "https://trome.com/sitemap/news/actualidad/?outputType=xml",
+  },
+  ...["sociedad", "politica"].map((s) => ({
+    outlet: "La República",
+    url: `https://larepublica.pe/sitemap/${s}.xml`,
+  })),
+  { outlet: "Andina", url: "https://andina.pe/agencia/news-sitemap.xml" },
+];
+
 export type FeedItem = {
   ref: string;
   outlet: string;
@@ -113,7 +135,7 @@ function atomLink(v: unknown): string {
   return alt?.["@href"] ?? "";
 }
 
-/** Reads an RSS 2.0 or Atom feed into items. */
+/** Reads an RSS 2.0 or Atom feed, or a Google News sitemap, into items. */
 export function parseFeed(xml: string, outlet: string): FeedItem[] {
   const doc = parser.parse(xml);
   const out: FeedItem[] = [];
@@ -148,6 +170,15 @@ export function parseFeed(xml: string, outlet: string): FeedItem[] {
       entry.title,
       entry.published ?? entry.updated,
       entry.content ?? entry.summary,
+    );
+  }
+  for (const url of list(doc?.urlset?.url)) {
+    const news = url["news:news"] ?? {};
+    push(
+      str(url.loc),
+      news["news:title"],
+      news["news:publication_date"] ?? url.lastmod,
+      "",
     );
   }
   return out;

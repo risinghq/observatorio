@@ -54,6 +54,7 @@ cd app
 bun run harvest --dry-run --limit 3   # prints what it would send, writes nothing
 bun run harvest                       # up to 40 new stories, Sonnet
 bun run harvest --limit 500 --concurrency 8
+bun run harvest --backfill --limit 1000   # also the outlets' news sitemaps
 bun run harvest --tagger deepseek --model deepseek-flash
 ```
 
@@ -69,4 +70,6 @@ database. The deploy writes `catalogs/*.yaml` to D1 on every push to `master`.
 - A domain is harvested when its catalog has a `harvest` section. `description`
   guides the model. `keywords` and `exclude` are word starts in lowercase
   without accents.
-- A new outlet is one entry in `SOURCES`. Only public RSS or Atom feeds work.
+- A new outlet is one entry in `SOURCES`. Public RSS and Atom feeds work, and so
+  do Google News sitemaps. `BACKFILL` lists the sitemaps that `--backfill` adds;
+  they reach a few days to a week further back than the feeds.
