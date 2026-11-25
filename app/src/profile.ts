@@ -23,6 +23,10 @@ export const ACTOR_TYPES = ["organization", "person", "company"];
 
 const other = alias(nodes, "other");
 
+function sameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 function touches(id: number) {
   return or(eq(edges.sourceId, id), eq(edges.targetId, id));
 }
@@ -173,7 +177,11 @@ export async function nodeProfile(db: AppDatabase, id: number) {
     node: {
       ...row,
       domains: splitDomains(row.domains),
-      aliases: aliasRows.map((a) => a.alias),
+      // A machine-made node holds its own name as an alias, so no other node
+      // takes it; the profile lists only the other names.
+      aliases: aliasRows
+        .map((a) => a.alias)
+        .filter((a) => !sameName(a, row.name)),
       attributes,
     },
     relations,
