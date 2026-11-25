@@ -177,7 +177,8 @@ h1 {
   white-space: nowrap;
 }
 
-button {
+button,
+a.button {
   font: inherit;
   font-size: var(--text-sm);
   padding: var(--space-2) var(--space-3);
@@ -188,11 +189,17 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+a.button {
+  text-decoration: none;
+}
+
+button:hover,
+a.button:hover {
   border-color: oklch(0.8 0.02 255);
 }
 
 button:focus-visible,
+a.button:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--accent);

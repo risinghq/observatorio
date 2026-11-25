@@ -10,6 +10,7 @@ import type { Config } from "./config.ts";
 import { filteredGraph, graphStats } from "./graph.ts";
 import { harvestRoutes } from "./harvest.ts";
 import { recomputeLayout } from "./layout.ts";
+import { networkWorkbook } from "./network-sheet.ts";
 import { createReviewApi } from "./review-api.ts";
 import type { AppDatabase } from "./db/index.ts";
 import {
@@ -309,6 +310,17 @@ export function createApi(
       headers: {
         "content-type": "application/zip",
         "content-disposition": 'attachment; filename="observatorio-export.zip"',
+      },
+    });
+  });
+
+  api.get("/export.xlsx", async () => {
+    const book = await networkWorkbook(db);
+    return new Response(book as unknown as BodyInit, {
+      headers: {
+        "content-type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition": 'attachment; filename="observatorio-red.xlsx"',
       },
     });
   });
