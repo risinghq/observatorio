@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { alias } from "drizzle-orm/sqlite-core";
 import { parse } from "csv-parse/sync";
@@ -8,6 +8,7 @@ import type { AppDatabase } from "./db/index.ts";
 import {
   aliases,
   claims,
+  confidenceLevels,
   documentExclusions,
   documents,
   edgeEvidence,
@@ -20,6 +21,7 @@ import {
   type ReviewStatus,
 } from "./db/schema.ts";
 import {
+  aliasOwner,
   getOrCreateDocument,
   insertEdge,
   insertNode,
@@ -377,22 +379,58 @@ async function confirmOne(
     );
   }
 
-  let edge = await db
+  const edgeId = await attachEvidence(
+    db,
+    claim,
+    row.subjectNode,
+    row.objectNode,
+    {
+      confidence: claim.confidence,
+      reviewed: true,
+      validFrom,
+      validTo,
+    },
+  );
+  await db
+    .update(claims)
+    .set({ status: "confirmed", edgeId })
+    .where(eq(claims.id, id));
+  await log(db, actor, "claim.confirm", "claim", id, { edgeId });
+}
+
+/**
+ * The edge the claim states, created when the network lacks it, with the
+ * claim's document as one more piece of its evidence.
+ */
+async function attachEvidence(
+  db: DB,
+  claim: typeof claims.$inferSelect,
+  sourceId: number,
+  targetId: number,
+  opts: {
+    confidence: string;
+    reviewed: boolean;
+    validFrom?: string;
+    validTo?: string;
+  },
+): Promise<number> {
+  const { validFrom, validTo } = opts;
+  const edge = await db
     .select()
     .from(edges)
     .where(
       and(
-        eq(edges.sourceId, row.subjectNode),
-        eq(edges.targetId, row.objectNode),
+        eq(edges.sourceId, sourceId),
+        eq(edges.targetId, targetId),
         eq(edges.typeDomain, claim.typeDomain),
         eq(edges.type, claim.type),
       ),
     )
     .get();
   if (!edge) {
-    const edgeId = await insertEdge(db, {
-      sourceId: row.subjectNode,
-      targetId: row.objectNode,
+    return insertEdge(db, {
+      sourceId,
+      targetId,
       domain: claim.typeDomain,
       type: claim.type,
       validFrom,
@@ -400,48 +438,48 @@ async function confirmOne(
       evidence: [
         {
           documentId: claim.documentId,
-          confidence: claim.confidence,
+          confidence: opts.confidence,
           excerpt: claim.excerpt,
+          reviewed: opts.reviewed,
         },
       ],
     });
-    edge = (await db.select().from(edges).where(eq(edges.id, edgeId)).get())!;
-  } else {
-    const have = await db
-      .select({ id: edgeEvidence.id })
-      .from(edgeEvidence)
-      .where(
-        and(
-          eq(edgeEvidence.edgeId, edge.id),
-          eq(edgeEvidence.documentId, claim.documentId),
-        ),
-      )
-      .get();
-    if (!have) {
-      await db.insert(edgeEvidence).values({
-        edgeId: edge.id,
-        documentId: claim.documentId,
-        confidenceDomain: claim.typeDomain,
-        confidence: claim.confidence,
-        excerpt: claim.excerpt,
-      });
-    }
-    if (validFrom !== undefined || validTo !== undefined) {
-      await db
-        .update(edges)
-        .set({
-          validFrom: validFrom ?? edge.validFrom,
-          validTo: validTo ?? edge.validTo,
-        })
-        .where(eq(edges.id, edge.id));
-    }
   }
-
-  await db
-    .update(claims)
-    .set({ status: "confirmed", edgeId: edge.id })
-    .where(eq(claims.id, id));
-  await log(db, actor, "claim.confirm", "claim", id, { edgeId: edge.id });
+  const have = await db
+    .select({ id: edgeEvidence.id, reviewed: edgeEvidence.reviewed })
+    .from(edgeEvidence)
+    .where(
+      and(
+        eq(edgeEvidence.edgeId, edge.id),
+        eq(edgeEvidence.documentId, claim.documentId),
+      ),
+    )
+    .get();
+  if (have && opts.reviewed && !have.reviewed) {
+    await db
+      .update(edgeEvidence)
+      .set({ reviewed: true, confidence: opts.confidence })
+      .where(eq(edgeEvidence.id, have.id));
+  } else if (!have) {
+    await db.insert(edgeEvidence).values({
+      edgeId: edge.id,
+      documentId: claim.documentId,
+      confidenceDomain: claim.typeDomain,
+      confidence: opts.confidence,
+      excerpt: claim.excerpt,
+      reviewed: opts.reviewed,
+    });
+  }
+  if (validFrom !== undefined || validTo !== undefined) {
+    await db
+      .update(edges)
+      .set({
+        validFrom: validFrom ?? edge.validFrom,
+        validTo: validTo ?? edge.validTo,
+      })
+      .where(eq(edges.id, edge.id));
+  }
+  return edge.id;
 }
 
 export function confirmClaims(
@@ -474,6 +512,360 @@ export function rejectClaims(
       .set({ status: "rejected" })
       .where(eq(claims.id, id));
     await log(db, actor, "claim.reject", "claim", id);
+  });
+}
+
+export type Resolution = {
+  linked: number;
+  created: number;
+  facts: number;
+  left: number;
+};
+
+/**
+ * The harvest's machine pass over one stored story: link each proposed
+ * mention to the domain node it names, create a node for a mention a claim
+ * needs, and add each claim with two linked ends to the network as
+ * unreviewed evidence at the domain's weakest confidence level. What it
+ * cannot settle stays proposed for a reviewer.
+ */
+export async function resolveDocument(
+  db: DB,
+  config: Config,
+  actor: string,
+  documentId: number,
+  domain: string,
+): Promise<Resolution> {
+  const result: Resolution = { linked: 0, created: 0, facts: 0, left: 0 };
+  const docClaims = await db
+    .select()
+    .from(claims)
+    .where(
+      and(
+        eq(claims.documentId, documentId),
+        eq(claims.typeDomain, domain),
+        eq(claims.status, "proposed"),
+      ),
+    );
+  const needed = new Set(
+    docClaims.flatMap((c) => [c.subjectMentionId, c.objectMentionId]),
+  );
+  const docMentions = (
+    await db
+      .select({ mention: mentions, docDomain: documents.domain })
+      .from(mentions)
+      .innerJoin(documents, eq(documents.id, mentions.documentId))
+      .where(eq(mentions.documentId, documentId))
+  ).filter((r) => (r.mention.domain ?? r.docDomain) === domain);
+
+  const nodeOf = new Map<number, number>();
+  for (const { mention: m } of docMentions) {
+    if (m.nodeId !== null) nodeOf.set(m.id, m.nodeId);
+    if (m.status !== "proposed") continue;
+    let nodeId = await matchNode(db, domain, m.proposedName, m.proposedType);
+    if (nodeId !== null) {
+      result.linked++;
+    } else if (needed.has(m.id) && m.proposedType) {
+      nodeId = await machineNode(
+        db,
+        config,
+        domain,
+        m.proposedName,
+        m.proposedType,
+      );
+      if (nodeId !== null) result.created++;
+    }
+    if (nodeId === null) continue;
+    nodeOf.set(m.id, nodeId);
+    await db
+      .update(mentions)
+      .set({ nodeId, status: "linked" })
+      .where(eq(mentions.id, m.id));
+  }
+
+  const weakest = await db
+    .select({ code: confidenceLevels.code })
+    .from(confidenceLevels)
+    .where(eq(confidenceLevels.domain, domain))
+    .orderBy(desc(confidenceLevels.rank))
+    .limit(1)
+    .get();
+  for (const claim of docClaims) {
+    const source = nodeOf.get(claim.subjectMentionId);
+    const target = nodeOf.get(claim.objectMentionId);
+    if (
+      !weakest ||
+      source === undefined ||
+      target === undefined ||
+      source === target
+    ) {
+      result.left++;
+      continue;
+    }
+    try {
+      const edgeId = await attachEvidence(db, claim, source, target, {
+        confidence: weakest.code,
+        reviewed: false,
+      });
+      await db
+        .update(claims)
+        .set({ status: "confirmed", edgeId })
+        .where(eq(claims.id, claim.id));
+      result.facts++;
+    } catch (err) {
+      if (!(err instanceof RuleError)) throw err;
+      result.left++;
+    }
+  }
+  await log(db, actor, "document.resolve", "document", documentId, {
+    domain,
+    ...result,
+  });
+  return result;
+}
+
+/**
+ * The one node of the domain whose name or alias is the mention's name,
+ * preferring the mention's type when the name is shared. SQLite's lower()
+ * folds ASCII only, so "Á" and "á" still differ.
+ */
+async function matchNode(
+  db: DB,
+  domain: string,
+  name: string,
+  type: string | null,
+): Promise<number | null> {
+  const rows = await db
+    .selectDistinct({ id: nodes.id, type: nodes.type })
+    .from(nodes)
+    .leftJoin(aliases, eq(aliases.nodeId, nodes.id))
+    .where(
+      and(
+        eq(nodes.domain, domain),
+        or(
+          sql`lower(${nodes.name}) = lower(${name})`,
+          sql`lower(${aliases.alias}) = lower(${name})`,
+        ),
+      ),
+    );
+  const sameType = rows.filter((r) => r.type === type);
+  if (sameType.length === 1) return sameType[0]!.id;
+  return rows.length === 1 ? rows[0]!.id : null;
+}
+
+/** A node for the mention, or null when the domain's rules refuse it. */
+async function machineNode(
+  db: DB,
+  config: Config,
+  domain: string,
+  name: string,
+  type: string,
+): Promise<number | null> {
+  const aliasFree = (await aliasOwner(db, name)) === null;
+  try {
+    return await insertNode(db, config, {
+      name,
+      domain,
+      type,
+      aliases: aliasFree ? [name] : [],
+    });
+  } catch (err) {
+    if (!(err instanceof RuleError)) throw err;
+    return null;
+  }
+}
+
+/** Stories of the domain after the cursor that still hold proposed claims. */
+export async function unresolvedDocuments(
+  db: DB,
+  domain: string,
+  after: number,
+  limit: number,
+): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({ id: claims.documentId })
+    .from(claims)
+    .where(
+      and(
+        eq(claims.typeDomain, domain),
+        eq(claims.status, "proposed"),
+        sql`${claims.documentId} > ${after}`,
+      ),
+    )
+    .orderBy(claims.documentId)
+    .limit(limit);
+  return rows.map((r) => r.id);
+}
+
+export async function listUnreviewedEvidence(
+  db: DB,
+  domain?: string,
+  page = 0,
+) {
+  const sn = alias(nodes, "sn");
+  const tn = alias(nodes, "tn");
+  return db
+    .select({
+      id: edgeEvidence.id,
+      edgeId: edges.id,
+      domain: edges.typeDomain,
+      type: edges.type,
+      sourceName: sn.name,
+      targetName: tn.name,
+      confidence: edgeEvidence.confidence,
+      suggested: sql<
+        string | null
+      >`(select c.confidence from claims c where c.edge_id = ${edges.id} and c.document_id = ${edgeEvidence.documentId} limit 1)`,
+      excerpt: edgeEvidence.excerpt,
+      documentId: documents.id,
+      documentRef: documents.ref,
+      documentTitle: documents.title,
+      documentOutlet: documents.outlet,
+      documentPublished: documents.published,
+    })
+    .from(edgeEvidence)
+    .innerJoin(edges, eq(edges.id, edgeEvidence.edgeId))
+    .innerJoin(sn, eq(sn.id, edges.sourceId))
+    .innerJoin(tn, eq(tn.id, edges.targetId))
+    .leftJoin(documents, eq(documents.id, edgeEvidence.documentId))
+    .where(
+      and(
+        eq(edgeEvidence.reviewed, false),
+        domain ? eq(edges.typeDomain, domain) : undefined,
+      ),
+    )
+    .orderBy(desc(edgeEvidence.id))
+    .limit(100)
+    .offset(page * 100);
+}
+
+async function requireUnreviewed(db: DB, id: number) {
+  const row = await db
+    .select()
+    .from(edgeEvidence)
+    .where(eq(edgeEvidence.id, id))
+    .get();
+  if (!row) throw new RuleError("not_found", `evidence ${id} not found`);
+  if (row.reviewed) {
+    throw new RuleError("already_reviewed", `evidence ${id} is reviewed`);
+  }
+  return row;
+}
+
+/**
+ * Marks machine evidence as reviewed. Without a confidence, each row takes
+ * the level its claim proposed, when the domain defines it.
+ */
+export function validateEvidence(
+  db: DB,
+  actor: string,
+  ids: number[],
+  confidence?: string,
+): Promise<BatchResult> {
+  return batch(ids, async (id) => {
+    const row = await requireUnreviewed(db, id);
+    const suggested =
+      row.documentId === null
+        ? undefined
+        : (
+            await db
+              .select({ confidence: claims.confidence })
+              .from(claims)
+              .where(
+                and(
+                  eq(claims.edgeId, row.edgeId),
+                  eq(claims.documentId, row.documentId),
+                ),
+              )
+              .get()
+          )?.confidence;
+    const wanted = confidence ?? suggested;
+    const level = wanted
+      ? await db
+          .select({ code: confidenceLevels.code })
+          .from(confidenceLevels)
+          .where(
+            and(
+              eq(confidenceLevels.domain, row.confidenceDomain),
+              eq(confidenceLevels.code, wanted),
+            ),
+          )
+          .get()
+      : undefined;
+    if (confidence && !level) {
+      throw new RuleError(
+        "unknown_confidence",
+        `${row.confidenceDomain} does not define confidence ${confidence}`,
+      );
+    }
+    const code = level?.code ?? row.confidence;
+    await db
+      .update(edgeEvidence)
+      .set({ reviewed: true, confidence: code })
+      .where(eq(edgeEvidence.id, id));
+    await log(db, actor, "evidence.validate", "evidence", id, {
+      edgeId: row.edgeId,
+      confidence: code,
+    });
+  });
+}
+
+/**
+ * Removes machine evidence a reviewer finds wrong: its claims become
+ * rejected, and an edge left without evidence leaves the network.
+ */
+export function rejectEvidence(
+  db: DB,
+  actor: string,
+  ids: number[],
+): Promise<BatchResult> {
+  return batch(ids, async (id) => {
+    const row = await requireUnreviewed(db, id);
+    const stmts: BatchItem<"sqlite">[] = [];
+    if (row.documentId !== null) {
+      stmts.push(
+        db
+          .update(claims)
+          .set({ status: "rejected", edgeId: null })
+          .where(
+            and(
+              eq(claims.edgeId, row.edgeId),
+              eq(claims.documentId, row.documentId),
+            ),
+          ),
+      );
+    }
+    stmts.push(
+      db.delete(edgeEvidence).where(eq(edgeEvidence.id, id)),
+      db
+        .update(claims)
+        .set({ edgeId: null })
+        .where(
+          and(
+            eq(claims.edgeId, row.edgeId),
+            sql`not exists (select 1 from edge_evidence ee where ee.edge_id = ${row.edgeId})`,
+          ),
+        ),
+      db
+        .delete(edges)
+        .where(
+          and(
+            eq(edges.id, row.edgeId),
+            sql`not exists (select 1 from edge_evidence ee where ee.edge_id = ${row.edgeId})`,
+          ),
+        ),
+      db.insert(reviewLog).values({
+        actor,
+        action: "evidence.reject",
+        objectType: "evidence",
+        objectId: String(id),
+        detail: JSON.stringify({
+          edgeId: row.edgeId,
+          documentId: row.documentId,
+        }),
+      }),
+    );
+    await db.batch(stmts as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   });
 }
 
@@ -589,11 +981,12 @@ export async function mergeNodes(
       .where(eq(edgeEvidence.edgeId, e.id));
     for (const ev of evRows) {
       const key = `${existing.id}:${ev.documentId ?? "\0"}`;
+      const kept = { id: edgeEvidence.id, reviewed: edgeEvidence.reviewed };
       const dup =
         plannedEvidence.has(key) ||
         (ev.documentId === null
           ? await db
-              .select({ id: edgeEvidence.id })
+              .select(kept)
               .from(edgeEvidence)
               .where(
                 and(
@@ -603,7 +996,7 @@ export async function mergeNodes(
               )
               .get()
           : await db
-              .select({ id: edgeEvidence.id })
+              .select(kept)
               .from(edgeEvidence)
               .where(
                 and(
@@ -613,6 +1006,14 @@ export async function mergeNodes(
               )
               .get());
       if (dup) {
+        if (typeof dup === "object" && ev.reviewed && !dup.reviewed) {
+          stmts.push(
+            db
+              .update(edgeEvidence)
+              .set({ reviewed: true, confidence: ev.confidence })
+              .where(eq(edgeEvidence.id, dup.id)),
+          );
+        }
         stmts.push(db.delete(edgeEvidence).where(eq(edgeEvidence.id, ev.id)));
       } else {
         plannedEvidence.add(key);
@@ -739,9 +1140,30 @@ export async function deleteDocument(
     .get();
   if (!doc)
     throw new RuleError("not_found", `document ${documentId} not found`);
+  const machineEdges = (
+    await db
+      .select({ edgeId: edgeEvidence.edgeId })
+      .from(edgeEvidence)
+      .where(
+        and(
+          eq(edgeEvidence.documentId, documentId),
+          eq(edgeEvidence.reviewed, false),
+        ),
+      )
+  ).map((r) => r.edgeId);
+  const emptyEdge = sql`not exists (select 1 from edge_evidence ee where ee.edge_id = ${edges.id})`;
   await db.batch([
     db.delete(claims).where(eq(claims.documentId, documentId)),
     db.delete(mentions).where(eq(mentions.documentId, documentId)),
+    db
+      .delete(edgeEvidence)
+      .where(
+        and(
+          eq(edgeEvidence.documentId, documentId),
+          eq(edgeEvidence.reviewed, false),
+        ),
+      ),
+    db.delete(edges).where(and(inArray(edges.id, machineEdges), emptyEdge)),
     db
       .update(edgeEvidence)
       .set({ documentId: null })
@@ -855,7 +1277,7 @@ export async function uploadClosedDocuments(
 
 export async function reviewSummary(db: DB) {
   const n = async (q: Promise<{ c: number } | undefined>) => (await q)?.c ?? 0;
-  const [m, c, d] = await Promise.all([
+  const [m, c, d, e] = await Promise.all([
     n(
       db
         .select({ c: sql<number>`count(*)` })
@@ -880,11 +1302,19 @@ export async function reviewSummary(db: DB) {
         )
         .get(),
     ),
+    n(
+      db
+        .select({ c: sql<number>`count(*)` })
+        .from(edgeEvidence)
+        .where(eq(edgeEvidence.reviewed, false))
+        .get(),
+    ),
   ]);
   return {
     mentions: m,
     claims: c,
     documents: d,
+    evidence: e,
     merges: (await mergeCandidates(db)).length,
   };
 }

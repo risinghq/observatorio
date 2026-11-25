@@ -38,10 +38,12 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   type, the 8 most connected non-event nodes, and the 6 newest stories.
 - `app/src/review.ts` — the review workflow: queue queries, mention link /
   create-node / discard, claim confirm (both mentions linked, edge create or
-  reuse plus evidence), node merge (edges, aliases, attributes move to the
-  survivor), document delete (cascades to mentions and claims, unlinks evidence,
-  records the ref), and closed-CSV upload. Every action writes `review_log` with
-  the acting user.
+  reuse plus evidence), the machine pass that files a harvested story's claims
+  as unreviewed evidence, evidence validate and reject, node merge (edges,
+  aliases, attributes move to the survivor), document delete (cascades to
+  mentions and claims, drops unreviewed evidence and edges it leaves empty,
+  unlinks the rest, records the ref), and closed-CSV upload. Every action writes
+  `review_log` with the acting user.
 - `app/src/review-api.ts` — the `/api/v1/review/*` routes: queues for the
   reader, writes for `analyst`, merges and evidence-backed deletes for
   `supervisor`.
@@ -49,9 +51,11 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   writes through (bearer `HARVEST_TOKEN`; without it the routes answer 404). A
   harvested document arrives with its mentions and claims. The API drops types
   the catalog lacks, persons when `ALLOW_PERSONS=false`, and claims that break
-  an edge type's source and target rules. Nothing reaches the graph until
-  review. `GET /harvest/sources` gives the script the active feeds, and the
-  sitemaps too with `?backfill=1`. [harvest.md](harvest.md) covers the harvest.
+  an edge type's source and target rules, then runs the machine pass; its
+  evidence stays unreviewed until an analyst validates it.
+  `POST /harvest/resolve` runs the pass over stored stories with a cursor.
+  `GET /harvest/sources` gives the script the active feeds, and the sitemaps too
+  with `?backfill=1`. [harvest.md](harvest.md) covers the harvest.
 - `app/src/sources.ts` — `/api/v1/sources`: the outlets' feeds and sitemaps the
   harvest reads, each with its stored documents and latest date. Any member
   reads the list; an admin adds a source or pauses one, and each change writes
@@ -64,11 +68,11 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   alias search), detail with a 1–2 hop neighbourhood and documents behind each
   edge, `documents`, `catalogs`, `graph`, `stats`, `export.zip`, `export.xlsx`,
   `POST /nodes` (analyst), `POST /layout/recompute` (admin).
-- `app/src/network-sheet.ts` — `export.xlsx`: the reviewed network as one
-  workbook for Excel readers. Sheets Relaciones, Evidencia, Nodos and Fuentes
-  name every node and use the catalog names that `app/src/labels.ts` exposes,
-  with no ids. A relation's confidence is its strongest evidence. `export.zip`
-  stays the raw per-table CSV dump.
+- `app/src/network-sheet.ts` — `export.xlsx`: the network as one workbook for
+  Excel readers, each evidence row marked «Revisado» or not. Sheets Relaciones,
+  Evidencia, Nodos and Fuentes name every node and use the catalog names that
+  `app/src/labels.ts` exposes, with no ids. A relation's confidence is its
+  strongest evidence. `export.zip` stays the raw per-table CSV dump.
 - `app/src/xlsx.ts` — a minimal Office Open XML writer over fflate. Text goes in
   as inline strings, which spreadsheets never evaluate as formulas.
 - `app/src/auth.ts` — locally there is no login: the user is the configured

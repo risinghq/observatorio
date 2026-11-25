@@ -185,7 +185,10 @@ export async function addAlias(
   await db.insert(aliases).values({ nodeId, alias });
 }
 
-async function aliasOwner(db: DB, alias: string): Promise<number | null> {
+export async function aliasOwner(
+  db: DB,
+  alias: string,
+): Promise<number | null> {
   const row = await db
     .select({ nodeId: aliases.nodeId })
     .from(aliases)
@@ -198,6 +201,7 @@ export type EvidenceInput = {
   documentId: number;
   confidence: string;
   excerpt?: string;
+  reviewed?: boolean;
 };
 
 export async function insertEdge(
@@ -331,6 +335,7 @@ export async function insertEdge(
       confidenceDomain: input.domain,
       confidence: e.confidence,
       excerpt: e.excerpt ?? "",
+      reviewed: e.reviewed ?? true,
     });
   }
   return edge.id;

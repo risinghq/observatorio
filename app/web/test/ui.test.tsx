@@ -194,6 +194,61 @@ describe("web ui", () => {
     root.unmount();
   });
 
+  test("an analyst validates a harvested fact at the suggested confidence", async () => {
+    installFetch([
+      [/\/api\/v1\/review\/evidence\/validate/, { done: [7], failed: [] }],
+      [/\/api\/v1\/review\/summary/, { evidence: 1 }],
+      [/\/api\/v1\/catalogs/, CATALOGS],
+      [/\/api\/v1\/review\/mentions/, { mentions: [] }],
+      [
+        /\/api\/v1\/review\/evidence/,
+        {
+          evidence: [
+            {
+              id: 7,
+              edgeId: 3,
+              domain: "crimen-organizado",
+              type: "OPERATES_IN",
+              sourceName: "Los Pulpos",
+              targetName: "Trujillo",
+              suggested: "prensa",
+              excerpt: "operan en Trujillo",
+              documentRef: "https://example.org/n",
+              documentTitle: "Nota",
+              documentOutlet: "Medio",
+              documentPublished: "2025-03-01",
+            },
+          ],
+        },
+      ],
+    ]);
+    const { el, root } = render();
+    root.render(<RevisionPage me={{ email: "a@b.c", role: "analyst" }} />);
+    const tab = await vi.waitFor(() => {
+      const found = button(el, "Hechos sin revisar1");
+      expect(found).toBeDefined();
+      return found!;
+    });
+    tab.click();
+    const box = await vi.waitFor(() => {
+      const found = el.querySelector<HTMLInputElement>(
+        'input[aria-label^="Seleccionar Los Pulpos"]',
+      );
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    box.click();
+    await vi.waitFor(() => expect(button(el, "Validar")).toBeDefined());
+    button(el, "Validar")!.click();
+    const post = await vi.waitFor(() => {
+      const found = captured.find((r) => r.url.includes("evidence/validate"));
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(JSON.parse(post.body!)).toEqual({ ids: [7] });
+    root.unmount();
+  });
+
   test("Gestión shows the catalog in Spanish and an admin adds a feed", async () => {
     installFetch([
       [

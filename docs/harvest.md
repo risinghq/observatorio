@@ -1,8 +1,9 @@
 # News harvest
 
-The harvest reads Peruvian outlets' feeds and picks each domain's stories. It
-leaves their mentions and claims in review. Nothing enters the graph until an
-analyst confirms it.
+The harvest reads Peruvian outlets' feeds and picks each domain's stories. A
+machine pass turns their claims into unreviewed facts at the weakest confidence,
+and an analyst validates or discards them.
+[Review](review.md#hechos-sin-revisar) gives the rules.
 
 ## Flow
 
@@ -22,6 +23,9 @@ analyst confirms it.
 5. A story outside a domain is recorded as skipped for that domain. Relevant
    extractions go to `POST /api/v1/harvest/documents`. One document holds the
    source; each domain has its own review proposals.
+6. The API runs the machine pass on the stored story and answers with its
+   counts: `linked`, `created`, `facts` and `left`. A failed pass leaves the
+   story stored with its proposals in review.
 
 The story's text is not stored. Only the link, the model's summary and short
 quotes as evidence are kept. Only public news goes to a tagger; a closed CSV
@@ -61,6 +65,12 @@ bun run harvest --tagger deepseek --model deepseek-flash
 ```
 
 A failed story is not recorded, so the next run tries it again.
+
+Stories stored before the machine pass existed, or ones whose pass failed, are
+resolved with `POST /api/v1/harvest/resolve` and the same token. The body is
+`{domain, after, limit}`: `limit` is at most 50, and `after` is the cursor the
+previous call returned as `next`. Repeat until `documents` is 0. A claim the
+pass cannot place stays in review and does not stall the cursor.
 
 ## Archives
 

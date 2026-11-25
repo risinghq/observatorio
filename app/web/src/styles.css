@@ -513,6 +513,11 @@ tr.paused td {
   text-align: center;
 }
 
+.legend-unreviewed {
+  color: oklch(0.55 0.14 70);
+  font-weight: 600;
+}
+
 button.link {
   margin-left: var(--space-2);
   padding: 0;

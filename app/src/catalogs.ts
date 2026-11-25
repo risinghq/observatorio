@@ -1,3 +1,4 @@
+import type { BatchItem } from "drizzle-orm/batch";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -79,75 +80,65 @@ export function parseCatalog(source: string): Catalog {
   return catalogSchema.parse(parse(source));
 }
 
+// One batch per catalog: a round trip per row made each load take seconds
+// over D1.
 export async function loadCatalog(
   db: AppDatabase,
   catalog: Catalog,
 ): Promise<void> {
   const domain = catalog.domain;
+  const upserts: BatchItem<"sqlite">[] = [];
   for (const t of catalog.node_types) {
-    await db
-      .insert(nodeTypes)
-      .values({
-        domain,
-        code: t.code,
-        parent: t.parent ?? null,
-        prefix: t.prefix,
-        colour: t.colour,
-        isPerson: t.is_person,
-      })
-      .onConflictDoUpdate({
-        target: [nodeTypes.domain, nodeTypes.code],
-        set: {
-          parent: t.parent ?? null,
-          prefix: t.prefix,
-          colour: t.colour,
-          isPerson: t.is_person,
-        },
-      });
+    const row = {
+      parent: t.parent ?? null,
+      prefix: t.prefix,
+      colour: t.colour,
+      isPerson: t.is_person,
+    };
+    upserts.push(
+      db
+        .insert(nodeTypes)
+        .values({ domain, code: t.code, ...row })
+        .onConflictDoUpdate({
+          target: [nodeTypes.domain, nodeTypes.code],
+          set: row,
+        }),
+    );
   }
   for (const e of catalog.edge_types) {
-    await db
-      .insert(edgeTypes)
-      .values({
-        domain,
-        code: e.code,
-        sourceTypes: e.source,
-        targetTypes: e.target,
-        directed: e.directed,
-        hasPeriod: e.period,
-        definition: e.definition,
-      })
-      .onConflictDoUpdate({
-        target: [edgeTypes.domain, edgeTypes.code],
-        set: {
-          sourceTypes: e.source,
-          targetTypes: e.target,
-          directed: e.directed,
-          hasPeriod: e.period,
-          definition: e.definition,
-        },
-      });
+    const row = {
+      sourceTypes: e.source,
+      targetTypes: e.target,
+      directed: e.directed,
+      hasPeriod: e.period,
+      definition: e.definition,
+    };
+    upserts.push(
+      db
+        .insert(edgeTypes)
+        .values({ domain, code: e.code, ...row })
+        .onConflictDoUpdate({
+          target: [edgeTypes.domain, edgeTypes.code],
+          set: row,
+        }),
+    );
   }
   for (const c of catalog.confidence_levels) {
-    await db
-      .insert(confidenceLevels)
-      .values({
-        domain,
-        code: c.code,
-        rank: c.rank,
-        criterion: c.criterion,
-        lineStyle: c.line_style,
-      })
-      .onConflictDoUpdate({
-        target: [confidenceLevels.domain, confidenceLevels.code],
-        set: {
-          rank: c.rank,
-          criterion: c.criterion,
-          lineStyle: c.line_style,
-        },
-      });
+    const row = {
+      rank: c.rank,
+      criterion: c.criterion,
+      lineStyle: c.line_style,
+    };
+    upserts.push(
+      db
+        .insert(confidenceLevels)
+        .values({ domain, code: c.code, ...row })
+        .onConflictDoUpdate({
+          target: [confidenceLevels.domain, confidenceLevels.code],
+          set: row,
+        }),
+    );
   }
-
   for (const [position, v] of catalog.views.entries()) {
     const row = {
       name: v.name,
@@ -155,10 +146,15 @@ export async function loadCatalog(
       series: v.series ?? null,
       position,
     };
-    await db
-      .insert(views)
-      .values({ domain, code: v.code, ...row })
-      .onConflictDoUpdate({ target: [views.domain, views.code], set: row });
+    upserts.push(
+      db
+        .insert(views)
+        .values({ domain, code: v.code, ...row })
+        .onConflictDoUpdate({ target: [views.domain, views.code], set: row }),
+    );
+  }
+  if (upserts.length > 0) {
+    await db.batch(upserts as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   }
 }
 
