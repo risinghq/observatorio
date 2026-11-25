@@ -16,6 +16,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "bun run build:web && wrangler deploy",
     "invite": "bun scripts/invite.ts",
+    "harvest": "bun scripts/harvest.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
@@ -25,6 +26,7 @@
     "@simplewebauthn/server": "^14",
     "csv-parse": "^7.0.3",
     "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
     "graphology": "^0.26.0",
     "graphology-communities-louvain": "^2.0.2",

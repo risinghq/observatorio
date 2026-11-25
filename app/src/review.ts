@@ -75,6 +75,7 @@ export async function listMentions(db: DB, status: ReviewStatus = "proposed") {
     .select({
       id: mentions.id,
       proposedName: mentions.proposedName,
+      proposedType: mentions.proposedType,
       excerpt: mentions.excerpt,
       status: mentions.status,
       nodeId: mentions.nodeId,

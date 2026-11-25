@@ -192,6 +192,7 @@ export const mentions = sqliteTable(
       .references(() => documents.id),
     excerpt: text("excerpt").notNull().default(""),
     proposedName: text("proposed_name").notNull(),
+    proposedType: text("proposed_type"),
     nodeId: integer("node_id").references(() => nodes.id),
     status: text("status", { enum: REVIEW_STATUSES })
       .notNull()
@@ -249,6 +250,15 @@ export const documentExclusions = sqliteTable("document_exclusions", {
   ref: text("ref").primaryKey(),
   deletedBy: text("deleted_by").notNull(),
   deletedAt: text("deleted_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+// A feed item the harvest read and found off-domain, so no run reads it again.
+export const harvestSkips = sqliteTable("harvest_skips", {
+  ref: text("ref").primaryKey(),
+  reason: text("reason").notNull(),
+  createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),
 });

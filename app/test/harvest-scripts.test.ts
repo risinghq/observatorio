@@ -1,0 +1,180 @@
+import { describe, expect, test } from "bun:test";
+import { readFile } from "node:fs/promises";
+
+import { parseCatalog } from "../src/catalogs.ts";
+import { harvestDocument } from "../src/harvest.ts";
+import { articleText } from "../scripts/harvest/article.ts";
+import {
+  buildTask,
+  parseExtraction,
+  toDocument,
+} from "../scripts/harvest/extract.ts";
+import { canonicalRef, parseFeed } from "../scripts/harvest/feeds.ts";
+import { pickDomain } from "../scripts/harvest/relevance.ts";
+
+const catalog = async (name: string) =>
+  parseCatalog(await readFile(`../catalogs/${name}.yaml`, "utf8"));
+
+describe("feeds", () => {
+  test("RSS items keep the Lima day, clean text and a canonical ref", () => {
+    const xml = `<?xml version="1.0"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel><title>Diario</title>
+<item>
+  <title><![CDATA[Balacera en <b>Trujillo</b>]]></title>
+  <link>https://diario.pe/nota?utm_source=rss&amp;id=7#top</link>
+  <pubDate>Tue, 24 Nov 2026 03:30:00 GMT</pubDate>
+  <description>corto</description>
+  <content:encoded><![CDATA[<p>Sicarios atacaron &amp; huyeron.</p>]]></content:encoded>
+</item>
+<item><title>Sin enlace</title></item>
+</channel></rss>`;
+    expect(parseFeed(xml, "Diario")).toEqual([
+      {
+        ref: "https://diario.pe/nota?id=7",
+        outlet: "Diario",
+        title: "Balacera en Trujillo",
+        published: "2026-11-23",
+        description: "Sicarios atacaron & huyeron.",
+      },
+    ]);
+  });
+
+  test("Atom entries use the alternate link", () => {
+    const xml = `<feed xmlns="http://www.w3.org/2005/Atom">
+<entry>
+  <title>Huaico en Chosica</title>
+  <link rel="edit" href="https://x.pe/edit/1"/>
+  <link rel="alternate" href="https://x.pe/huaico"/>
+  <updated>2026-11-24T15:00:00Z</updated>
+  <summary>Lluvias intensas</summary>
+</entry></feed>`;
+    const [item] = parseFeed(xml, "X");
+    expect(item?.ref).toBe("https://x.pe/huaico");
+    expect(item?.published).toBe("2026-11-24");
+  });
+
+  test("a non-web link has no ref", () => {
+    expect(canonicalRef("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("pickDomain", () => {
+  const terms = async () =>
+    (await Promise.all([catalog("crimen-organizado"), catalog("el-nino")])).map(
+      (c) => ({
+        domain: c.domain,
+        keywords: c.harvest!.keywords,
+        exclude: c.harvest!.exclude,
+      }),
+    );
+
+  test("matches word starts without accents", async () => {
+    const t = await terms();
+    expect(pickDomain("Extorsión en Trujillo", "", t)).toBe(
+      "crimen-organizado",
+    );
+    expect(pickDomain("SENAMHI advierte lluvias intensas", "", t)).toBe(
+      "el-nino",
+    );
+    expect(pickDomain("Receta de ceviche", "", t)).toBeNull();
+  });
+
+  test("two exclude terms rule a story out", async () => {
+    const t = await terms();
+    expect(
+      pickDomain("Balacera tras partido de fútbol de la Liga 1", "", t),
+    ).toBeNull();
+    expect(pickDomain("Balacera tras partido de fútbol", "", t)).toBe(
+      "crimen-organizado",
+    );
+  });
+});
+
+describe("articleText", () => {
+  test("keeps long paragraphs with their nested text", async () => {
+    const html = `<html><body><nav><p>Inicio</p></nav>
+<p>La policía <a href="/x">capturó</a> a <strong>cuatro</strong> presuntos extorsionadores en El Porvenir.</p>
+<p>Foto: archivo</p>
+<p>Según la fiscalía, la banda &quot;Los Pulpos&quot; cobraba cupos a transportistas.</p>
+</body></html>`;
+    expect(await articleText(html)).toBe(
+      "La policía capturó a cuatro presuntos extorsionadores en El Porvenir.\n\n" +
+        'Según la fiscalía, la banda "Los Pulpos" cobraba cupos a transportistas.',
+    );
+  });
+});
+
+describe("extraction", () => {
+  test("the schema offers no person type when persons are off", async () => {
+    const c = await catalog("crimen-organizado");
+    const off = buildTask(c, false) as any;
+    const types = off.schema.properties.mentions.items.properties.type.enum;
+    expect(types).not.toContain("person");
+    expect(types).toContain("extorsion");
+    expect(off.system).toContain("No extraigas personas");
+    const edges = off.schema.properties.claims.items.properties.type.enum;
+    expect(edges).not.toContain("LEADS");
+    expect(edges).toContain("OPERATES_IN");
+
+    const on = buildTask(c, true) as any;
+    expect(on.schema.properties.mentions.items.properties.type.enum).toContain(
+      "person",
+    );
+    expect(on.system).toContain(JSON.stringify(on.schema));
+  });
+
+  test("a reply that misses the shape is rejected", () => {
+    const ok = { relevant: false, summary: "", mentions: [], claims: [] };
+    expect(parseExtraction(JSON.stringify(ok))).toEqual(ok);
+    expect(() => parseExtraction('{"relevant": true}')).toThrow();
+    expect(() => parseExtraction("no es json")).toThrow();
+  });
+
+  test("claims become mention indices, and the API accepts the document", () => {
+    const doc = toDocument(
+      {
+        ref: "https://diario.pe/n",
+        outlet: "Diario",
+        title: "T",
+        published: "2026-11-24",
+        description: "",
+      },
+      "crimen-organizado",
+      {
+        relevant: true,
+        summary: "Resumen.",
+        mentions: [
+          { name: "Los Pulpos", type: "organization", excerpt: "" },
+          { name: "Trujillo", type: "place", excerpt: "" },
+        ],
+        claims: [
+          {
+            subject: "los pulpos",
+            type: "OPERATES_IN",
+            object: "Trujillo ",
+            confidence: "prensa",
+            excerpt: "",
+          },
+          {
+            subject: "Nadie",
+            type: "OPERATES_IN",
+            object: "Trujillo",
+            confidence: "prensa",
+            excerpt: "",
+          },
+        ],
+      },
+    );
+    expect(doc.claims).toEqual([
+      {
+        subject: 0,
+        object: 1,
+        type: "OPERATES_IN",
+        confidence: "prensa",
+        excerpt: "",
+      },
+    ]);
+    expect(harvestDocument.safeParse(doc).success).toBe(true);
+  });
+});

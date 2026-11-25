@@ -8,6 +8,7 @@ export type Config = {
   localAdminEmail: string;
   catalogsDir: string | null;
   seriesDir: string;
+  harvestToken: string | null;
 };
 
 type Env = Record<string, unknown>;
@@ -27,5 +28,6 @@ export function resolveConfig(mode: RuntimeMode, env: Env): Config {
       str(env, "LOCAL_ADMIN_EMAIL") ?? "admin@observatorio.local",
     catalogsDir: str(env, "CATALOGS_DIR") ?? null,
     seriesDir: str(env, "SERIES_DIR") ?? "series",
+    harvestToken: str(env, "HARVEST_TOKEN") || null,
   };
 }

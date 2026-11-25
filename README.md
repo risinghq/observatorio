@@ -1,50 +1,53 @@
 # Observatorio
 
-Convierte noticias y documentos en un grafo revisado de actores y vínculos,
-junto a las series oficiales de criminalidad. Es una app de TypeScript que corre
-en dos lugares con el mismo código y el mismo esquema: como Cloudflare Worker
-sobre D1, y como un ejecutable único de Bun sobre un archivo SQLite local.
+Observatorio turns news and documents into a reviewed graph of actors and links,
+next to the official crime series. It is one TypeScript app that runs in two
+places with the same code and schema: as a Cloudflare Worker on D1, and as a
+single Bun executable on a local SQLite file.
 
-## Requisitos
+## Requirements
 
-- [mise](https://mise.jdx.dev) para las herramientas (`mise install`).
-- El CLI corre con Bun; el despliegue en la nube usa Wrangler. Cómo entra el
-  primer admin en la nube está en [docs/arquitectura.md](docs/arquitectura.md).
+- [mise](https://mise.jdx.dev) installs the tools (`mise install`).
+- The CLI runs on Bun, and the cloud deploy uses Wrangler.
+  [docs/architecture.md](docs/architecture.md) explains how the first cloud
+  admin signs in.
 
-## Correr local
+## Run locally
 
 ```sh
-mise run install        # dependencias de app/ (Bun) y pipelines/ (uv)
+mise run install        # dependencies for app/ (Bun) and pipelines/ (uv)
 cd app
-bun src/cli.ts seed     # crea observatorio.db con catálogos y datos sintéticos
-bun run dev             # API en http://localhost:3000
-bun run build:web && vite dev   # web en http://localhost:5173
+bun src/cli.ts seed     # creates observatorio.db with catalogs and synthetic data
+bun run dev             # API at http://localhost:3000
+bun run build:web && vite dev   # web at http://localhost:5173
 ```
 
-La API vive bajo `/api/v1`. Con `mise run dev` basta el primer comando para el
-API; Vite la usa como proxy en `/api`.
+The API lives under `/api/v1`. Vite proxies `/api` to it, so `mise run dev`
+needs only the first command for the API.
 
-## El ejecutable Base
+## The Base executable
 
 ```sh
 cd app
 bun run build       # vite build + bun build --compile
 ./observatorio seed
-./observatorio      # sirve API y web en http://localhost:3000
+./observatorio      # serves the API and web at http://localhost:3000
 ```
 
-Un solo binario; no necesita red ni Docker. `ALLOW_PERSONS=true` habilita nodos
-de personas (por defecto desactivado, como en la nube).
+It is a single binary that needs no network and no Docker. `ALLOW_PERSONS=true`
+enables person nodes. They are off by default, as in the cloud.
 
-## Verificaciones
+## Checks
 
 ```sh
-mise run check    # typecheck + lint/format + la suite de la API sobre D1 y bun:sqlite
+mise run check    # typecheck + lint/format + the API suite on D1 and bun:sqlite
 ```
 
-## Documentos
+## Documents
 
-- [docs/arquitectura.md](docs/arquitectura.md) — capas y los dos runtimes.
-- [docs/series.md](docs/series.md) — las series del mapa: fuentes, archivos y
-  cómo reconstruirlas (`mise run series`).
-- Catálogos de dominio en [catalogs/](catalogs/).
+- [docs/architecture.md](docs/architecture.md): layers and the two runtimes.
+- [docs/review.md](docs/review.md): the analyst guide to the review page.
+- [docs/harvest.md](docs/harvest.md): how news reaches review.
+- [docs/series.md](docs/series.md): the map's series, with their sources, files
+  and rebuild steps (`mise run series`).
+- [catalogs/](catalogs/): the domain catalogs.
