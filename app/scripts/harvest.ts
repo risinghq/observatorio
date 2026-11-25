@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { parseCatalog, type Catalog } from "../src/catalogs.ts";
-import { articleText } from "./harvest/article.ts";
+import { articleText, decodeBody } from "./harvest/article.ts";
 import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
 import { parseFeed, type FeedItem, type Source } from "./harvest/feeds.ts";
 import { pickDomains } from "./harvest/relevance.ts";
@@ -76,7 +76,7 @@ async function get(url: string): Promise<string> {
     signal: AbortSignal.timeout(FETCH_TIMEOUT),
   });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return res.text();
+  return decodeBody(await res.arrayBuffer(), res.headers.get("content-type"));
 }
 
 function api(token: string | null) {

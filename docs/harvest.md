@@ -77,4 +77,12 @@ database. The deploy writes `catalogs/*.yaml` to D1 on every push to `master`.
   source marked as a sitemap is read only with `--backfill`; sitemaps reach a
   few days to a week further back than the feeds. Migration `0005_sources.sql`
   seeded the feeds that answered on 2026-11-24. Perú21 refuses scripted reads,
-  and Ojo Público, Exitosa and Canal N publish no feed.
+  and Ojo Público and Canal N publish no feed. Exitosa has no feed either, so
+  its news sitemap is read on every run (`0008_exitosa_source.sql`).
+- Exitosa keeps a full archive in monthly sitemaps,
+  `https://www.exitosanoticias.pe/sitemapNoticias{YYYYMM}.xml`, about 2,000
+  stories a month back to at least 2019-01. Its entries carry a URL and no title
+  or date; the slug holds the title. No source reads it yet: a backfill of years
+  would bury the review queue.
+- The harvest decodes each page in the charset its `Content-Type` names. Exitosa
+  serves its articles in ISO-8859-1.

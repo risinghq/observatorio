@@ -4,6 +4,19 @@ const MAX_CHARS = 15_000;
 const MIN_PARAGRAPH = 40;
 
 /**
+ * The body as text in the charset its Content-Type names. Exitosa serves its
+ * articles in ISO-8859-1, which a UTF-8 read turns into replacement marks.
+ */
+export function decodeBody(bytes: ArrayBuffer, contentType: string | null) {
+  const charset = /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1];
+  try {
+    return new TextDecoder(charset ?? "utf-8").decode(bytes);
+  } catch {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}
+
+/**
  * The article's paragraphs as plain text. Menus, captions and bylines are
  * short, so paragraphs under 40 characters are left out.
  */
