@@ -24,7 +24,13 @@ await applyMigrations(d1);
 const db = openDatabase(d1);
 await ensureLocalAdmin(db, config);
 
-const byPath = new Map(assets.map((a) => [a.path, a]));
+// Fonts are binary, so every asset is embedded as base64 and decoded once.
+const byPath = new Map(
+  assets.map((a) => [
+    a.path,
+    { body: Buffer.from(a.base64, "base64"), type: a.type },
+  ]),
+);
 const index = byPath.get("/index.html");
 
 const app = new Hono();
@@ -35,7 +41,7 @@ app.get("*", (c) => {
   if (!asset) {
     return c.text("web no compilado: bun run build:web", 404);
   }
-  return c.body(asset.content, 200, { "content-type": asset.type });
+  return c.body(asset.body, 200, { "content-type": asset.type });
 });
 
 Bun.serve({ port: config.port, fetch: app.fetch });
