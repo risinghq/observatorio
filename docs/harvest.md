@@ -89,6 +89,7 @@ and 714 named a domain's keyword.
 ```sh
 bun run harvest --from 2024-01 --to 2026-11 --limit 2000 --concurrency 8
 ```
+
 `OBSERVATORIO_URL` points it at another deployment. The script fetches with a
 browser User-Agent because some outlets refuse a bot's.
 
