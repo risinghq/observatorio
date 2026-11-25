@@ -9,7 +9,7 @@ import {
   type MapLayerMouseEvent,
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   breaks,
@@ -20,10 +20,14 @@ import {
   monthName,
   nationalFigures,
   periods,
+  shiftSplit,
   type Counts,
   type Figures,
   type Population,
   type SeriesIndex,
+  type ShiftCounts,
+  type ShiftIndex,
+  type ShiftSplit,
 } from "./data.ts";
 import { getSeries, Missing } from "./series.ts";
 
@@ -120,6 +124,29 @@ export default function MapPage({ initial }: { initial?: string }) {
   }, [file, modality]);
   const counts = loaded && loaded.file === file ? loaded.counts : null;
 
+  // The shift split is a complement: without its files the map still works.
+  const [shiftIndex, setShiftIndex] = useState<ShiftIndex | null>(null);
+  const [shiftLoaded, setShiftLoaded] = useState<{
+    file: string;
+    counts: ShiftCounts;
+  } | null>(null);
+  useEffect(() => {
+    getSeries<ShiftIndex>("turnos.json")
+      .then(setShiftIndex)
+      .catch(() => setShiftIndex(null));
+  }, []);
+  const shiftFile = shiftIndex?.modalities.find(
+    (m) => m.name === modality,
+  )?.file;
+  useEffect(() => {
+    if (!shiftFile) return;
+    getSeries<ShiftCounts>(shiftFile)
+      .then((rows) => setShiftLoaded({ file: shiftFile, counts: rows }))
+      .catch(() => setShiftLoaded(null));
+  }, [shiftFile]);
+  const shiftCounts =
+    shiftLoaded && shiftLoaded.file === shiftFile ? shiftLoaded.counts : null;
+
   const options = useMemo(
     () => (base ? periods(base.index.months) : []),
     [base],
@@ -166,6 +193,13 @@ export default function MapPage({ initial }: { initial?: string }) {
 
   const shown = pinned ?? hovered;
   const months = base.index.months;
+  const split = (ubigeo: string | null) =>
+    shiftIndex && shiftCounts ? (
+      <Shifts
+        index={shiftIndex}
+        split={shiftSplit(shiftIndex, shiftCounts, ubigeo, months, period)}
+      />
+    ) : null;
 
   return (
     <div className="map-page">
@@ -222,6 +256,7 @@ export default function MapPage({ initial }: { initial?: string }) {
               to={period.to}
               pinned={pinned !== null}
               onClose={() => setPinned(null)}
+              shifts={split(shown.ubigeo)}
             />
           ) : (
             <div className="card">
@@ -230,6 +265,7 @@ export default function MapPage({ initial }: { initial?: string }) {
                 {modality} · {period.label}
               </p>
               <Numbers figures={national} />
+              {split(null)}
               <p className="hint">Toca un distrito para ver su detalle.</p>
             </div>
           )}
@@ -248,7 +284,12 @@ export default function MapPage({ initial }: { initial?: string }) {
 
       <p className="map-source">
         Denuncias registradas en la Policía Nacional (SIDPOL, Ministerio del
-        Interior), por mes de registro; una denuncia no es un delito comprobado.
+        Interior), por mes de registro, publicadas en{" "}
+        <a href="https://www.datosabiertos.gob.pe/">datosabiertos.gob.pe</a> con
+        licencia ODC-BY; una denuncia no es un delito comprobado. Datos hasta{" "}
+        {monthName(months.at(-1)!)}.
+        {shiftIndex &&
+          " Los turnos salen de la capa en línea de SIDPOL, por mes del hecho."}{" "}
         Población: INEI. Límites: IGN. Actualizado el{" "}
         {new Date(base.index.built).toLocaleDateString("es-PE")}.
       </p>
@@ -281,6 +322,7 @@ function DistrictCard(props: {
   to: number;
   pinned: boolean;
   onClose: () => void;
+  shifts: ReactNode;
 }) {
   const { district, figures } = props;
   const few = figures && figures.reports > 0 && figures.rate === null;
@@ -316,7 +358,69 @@ function DistrictCard(props: {
           to={props.to}
         />
       )}
+      {props.shifts}
     </div>
+  );
+}
+
+const SHIFT_NAMES: Record<string, string> = {
+  madrugada: "Madrugada",
+  mañana: "Mañana",
+  tarde: "Tarde",
+  noche: "Noche",
+};
+
+function Shifts({
+  index,
+  split,
+}: {
+  index: ShiftIndex;
+  split: ShiftSplit | null;
+}) {
+  const span = `${monthName(index.months[0]!)} – ${monthName(index.months.at(-1)!)}`;
+  if (!split) {
+    return (
+      <p className="hint">
+        El reparto por turno solo cubre {span}, fuera de este periodo.
+      </p>
+    );
+  }
+  const total = split.counts.reduce((a, b) => a + b, 0);
+  const range =
+    split.first === split.last
+      ? monthName(split.first)
+      : `${monthName(split.first)} – ${monthName(split.last)}`;
+  return (
+    <figure className="shifts">
+      <p className="spark-title">
+        Por turno del hecho <span>· {range}</span>
+      </p>
+      {total === 0 ? (
+        <p className="hint">Ningún turno llega a 5 denuncias en estos meses.</p>
+      ) : (
+        <ul>
+          {index.shifts.map((shift, k) => {
+            const count = split.counts[k] ?? 0;
+            const share = Math.round((count / total) * 100);
+            return (
+              <li key={shift}>
+                <span>{SHIFT_NAMES[shift] ?? shift}</span>
+                <span className="shift-bar">
+                  <i style={{ width: `${share}%` }} />
+                </span>
+                <span>
+                  {share} % ({formatCount(count)})
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <figcaption>
+        Capa en línea de SIDPOL ({span}). No cuenta los turnos de un mes con
+        menos de 5 denuncias.
+      </figcaption>
+    </figure>
   );
 }
 
