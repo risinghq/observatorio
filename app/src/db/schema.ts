@@ -78,6 +78,21 @@ export const confidenceLevels = sqliteTable(
   ],
 );
 
+// A saved view of a domain (a UBA): the page that sums up its network and, when
+// SIDPOL counts the same crime, the official monthly series beside it.
+export const views = sqliteTable(
+  "views",
+  {
+    domain: text("domain").notNull(),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    series: text("series"),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.domain, t.code] })],
+);
+
 export const documents = sqliteTable("documents", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   ref: text("ref").notNull().unique(),

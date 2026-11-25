@@ -98,8 +98,14 @@ function fallbackPosition(id: number): { x: number; y: number } {
   return { x: Math.cos(t) * 200, y: Math.sin(t) * 200 };
 }
 
-export function RedPage({ me }: { me: Me | null }) {
-  const [filters, setFilters] = useState(FILTERS_INIT);
+export function RedPage({
+  me,
+  domain = "",
+}: {
+  me: Me | null;
+  domain?: string;
+}) {
+  const [filters, setFilters] = useState({ ...FILTERS_INIT, domain });
   const [catalogs, setCatalogs] = useState<Catalogs | null>(null);
   const [data, setData] = useState<{
     nodes: GraphNode[];

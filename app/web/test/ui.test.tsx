@@ -6,6 +6,7 @@ import { Gate } from "../src/auth/Gate.tsx";
 import { GestionPage } from "../src/pages/Gestion.tsx";
 import { RedPage } from "../src/pages/Red.tsx";
 import { RevisionPage } from "../src/pages/Revision.tsx";
+import { VistasPage, weekBars } from "../src/pages/Vistas.tsx";
 
 const sigmaCalls = vi.hoisted(() => ({
   ctor: 0,
@@ -95,6 +96,7 @@ describe("web ui", () => {
       ],
       [/\/api\/v1\/nodes/, { nodes: [] }],
       [/\/api\/v1\/graph/, { nodes: [], edges: [] }],
+      [/\/api\/v1\/views$/, { views: [] }],
     ]);
     const { el, root } = render();
     root.render(
@@ -396,5 +398,101 @@ describe("web ui", () => {
     );
     expect(el.querySelector("canvas")).not.toBeNull();
     root.unmount();
+  });
+
+  test("a view sums up its domain and opens the red and the map with it", async () => {
+    installFetch([
+      [
+        /\/api\/v1\/views$/,
+        {
+          views: [
+            {
+              domain: "crimen-organizado",
+              code: "crimen",
+              name: "Crimen organizado",
+              description: "Las organizaciones y sus hechos.",
+              series: "Extorsión",
+            },
+            {
+              domain: "el-nino",
+              code: "el-nino",
+              name: "Fenómeno El Niño",
+              description: "",
+              series: null,
+            },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/views\/crimen-organizado\/crimen$/,
+        {
+          figures: { stories: 120, pending: 7, nodes: 40, edges: 15 },
+          storiesByWeek: [],
+          factsByType: [{ type: "extorsion", count: 3 }],
+          actors: [
+            { id: 1, name: "Clan Norte", type: "organization", degree: 4 },
+          ],
+          recent: [
+            {
+              id: 9,
+              ref: "https://diario.pe/nota",
+              outlet: "Diario",
+              published: "2026-11-20",
+              title: "Capturan a cabecilla",
+            },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/series\/sidpol\.json$/,
+        {
+          built: "2026-11-01",
+          months: ["2026-09", "2026-10"],
+          modalities: [
+            { name: "Extorsión", file: "sidpol-extorsion.json", total: 9 },
+          ],
+        },
+      ],
+      [
+        /\/api\/v1\/series\/sidpol-extorsion\.json$/,
+        { rows: { "150101": [2, 3], "150102": [1, 3] } },
+      ],
+    ]);
+    const go = vi.fn();
+    const { el, root } = render();
+    root.render(
+      <VistasPage me={{ email: "a@b.c", role: "analyst" }} go={go} />,
+    );
+
+    await vi.waitFor(() => expect(el.textContent).toContain("Clan Norte"));
+    expect(el.querySelector("h1")?.textContent).toBe("Crimen organizado");
+    expect(el.textContent).toContain("Organización");
+    expect(el.textContent).toContain("4 relaciones");
+    expect(el.textContent).toContain("Capturan a cabecilla");
+    expect(el.textContent).not.toContain("organization");
+    await vi.waitFor(() => expect(el.textContent).toContain("Fuente: SIDPOL"));
+    expect(el.textContent).toContain("Total: 9.");
+
+    button(el, "Abrir en la red")!.click();
+    expect(go).toHaveBeenLastCalledWith("red", "crimen-organizado");
+    button(el, "Ver en el mapa")!.click();
+    expect(go).toHaveBeenLastCalledWith("mapa", "Extorsión");
+    button(el, "Revisar")!.click();
+    expect(go).toHaveBeenLastCalledWith("revision");
+    root.unmount();
+  });
+
+  test("the weekly chart counts back twelve Mondays and fills empty weeks", () => {
+    const bars = weekBars(
+      [
+        { week: "2026-11-23", count: 5 },
+        { week: "2026-09-07", count: 2 },
+      ],
+      new Date("2026-11-25T12:00:00Z"),
+    );
+    expect(bars).toHaveLength(12);
+    expect(bars[0]!.value).toBe(2);
+    expect(bars[11]!.value).toBe(5);
+    expect(bars.slice(1, 11).every((b) => b.value === 0)).toBe(true);
   });
 });

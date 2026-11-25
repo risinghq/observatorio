@@ -134,3 +134,12 @@ harvest:
     - bitcoin
     - telenovela
     - concierto
+
+views:
+  - code: crimen
+    name: Crimen organizado y delincuencia común
+    description: >-
+      Las organizaciones criminales, dónde operan y los hechos que cometen,
+      según la prensa revisada, junto a las denuncias de extorsión que registra
+      la Policía.
+    series: Extorsión

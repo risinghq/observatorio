@@ -246,6 +246,46 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       ).toBe(404);
     });
 
+    test("a view sums up its domain from the catalog's saved view", async () => {
+      await setup();
+      const { mentions } = await import("../src/db/schema.ts");
+      await db
+        .insert(mentions)
+        .values({ documentId: fx.docId, proposedName: "Banda Sur" });
+
+      const list = (await get("/api/v1/views")).body.views;
+      expect(list.map((v: any) => [v.domain, v.code])).toEqual([
+        ["crimen-organizado", "crimen"],
+        ["el-nino", "el-nino"],
+      ]);
+      expect(list[0].series).toBe("Extorsión");
+
+      const { status, body } = await get(
+        "/api/v1/views/crimen-organizado/crimen",
+      );
+      expect(status).toBe(200);
+      expect(body.view.name).toBe("Crimen organizado y delincuencia común");
+      expect(body.figures).toEqual({
+        stories: 2,
+        pending: 1,
+        nodes: 3,
+        edges: 1,
+      });
+      // 2026-01-15 is a Thursday and 2026-02-03 a Tuesday.
+      expect(body.storiesByWeek).toEqual([
+        { week: "2026-01-12", count: 1 },
+        { week: "2026-02-02", count: 1 },
+      ]);
+      expect(body.factsByType).toEqual([{ type: "extorsion", count: 1 }]);
+      expect(body.actors.map((a: any) => a.name)).toEqual([
+        "Clan Norte",
+        "Zona Portuaria",
+      ]);
+      expect(body.recent[0].title).toBe("Fallo en primera instancia");
+
+      expect((await get("/api/v1/views/el-nino/nada")).status).toBe(404);
+    });
+
     test("a reader reads sources but cannot add one", async () => {
       db = await makeDb();
       app = createApp(db, testConfig({ mode: "cloud" }));

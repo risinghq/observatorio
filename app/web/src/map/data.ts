@@ -106,6 +106,15 @@ export function districtFigures(
   return out;
 }
 
+/** Reports per month across every district, in the index's month order. */
+export function nationalByMonth(counts: Counts, months: number): number[] {
+  const out = new Array<number>(months).fill(0);
+  for (const row of Object.values(counts.rows)) {
+    for (let i = 0; i < months; i++) out[i]! += row[i] ?? 0;
+  }
+  return out;
+}
+
 export function nationalFigures(
   figures: Map<string, Figures>,
   pop: Population,

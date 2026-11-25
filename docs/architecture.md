@@ -5,7 +5,7 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 ## Layers
 
 - `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
-  `edge_types`, `confidence_levels`), `documents`, `nodes`, `aliases`,
+  `edge_types`, `confidence_levels`, `views`), `documents`, `nodes`, `aliases`,
   `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
   `document_exclusions`, `harvest_skips`, `sources`, `review_log`, `users`,
   `sessions`, `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is
@@ -21,7 +21,15 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   on re-ingest.
 - `app/src/catalogs.ts` — loads `catalogs/<domain>.yaml`. A new domain is a new
   file. An edge type with `period: true` takes `valid_from`/`valid_to` on
-  review.
+  review. A domain's `views:` list holds its saved views, one per UBA: a code, a
+  Spanish name and description, and an optional `series`, the SIDPOL modality
+  that counts the same crime. `series` is spelled as `name` in the map's
+  `sidpol.json` index ([series.md](series.md)).
+- `app/src/views.ts` — `/api/v1/views`: the saved views, and
+  `/views/:domain/:code`, a view's summary computed on request. The summary
+  holds the domain's stories and those awaiting review, its nodes and reviewed
+  edges, stories per week (the last 12 weeks that have any), facts per event
+  type, the 8 most connected non-event nodes, and the 6 newest stories.
 - `app/src/review.ts` — the review workflow: queue queries, mention link /
   create-node / discard, claim confirm (both mentions linked, edge create or
   reuse plus evidence), node merge (edges, aliases, attributes move to the
@@ -76,11 +84,14 @@ A TypeScript app with a SQLite schema, served on two runtimes.
   5 minutes in `challenges` and is answered once.
 - `app/src/account-api.ts` — `/auth` (make a passkey from a link, sign in with a
   passkey, sign out) and `/users` (admin only).
-- `app/web/` — React + Vite, Spanish UI: the sign-in gate, the Revisión page
-  (four review queues), the Red page (a sigma.js network; edges are drawn on a
-  plain canvas layer so confidence can drive solid, dashed and dotted styles)
-  and Gestión: the published catalogs, the harvest's sources, and the people
-  list for a cloud admin.
+- `app/web/` — React + Vite, Spanish UI: the sign-in gate, the Vistas page (the
+  default: one tab per saved view, its figures and charts beside the national
+  SIDPOL series, with buttons that open Red on the domain and Mapa on the
+  modality), the Revisión page (four review queues), the Red page (a sigma.js
+  network; edges are drawn on a plain canvas layer so confidence can drive
+  solid, dashed and dotted styles), the Mapa page (the official series by
+  district) and Gestión: the published catalogs, the harvest's sources, and the
+  people list for a cloud admin.
 
 ## Two runtimes, one adapter
 
