@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 
 import type { AppDatabase } from "./db/index.ts";
 import {
@@ -21,10 +21,10 @@ export type GraphFilters = {
   hops: number;
 };
 
-async function seedIds(
+async function seedQuery(
   db: AppDatabase,
   f: GraphFilters,
-): Promise<{ ids: number[]; error?: string }> {
+): Promise<{ query: SQL; error?: undefined } | { error: string }> {
   const conds = [];
   if (f.domain) conds.push(eq(nodes.domain, f.domain));
   if (f.type) conds.push(eq(nodes.type, f.type));
@@ -51,7 +51,7 @@ async function seedIds(
       )
       .limit(1)
       .get();
-    if (!level) return { ids: [], error: "unknown_confidence" };
+    if (!level) return { error: "unknown_confidence" };
     conds.push(
       sql`exists (
         select 1 from edges e
@@ -63,45 +63,39 @@ async function seedIds(
       )`,
     );
   }
-  const rows = await db
+  const query = db
     .select({ id: nodes.id })
     .from(nodes)
-    .where(conds.length ? and(...conds) : undefined);
-  return { ids: rows.map((r) => r.id) };
+    .where(conds.length ? and(...conds) : undefined)
+    .getSQL();
+  return { query };
+}
+
+// D1 binds at most 100 parameters per query, so the node set stays in SQL:
+// each hop is a CTE over the one before, and no query binds a node id.
+function reachable(seed: SQL, hops: number): SQL {
+  const parts = [sql`s0(id) as (${seed})`];
+  for (let h = 1; h <= hops; h++) {
+    const prev = sql.raw(`s${h - 1}`);
+    parts.push(sql`${sql.raw(`s${h}`)}(id) as (
+      select id from ${prev}
+      union select source_id from edges where target_id in (select id from ${prev})
+      union select target_id from edges where source_id in (select id from ${prev}))`);
+  }
+  return sql`with ${sql.join(parts, sql`, `)} select id from ${sql.raw(`s${hops}`)}`;
 }
 
 export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
-  const seed = await seedIds(db, f);
-  if (seed.error) return { error: seed.error } as const;
+  const seed = await seedQuery(db, f);
+  if (seed.error !== undefined) return { error: seed.error } as const;
 
-  const hops = Math.min(2, Math.max(0, f.hops));
-  const seen = new Set<number>(seed.ids);
-  let frontier = seed.ids;
-  for (let h = 0; h < hops; h++) {
-    if (frontier.length === 0) break;
-    const es = await db
-      .select({ sourceId: edges.sourceId, targetId: edges.targetId })
-      .from(edges)
-      .where(
-        or(
-          inArray(edges.sourceId, frontier),
-          inArray(edges.targetId, frontier),
-        ),
-      );
-    const next = new Set<number>();
-    for (const e of es) {
-      for (const end of [e.sourceId, e.targetId]) {
-        if (!seen.has(end)) next.add(end);
-      }
-    }
-    for (const n of next) seen.add(n);
-    frontier = [...next];
-  }
+  const seen = reachable(seed.query, Math.min(2, Math.max(0, f.hops)));
+  const inView = and(
+    sql`${edges.sourceId} in (${seen})`,
+    sql`${edges.targetId} in (${seen})`,
+  );
 
-  const ids = [...seen];
-  if (ids.length === 0) return { nodes: [], edges: [] } as const;
-
-  const [nodeRows, edgeRows, typeRows] = await Promise.all([
+  const [nodeRows, edgeRows, typeRows, evRows] = await Promise.all([
     db
       .select({
         id: nodes.id,
@@ -116,33 +110,29 @@ export async function filteredGraph(db: AppDatabase, f: GraphFilters) {
       })
       .from(nodes)
       .leftJoin(layout, eq(layout.nodeId, nodes.id))
-      .where(inArray(nodes.id, ids)),
-    db
-      .select()
-      .from(edges)
-      .where(and(inArray(edges.sourceId, ids), inArray(edges.targetId, ids))),
+      .where(sql`${nodes.id} in (${seen})`),
+    db.select().from(edges).where(inView),
     db.select().from(nodeTypes),
+    db
+      .select({
+        edgeId: edgeEvidence.edgeId,
+        code: confidenceLevels.code,
+        rank: confidenceLevels.rank,
+        lineStyle: confidenceLevels.lineStyle,
+        reviewed: edgeEvidence.reviewed,
+      })
+      .from(edgeEvidence)
+      .innerJoin(
+        confidenceLevels,
+        and(
+          eq(confidenceLevels.domain, edgeEvidence.confidenceDomain),
+          eq(confidenceLevels.code, edgeEvidence.confidence),
+        ),
+      )
+      .where(
+        sql`${edgeEvidence.edgeId} in (select ${edges.id} from ${edges} where ${inView})`,
+      ),
   ]);
-  const edgeIds = edgeRows.map((e) => e.id);
-  const evRows = edgeIds.length
-    ? await db
-        .select({
-          edgeId: edgeEvidence.edgeId,
-          code: confidenceLevels.code,
-          rank: confidenceLevels.rank,
-          lineStyle: confidenceLevels.lineStyle,
-          reviewed: edgeEvidence.reviewed,
-        })
-        .from(edgeEvidence)
-        .innerJoin(
-          confidenceLevels,
-          and(
-            eq(confidenceLevels.domain, edgeEvidence.confidenceDomain),
-            eq(confidenceLevels.code, edgeEvidence.confidence),
-          ),
-        )
-        .where(inArray(edgeEvidence.edgeId, edgeIds))
-    : [];
 
   const confidenceByEdge = new Map<
     number,
