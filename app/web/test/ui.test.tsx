@@ -112,6 +112,44 @@ describe("web ui", () => {
     root.unmount();
   });
 
+  test("reviewer can page beyond the first hundred mentions", async () => {
+    const row = (id: number) => ({
+      id,
+      proposedName: `Nombre ${id}`,
+      proposedType: "organization",
+      excerpt: "contexto",
+      status: "proposed",
+      nodeId: null,
+      nodeName: null,
+      documentTitle: "Nota",
+      documentOutlet: "Medio",
+      documentPublished: "2026-11-25",
+      domain: "crimen-organizado",
+    });
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("/catalogs")) return Response.json(CATALOGS);
+      if (url.includes("/review/summary")) return Response.json({});
+      if (url.includes("/review/mentions"))
+        return Response.json({
+          mentions: url.includes("page=1")
+            ? [row(101)]
+            : Array.from({ length: 100 }, (_, i) => row(i)),
+        });
+      return Response.json({});
+    });
+    const { el, root } = render();
+    root.render(<RevisionPage me={{ email: "a@b.c", role: "analyst" }} />);
+    await vi.waitFor(() => expect(el.textContent).toContain("Nombre 0"));
+    expect(button(el, "Siguiente")?.disabled).toBe(false);
+    button(el, "Siguiente")!.click();
+    await vi.waitFor(() => expect(el.textContent).toContain("Nombre 101"));
+    expect(el.textContent).toContain("Página 2");
+    expect(el.textContent).not.toContain("Nombre 0");
+    button(el, "Anterior")!.click();
+    await vi.waitFor(() => expect(el.textContent).toContain("Nombre 0"));
+    root.unmount();
+  });
+
   test("an analyst sees review actions and the CSV upload posts raw text", async () => {
     installFetch([
       [
