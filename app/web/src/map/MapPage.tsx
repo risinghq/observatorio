@@ -291,7 +291,10 @@ export default function MapPage({ initial }: { initial?: string }) {
         {shiftIndex &&
           " Los turnos salen de la capa en línea de SIDPOL, por mes del hecho."}{" "}
         Población: INEI. Límites: IGN. Actualizado el{" "}
-        {new Date(base.index.built).toLocaleDateString("es-PE")}.
+        {new Date(base.index.built).toLocaleDateString("es-PE", {
+          timeZone: "UTC",
+        })}
+        .
       </p>
     </div>
   );
