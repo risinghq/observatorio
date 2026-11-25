@@ -4,11 +4,12 @@ compatibility_date = "2026-08-01"
 compatibility_flags = ["nodejs_compat"]
 routes = [{ pattern = "observatorio.rising.sh", custom_domain = true }]
 
-# A request runs its D1 queries one after another. Smart placement runs the
-# Worker near the database instead of the visitor's colo, so each query skips a
-# continental round trip; the harvest's machine pass makes dozens per story.
+# A request runs its D1 queries one after another, and the database runs in
+# ENAM (`wrangler d1 info observatorio`). Placing the Worker there saves a
+# continental round trip per query; the harvest's machine pass makes dozens
+# per story. Smart placement left it in the visitor's colo.
 [placement]
-mode = "smart"
+region = "aws:us-east-1"
 
 [vars]
 ALLOW_PERSONS = "false"
