@@ -60,6 +60,7 @@ test("/mapa opens the asked modality with its shift split and no session", async
       ? Response.json(SERIES[name])
       : new Response(null, { status: 404 });
   });
+  await import("../src/map/MapPage.tsx");
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
