@@ -59,7 +59,7 @@ export function Users({ me }: { me: User }) {
   const removeAccess = (email: string) => {
     if (
       !confirm(
-        `${email} ya no podrá entrar. Para devolverle el acceso, crea un enlace nuevo.`,
+        `${email} ya no podrá entrar: se borran sus llaves de acceso. Para devolverle el acceso, crea un enlace nuevo.`,
       )
     )
       return;
@@ -234,8 +234,8 @@ function LinkBox({
   return (
     <div className="users-link">
       <p>
-        Envía este enlace a {email}. Sirve una vez durante 7 días para crear su
-        contraseña.
+        Envía este enlace a {email}. Sirve una vez durante 7 días para crear una
+        llave de acceso en su dispositivo.
       </p>
       <div className="users-link-row">
         <input readOnly value={url} onFocus={(e) => e.target.select()} />

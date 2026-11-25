@@ -1,5 +1,5 @@
-// Prints a password link for one user of the cloud database, creating the
-// user if needed. This is how the first admin gets in; later admins invite
+// Prints an invite link for one user of the cloud database, creating the user
+// if needed. Opening the link makes a passkey on that device. This is how the first admin gets in; later admins invite
 // from Gestión. Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 //
 //   bun scripts/invite.ts ana@dominio.pe [admin|supervisor|analyst|reader]

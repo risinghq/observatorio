@@ -271,11 +271,6 @@ export const users = sqliteTable(
     email: text("email").primaryKey(),
     name: text("name"),
     role: text("role", { enum: USER_ROLES }).notNull().default("reader"),
-    // Null until the user sets a password through an invite link, and again
-    // after an admin removes their access.
-    passwordHash: text("password_hash"),
-    failedLogins: integer("failed_logins").notNull().default(0),
-    lockedUntil: integer("locked_until"),
   },
   (t) => [
     check(
@@ -300,6 +295,27 @@ export const invites = sqliteTable("invites", {
   email: text("email")
     .notNull()
     .references(() => users.email, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+// A WebAuthn credential. The id and public key are base64url; the public key
+// is COSE-encoded, as the authenticator returned it.
+export const passkeys = sqliteTable("passkeys", {
+  id: text("id").primaryKey(),
+  email: text("email")
+    .notNull()
+    .references(() => users.email, { onDelete: "cascade" }),
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull(),
+  transports: text("transports", { mode: "json" }).$type<string[]>().notNull(),
+  createdAt: integer("created_at").notNull(),
+  lastUsedAt: integer("last_used_at"),
+});
+
+// A WebAuthn challenge waiting for the browser's answer. Each is taken once.
+export const challenges = sqliteTable("challenges", {
+  id: text("id").primaryKey(),
+  challenge: text("challenge").notNull(),
   expiresAt: integer("expires_at").notNull(),
 });
 

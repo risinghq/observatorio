@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
+    "@simplewebauthn/browser": "^14",
+    "@simplewebauthn/server": "^14",
     "csv-parse": "^7.0.3",
     "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.3",
