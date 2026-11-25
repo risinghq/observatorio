@@ -2,28 +2,33 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 
 import { BunSqliteD1 } from "../src/db/bun-d1.ts";
-import { applyMigrations } from "../src/db/index.ts";
+import { applyMigrations, migrations } from "../src/db/index.ts";
 
 const DOMAIN_FREE = "0011_domain_free_nodes";
+const HELD = migrations.map((m) => m.name).filter((n) => n >= DOMAIN_FREE);
 
-// The schema just before 0011: marking 0011 applied stops the runner short of
-// it, and unmarking it lets the next run apply it alone.
+// The schema just before 0011: marking 0011 and later applied stops the runner
+// short of them, and unmarking them lets the next run apply them in order.
 async function before(sqlite: Database) {
   sqlite.exec(
     `CREATE TABLE _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`,
   );
-  sqlite.query(`INSERT INTO _migrations (name) VALUES (?)`).run(DOMAIN_FREE);
+  for (const name of HELD)
+    sqlite.query(`INSERT INTO _migrations (name) VALUES (?)`).run(name);
   await applyMigrations(new BunSqliteD1(sqlite));
 }
 
 async function after(sqlite: Database) {
-  sqlite.query(`DELETE FROM _migrations WHERE name = ?`).run(DOMAIN_FREE);
+  for (const name of HELD)
+    sqlite.query(`DELETE FROM _migrations WHERE name = ?`).run(name);
   await applyMigrations(new BunSqliteD1(sqlite));
 }
 
 describe("0011 domain-free nodes", () => {
   test("nodes sharing type and name across domains merge with their edges", async () => {
     const sqlite = new Database(":memory:");
+    // As local.ts and D1 open it.
+    sqlite.exec("PRAGMA foreign_keys = ON");
     await before(sqlite);
     sqlite.exec(`
       INSERT INTO node_types (domain, code, prefix, colour) VALUES

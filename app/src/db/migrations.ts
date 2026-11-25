@@ -26,13 +26,13 @@ export async function applyMigrations(db: D1Database): Promise<string[]> {
   const applied: string[] = [];
   for (const m of migrations) {
     if (done.has(m.name)) continue;
-    for (const stmt of statements(m.sql)) {
-      await db.exec(stmt);
-    }
-    await db
-      .prepare(`INSERT INTO _migrations (name) VALUES (?)`)
-      .bind(m.name)
-      .run();
+    // One transaction per migration, as wrangler applies a file: a failure
+    // leaves nothing half-done, and PRAGMA defer_foreign_keys only holds
+    // inside a transaction.
+    await db.batch([
+      ...statements(m.sql).map((s) => db.prepare(s)),
+      db.prepare(`INSERT INTO _migrations (name) VALUES (?)`).bind(m.name),
+    ]);
     applied.push(m.name);
   }
   return applied;
