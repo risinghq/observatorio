@@ -90,3 +90,10 @@ harvest:
     - horoscopo
     - receta
     - cripto
+
+views:
+  - code: el-nino
+    name: Fenómeno El Niño
+    description: >-
+      Las alertas y emergencias que emiten las instituciones y los lugares que
+      afectan, según la prensa revisada.

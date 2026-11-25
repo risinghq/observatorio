@@ -4,15 +4,21 @@ import type { Session } from "./auth/session.ts";
 import { GestionPage } from "./pages/Gestion.tsx";
 import { RedPage } from "./pages/Red.tsx";
 import { RevisionPage } from "./pages/Revision.tsx";
+import { VistasPage, type Go } from "./pages/Vistas.tsx";
 
 const MapPage = lazy(() => import("./map/MapPage.tsx"));
 
 const PAGES: Record<string, { title: string }> = {
+  vistas: { title: "Vistas" },
   revision: { title: "Revisión" },
   red: { title: "Red" },
   mapa: { title: "Mapa" },
   gestion: { title: "Gestión" },
 };
+
+// `with` is what a view hands the page it opens: the Red page's domain or the
+// Mapa page's modality. A click in the menu opens a page with nothing set.
+type Place = { page: string; with?: string };
 
 export function App({
   session,
@@ -21,8 +27,10 @@ export function App({
   session: Session;
   logout: () => void;
 }) {
-  const [page, setPage] = useState("revision");
+  const [place, setPlace] = useState<Place>({ page: "vistas" });
+  const go: Go = (page, value) => setPlace({ page, with: value });
   const me = session.user;
+  const { page } = place;
   return (
     <div className="app">
       <header className="topbar">
@@ -33,7 +41,7 @@ export function App({
               key={key}
               type="button"
               aria-current={key === page ? "page" : undefined}
-              onClick={() => setPage(key)}
+              onClick={() => go(key)}
             >
               {p.title}
             </button>
@@ -46,11 +54,12 @@ export function App({
         )}
       </header>
       <main>
+        {page === "vistas" && <VistasPage me={me} go={go} />}
         {page === "revision" && <RevisionPage me={me} />}
-        {page === "red" && <RedPage me={me} />}
+        {page === "red" && <RedPage me={me} domain={place.with} />}
         {page === "mapa" && (
           <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
-            <MapPage />
+            <MapPage initial={place.with} />
           </Suspense>
         )}
         {page === "gestion" && <GestionPage session={session} />}

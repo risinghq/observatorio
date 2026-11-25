@@ -511,3 +511,134 @@ tr.paused td {
   color: var(--ink-muted);
   text-align: center;
 }
+
+button.link {
+  margin-left: var(--space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.vista-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.vista-head h1 {
+  margin-bottom: var(--space-1);
+}
+
+.vista-description {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--ink-muted);
+}
+
+.vista-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.vista-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+
+.vista-figures dt {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.vista-figures dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.vista-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+}
+
+.vista-card {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.vista-card h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-base);
+}
+
+.vista-wide {
+  grid-column: 1 / -1;
+}
+
+.vista-chart svg {
+  display: block;
+  width: 100%;
+  height: 7rem;
+}
+
+.vista-chart rect {
+  fill: var(--accent);
+}
+
+.vista-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.vista-chart figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.vista-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vista-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.vista-list a {
+  color: var(--accent);
+}
+
+.vista-list li:last-child {
+  border-bottom: none;
+}
+
+.vista-count {
+  flex: none;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}

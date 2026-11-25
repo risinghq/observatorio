@@ -9,7 +9,7 @@ import { loadCatalogDir } from "../src/catalogs.ts";
 import { BunSqliteD1 } from "../src/db/bun-d1.ts";
 import { applyMigrations, openDatabase } from "../src/db/index.ts";
 
-const TABLES = ["node_types", "edge_types", "confidence_levels"];
+const TABLES = ["node_types", "edge_types", "confidence_levels", "views"];
 const KEY = ["domain", "code"];
 
 function literal(v: unknown): string {

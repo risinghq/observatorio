@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   breaks,
   districtFigures,
+  nationalByMonth,
   nationalFigures,
   periods,
   type Population,
@@ -50,6 +51,11 @@ test("rates use the period's last year, fall back to an earlier year, and drop s
   const national = nationalFigures(figures, POP, MONTHS, periods(MONTHS)[1]!);
   expect(national.reports).toBe(63);
   expect(national.rate).toBeCloseTo((63 / 251_000) * 100_000);
+});
+
+test("the national series sums every district per month, short rows as zero", () => {
+  const counts = { rows: { "150101": [1, 2, 3], "150102": [10, 20] } };
+  expect(nationalByMonth(counts, 3)).toEqual([11, 22, 3]);
 });
 
 test("breaks cut positive values into distinct quantiles", () => {

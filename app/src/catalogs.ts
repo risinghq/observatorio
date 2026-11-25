@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { catalogs as embeddedCatalogs } from "./catalogs.generated.ts";
 import type { AppDatabase } from "./db/index.ts";
-import { confidenceLevels, edgeTypes, nodeTypes } from "./db/schema.ts";
+import { confidenceLevels, edgeTypes, nodeTypes, views } from "./db/schema.ts";
 
 const catalogSchema = z.object({
   domain: z.string().min(1),
@@ -53,6 +53,18 @@ const catalogSchema = z.object({
       exclude: z.array(z.string().min(1)).default([]),
     })
     .optional(),
+  // The domain's saved views, in the order the Vistas page lists them. `series`
+  // names a SIDPOL modality exactly as the series index spells it.
+  views: z
+    .array(
+      z.object({
+        code: z.string().min(1),
+        name: z.string().min(1),
+        description: z.string().default(""),
+        series: z.string().min(1).nullish(),
+      }),
+    )
+    .default([]),
 });
 
 export type Catalog = z.infer<typeof catalogSchema>;
@@ -129,6 +141,19 @@ export async function loadCatalog(
         },
       });
   }
+
+  for (const [position, v] of catalog.views.entries()) {
+    const row = {
+      name: v.name,
+      description: v.description,
+      series: v.series ?? null,
+      position,
+    };
+    await db
+      .insert(views)
+      .values({ domain, code: v.code, ...row })
+      .onConflictDoUpdate({ target: [views.domain, views.code], set: row });
+  }
 }
 
 export async function loadCatalogFile(
@@ -191,5 +216,9 @@ function validateCatalog(catalog: Catalog): void {
   const ranks = catalog.confidence_levels.map((c) => c.rank);
   if (new Set(ranks).size !== ranks.length) {
     throw new Error(`catalog ${catalog.domain}: duplicate confidence ranks`);
+  }
+  const viewCodes = catalog.views.map((v) => v.code);
+  if (new Set(viewCodes).size !== viewCodes.length) {
+    throw new Error(`catalog ${catalog.domain}: duplicate view codes`);
   }
 }

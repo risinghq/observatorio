@@ -6,7 +6,7 @@ import { BunSqliteD1 } from "../src/db/bun-d1.ts";
 import { applyMigrations, openDatabase } from "../src/db/index.ts";
 import { catalogsAsSql } from "../scripts/catalogs-sql.ts";
 
-const TABLES = ["node_types", "edge_types", "confidence_levels"];
+const TABLES = ["node_types", "edge_types", "confidence_levels", "views"];
 
 async function migrated(): Promise<Database> {
   const sqlite = new Database(":memory:");

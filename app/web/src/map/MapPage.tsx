@@ -25,6 +25,7 @@ import {
   type Population,
   type SeriesIndex,
 } from "./data.ts";
+import { getSeries, Missing } from "./series.ts";
 
 type District = {
   ubigeo: string;
@@ -54,15 +55,6 @@ const RAMP = ["#fde8c8", "#fdbb84", "#fc8d59", "#e34a33", "#b30000"];
 const NONE = "#f2f2ef";
 const FEW = "#d4d4d0";
 
-class Missing extends Error {}
-
-async function getJson<T>(name: string): Promise<T> {
-  const res = await fetch(`/api/v1/series/${name}`);
-  if (res.status === 404) throw new Missing(name);
-  if (!res.ok) throw new Error(name);
-  return res.json() as Promise<T>;
-}
-
 function value(f: Figures | undefined, measure: Measure): number | null {
   if (!f) return null;
   return measure === "rate" ? f.rate : f.reports;
@@ -81,11 +73,11 @@ function colour(
   return RAMP[k + RAMP.length - 1 - cuts.length]!;
 }
 
-export default function MapPage() {
+export default function MapPage({ initial }: { initial?: string }) {
   const [base, setBase] = useState<Base | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [modality, setModality] = useState(DEFAULT_MODALITY);
+  const [modality, setModality] = useState(initial ?? DEFAULT_MODALITY);
   const [loaded, setLoaded] = useState<{ file: string; counts: Counts } | null>(
     null,
   );
@@ -96,15 +88,17 @@ export default function MapPage() {
 
   useEffect(() => {
     Promise.all([
-      getJson<SeriesIndex>("sidpol.json"),
-      getJson<Population>("population.json"),
-      getJson<FeatureCollection>("districts.geojson"),
+      getSeries<SeriesIndex>("sidpol.json"),
+      getSeries<Population>("population.json"),
+      getSeries<FeatureCollection>("districts.geojson"),
     ])
       .then(([index, population, districts]) => {
         setBase({ index, population, districts });
-        if (!index.modalities.some((m) => m.name === DEFAULT_MODALITY)) {
-          setModality(index.modalities[0]?.name ?? "");
-        }
+        setModality((m) =>
+          index.modalities.some((x) => x.name === m)
+            ? m
+            : (index.modalities[0]?.name ?? ""),
+        );
       })
       .catch((e) =>
         e instanceof Missing
@@ -118,7 +112,7 @@ export default function MapPage() {
   const file = base?.index.modalities.find((m) => m.name === modality)?.file;
   useEffect(() => {
     if (!file) return;
-    getJson<Counts>(file)
+    getSeries<Counts>(file)
       .then((counts) => setLoaded({ file, counts }))
       .catch(() =>
         setError(`No se pudieron cargar las denuncias de ${modality}.`),
