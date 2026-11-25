@@ -64,7 +64,8 @@ bun run harvest --backfill --limit 1000   # also the outlets' news sitemaps
 bun run harvest --tagger deepseek --model deepseek-flash
 ```
 
-A failed story is not recorded, so the next run tries it again.
+A failed story is not recorded, so the next run tries it again. A run ends with
+its counts and the tokens the tagger spent, as its API reported them.
 
 Stories stored before the machine pass existed, or ones whose pass failed, are
 resolved with `POST /api/v1/harvest/resolve` and the same token. The body is
