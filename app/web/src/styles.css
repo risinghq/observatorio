@@ -201,7 +201,8 @@ a.button:hover {
 button:focus-visible,
 a.button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -641,4 +642,141 @@ button.link {
   flex: none;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.vista-report {
+  max-width: 42rem;
+  margin-bottom: var(--space-6);
+}
+
+.vista-report label {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.vista-report-hint {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.vista-report textarea {
+  font: inherit;
+  font-size: var(--text-base);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 2cm;
+  }
+
+  .topbar,
+  .tabs,
+  .vista-head,
+  .vista-report,
+  .empty,
+  button {
+    display: none;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  main {
+    padding: 0;
+    max-width: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .report-cover {
+    break-after: page;
+    padding-top: 3cm;
+  }
+
+  .report-brand {
+    margin: 0 0 var(--space-8);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  .report-cover h1 {
+    font-size: 2rem;
+    margin-bottom: var(--space-3);
+  }
+
+  .report-description {
+    margin: 0 0 var(--space-6);
+    max-width: 42rem;
+    color: var(--ink-muted);
+  }
+
+  .report-date {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .report-summary {
+    margin-top: var(--space-8);
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .report-summary h2 {
+    margin: 0 0 var(--space-2);
+  }
+
+  .report-summary p {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  .report-page {
+    break-before: page;
+  }
+
+  .vista-grid {
+    display: block;
+  }
+
+  .vista-grid > * {
+    margin-bottom: var(--space-4);
+  }
+
+  .vista-card,
+  .vista-list li {
+    break-inside: avoid;
+  }
+
+  .vista-chart svg {
+    height: 10cm;
+  }
+
+  .vista-chart rect {
+    fill: #000;
+  }
+
+  .vista-list a {
+    color: var(--ink);
+  }
 }

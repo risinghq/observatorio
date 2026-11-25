@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { apiGet, hasRole, typeName, type Me } from "../api.ts";
 import {
@@ -94,6 +95,12 @@ export function VistasPage({ me, go }: { me: Me | null; go: Go }) {
   );
 }
 
+const PRINTED = new Intl.DateTimeFormat("es-PE", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
 function ViewSummary({
   view,
   canReview,
@@ -105,19 +112,47 @@ function ViewSummary({
 }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [weeks, setWeeks] = useState<Bar[]>([]);
+  const [notes, setNotes] = useState("");
+  const [printed, setPrinted] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiGet<Summary>(`/api/v1/views/${view.domain}/${view.code}`)
       .then((s) => {
+        setPrinted(new Date());
         setSummary(s);
         setWeeks(weekBars(s.storiesByWeek, new Date()));
       })
       .catch(() => setError("No se pudo cargar el resumen de esta vista."));
   }, [view.domain, view.code]);
 
+  // The cover's date is the day the report is printed, not the day the view
+  // loaded: beforeprint fires before the browser lays the page out for print,
+  // and flushSync lands it in the DOM inside that same turn.
+  useEffect(() => {
+    const mark = () => flushSync(() => setPrinted(new Date()));
+    window.addEventListener("beforeprint", mark);
+    return () => window.removeEventListener("beforeprint", mark);
+  }, []);
+
   return (
     <section className="vista">
+      <div className="report-cover print-only">
+        <p className="report-brand">Observatorio</p>
+        <h1>{view.name}</h1>
+        {view.description && (
+          <p className="report-description">{view.description}</p>
+        )}
+        {printed && (
+          <p className="report-date">Impreso el {PRINTED.format(printed)}</p>
+        )}
+        {notes.trim() !== "" && (
+          <div className="report-summary">
+            <h2>Resumen del analista</h2>
+            <p>{notes}</p>
+          </div>
+        )}
+      </div>
       <header className="vista-head">
         <div>
           <h1>{view.name}</h1>
@@ -138,8 +173,25 @@ function ViewSummary({
               Ver en el mapa
             </button>
           )}
+          <button type="button" onClick={() => window.print()}>
+            Imprimir informe
+          </button>
         </div>
       </header>
+
+      <div className="vista-report">
+        <label htmlFor="vista-notes">Resumen del analista</label>
+        <p className="vista-report-hint" id="vista-notes-hint">
+          Se imprime en la portada del informe. No se guarda.
+        </p>
+        <textarea
+          id="vista-notes"
+          aria-describedby="vista-notes-hint"
+          rows={4}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+      </div>
 
       {error && <p className="error">{error}</p>}
       {!error && !summary && <p className="empty">Cargando resumen…</p>}
@@ -155,6 +207,7 @@ function ViewSummary({
               title="Notas por semana"
               caption="Notas recogidas de la prensa revisada, por semana de publicación."
               bars={weeks}
+              className="report-page"
             />
             {view.series && <OfficialSeries modality={view.series} />}
             <Actors actors={summary.actors} />
@@ -177,31 +230,34 @@ function Figures({
   onReview: () => void;
 }) {
   return (
-    <dl className="vista-figures">
-      <div>
-        <dt>Notas recogidas</dt>
-        <dd>{formatCount(figures.stories)}</dd>
-      </div>
-      <div>
-        <dt>Notas por revisar</dt>
-        <dd>
-          {formatCount(figures.pending)}
-          {canReview && figures.pending > 0 && (
-            <button type="button" className="link" onClick={onReview}>
-              Revisar
-            </button>
-          )}
-        </dd>
-      </div>
-      <div>
-        <dt>Nodos en la red</dt>
-        <dd>{formatCount(figures.nodes)}</dd>
-      </div>
-      <div>
-        <dt>Relaciones revisadas</dt>
-        <dd>{formatCount(figures.edges)}</dd>
-      </div>
-    </dl>
+    <div className="report-page">
+      <h2 className="print-only">Cifras</h2>
+      <dl className="vista-figures">
+        <div>
+          <dt>Notas recogidas</dt>
+          <dd>{formatCount(figures.stories)}</dd>
+        </div>
+        <div>
+          <dt>Notas por revisar</dt>
+          <dd>
+            {formatCount(figures.pending)}
+            {canReview && figures.pending > 0 && (
+              <button type="button" className="link" onClick={onReview}>
+                Revisar
+              </button>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Nodos en la red</dt>
+          <dd>{formatCount(figures.nodes)}</dd>
+        </div>
+        <div>
+          <dt>Relaciones revisadas</dt>
+          <dd>{formatCount(figures.edges)}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 
@@ -259,7 +315,7 @@ function OfficialSeries({ modality }: { modality: string }) {
   const title = `Denuncias de ${modality.toLowerCase()} en el Perú`;
   if (missing) {
     return (
-      <section className="vista-card">
+      <section className="vista-card report-page">
         <h2>{title}</h2>
         <p className="muted">
           Las cifras de la Policía todavía no están disponibles aquí.
@@ -269,7 +325,7 @@ function OfficialSeries({ modality }: { modality: string }) {
   }
   if (!bars) {
     return (
-      <section className="vista-card">
+      <section className="vista-card report-page">
         <h2>{title}</h2>
         <p className="muted">Cargando cifras…</p>
       </section>
@@ -280,6 +336,7 @@ function OfficialSeries({ modality }: { modality: string }) {
       title={title}
       caption="Denuncias registradas por mes; una denuncia no es un delito comprobado. Fuente: SIDPOL, Policía Nacional del Perú."
       bars={bars}
+      className="report-page"
     />
   );
 }
@@ -288,16 +345,19 @@ function Chart({
   title,
   caption,
   bars,
+  className,
 }: {
   title: string;
   caption: string;
   bars: Bar[];
+  className?: string;
 }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const total = bars.reduce((s, b) => s + b.value, 0);
   const width = 100 / bars.length;
+  const extra = className ? ` ${className}` : "";
   return (
-    <figure className="vista-card vista-chart">
+    <figure className={`vista-card vista-chart${extra}`}>
       <h2>{title}</h2>
       <svg
         viewBox="0 0 100 40"
@@ -333,7 +393,7 @@ function Chart({
 
 function Actors({ actors }: { actors: Summary["actors"] }) {
   return (
-    <section className="vista-card">
+    <section className="vista-card report-page">
       <h2>Más conectados</h2>
       {actors.length === 0 ? (
         <p className="muted">Todavía no hay relaciones revisadas.</p>
@@ -384,7 +444,7 @@ const DAY = new Intl.DateTimeFormat("es-PE", {
 
 function Recent({ recent }: { recent: Summary["recent"] }) {
   return (
-    <section className="vista-card vista-wide">
+    <section className="vista-card vista-wide report-page">
       <h2>Últimas notas</h2>
       {recent.length === 0 ? (
         <p className="muted">Todavía no hay notas recogidas.</p>
