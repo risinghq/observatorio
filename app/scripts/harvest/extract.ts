@@ -144,7 +144,7 @@ export function noteText(item: FeedItem, text: string): string {
 
 /**
  * The document the API stores. Claims name their mentions; the API takes
- * indices, so a claim whose name matches no mention is left out here.
+ * indices; reject a reply whose claim names no mention.
  */
 export function toDocument(
   item: FeedItem,
@@ -160,7 +160,11 @@ export function toDocument(
   const claims = x.claims.flatMap((c) => {
     const subject = find(c.subject);
     const object = find(c.object);
-    if (subject === undefined || object === undefined) return [];
+    if (subject === undefined || object === undefined) {
+      throw new Error(
+        `claim refers to an unknown mention: ${c.subject} -> ${c.object}`,
+      );
+    }
     return [
       {
         subject,

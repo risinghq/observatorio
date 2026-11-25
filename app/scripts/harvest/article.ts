@@ -26,6 +26,26 @@ export async function articleText(html: string): Promise<string> {
     },
   });
   await rewriter.transform(new Response(html)).text();
+  if (paragraphs.join(" ").length < 300) {
+    const parts: string[] = [];
+    const cleaned = await new HTMLRewriter()
+      .on(".paddingnota blockquote, .paddingnota script, .paddingnota style", {
+        element(el) {
+          el.remove();
+        },
+      })
+      .transform(new Response(html))
+      .text();
+    const body = new HTMLRewriter().on(".paddingnota", {
+      text(chunk) {
+        parts.push(chunk.text);
+      },
+    });
+    await body.transform(new Response(cleaned)).text();
+    const text = decodeEntities(parts.join("")).replace(/\s+/g, " ").trim();
+    if (text.length > paragraphs.join(" ").length)
+      return text.slice(0, MAX_CHARS);
+  }
   let out = "";
   for (const p of paragraphs) {
     if (out.length + p.length > MAX_CHARS) break;
