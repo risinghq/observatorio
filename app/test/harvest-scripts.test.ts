@@ -130,6 +130,13 @@ describe("articleText", () => {
   });
 });
 
+test("reads Andina article content in divs without embedded posts", async () => {
+  const html = `<div class="paddingnota"><div>Decreto Legislativo 1748 regula la organización y rectoría del Sistema Penitenciario Nacional.</div><blockquote><p>Un mensaje ajeno que es suficientemente largo para ser incluido como párrafo.</p></blockquote></div>`;
+  const text = await articleText(html);
+  expect(text).toContain("Decreto Legislativo 1748");
+  expect(text).not.toContain("mensaje ajeno");
+});
+
 describe("extraction", () => {
   test("the schema offers no person type when persons are off", async () => {
     const c = await catalog("crimen-organizado");
@@ -181,13 +188,6 @@ describe("extraction", () => {
             confidence: "prensa",
             excerpt: "",
           },
-          {
-            subject: "Nadie",
-            type: "OPERATES_IN",
-            object: "Trujillo",
-            confidence: "prensa",
-            excerpt: "",
-          },
         ],
       },
     );
@@ -201,5 +201,30 @@ describe("extraction", () => {
       },
     ]);
     expect(harvestDocument.safeParse(doc).success).toBe(true);
+    expect(() =>
+      toDocument(
+        {
+          ref: "https://diario.pe/n",
+          outlet: "Diario",
+          title: "T",
+          description: "",
+        },
+        "crimen-organizado",
+        {
+          relevant: true,
+          summary: "Resumen",
+          mentions: [{ name: "Fiscalía", type: "organization", excerpt: "" }],
+          claims: [
+            {
+              subject: "La Fiscalía",
+              object: "Fiscalía",
+              type: "OPERATES_IN",
+              confidence: "prensa",
+              excerpt: "",
+            },
+          ],
+        },
+      ),
+    ).toThrow("unknown mention");
   });
 });
