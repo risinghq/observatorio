@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { readdirSync } from "node:fs";
 
 import { Miniflare } from "miniflare";
 
@@ -121,6 +122,14 @@ export async function fixture(
     ],
   });
   return { orgId, placeId, eventId, docId, edgeId };
+}
+
+/** Every catalog's domain, sorted: the order the API lists views in. */
+export function catalogDomains(): string[] {
+  return readdirSync("../catalogs")
+    .filter((file) => file.endsWith(".yaml"))
+    .map((file) => file.replace(/\.yaml$/, ""))
+    .sort();
 }
 
 export { createApp };

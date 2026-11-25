@@ -11,7 +11,13 @@ import {
   insertNode,
   typeAncestors,
 } from "../src/rules.ts";
-import { fixture, sqliteDb, testConfig, type Fixture } from "./helpers.ts";
+import {
+  catalogDomains,
+  fixture,
+  sqliteDb,
+  testConfig,
+  type Fixture,
+} from "./helpers.ts";
 
 describe("graph rules", () => {
   let db: AppDatabase;
@@ -149,7 +155,7 @@ describe("catalogs", () => {
   test("a domain loads from one yaml file", async () => {
     const db = await sqliteDb();
     const domains = await loadCatalogDir(db, "../catalogs");
-    expect(domains.sort()).toEqual(["crimen-organizado", "el-nino"]);
+    expect(domains.sort()).toEqual(catalogDomains());
   });
 
   test("seed user exists after local admin ensure", async () => {

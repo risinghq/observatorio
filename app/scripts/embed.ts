@@ -1,6 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 
+import { catalogModule } from "../src/catalog-module.ts";
+
 const here = new URL("../", import.meta.url).pathname;
 
 const TYPES: Record<string, string> = {
@@ -64,19 +66,18 @@ async function embedWeb() {
 
 async function embedCatalogs() {
   const dir = join(here, "../catalogs");
-  const names = (await readdir(dir))
+  const files = (await readdir(dir))
     .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
     .sort();
-  const rows: string[] = [];
-  for (const name of names) {
-    const yaml = JSON.stringify(await readFile(join(dir, name), "utf8"));
-    rows.push(`  { name: ${JSON.stringify(name)}, yaml: ${yaml} },`);
+  const catalogs: { name: string; yaml: string }[] = [];
+  for (const name of files) {
+    catalogs.push({ name, yaml: await readFile(join(dir, name), "utf8") });
   }
   await Bun.write(
     join(here, "src/catalogs.generated.ts"),
-    `export const catalogs = [\n${rows.join("\n")}\n];\n`,
+    catalogModule(catalogs),
   );
-  console.log(`embedded ${rows.length} catalogs`);
+  console.log(`embedded ${catalogs.length} catalogs`);
 }
 
 await embedWeb();

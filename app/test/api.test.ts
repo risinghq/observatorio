@@ -5,6 +5,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { createApp } from "../src/api.ts";
 import type { AppDatabase } from "../src/db/index.ts";
 import {
+  catalogDomains,
   d1Db,
   fixture,
   sqliteDb,
@@ -35,7 +36,7 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       const { status, body } = await get("/api/v1/catalogs");
       expect(status).toBe(200);
       const domains = new Set(body.node_types.map((t: any) => t.domain));
-      expect(domains).toEqual(new Set(["crimen-organizado", "el-nino"]));
+      expect(domains).toEqual(new Set(catalogDomains()));
       expect(
         body.confidence_levels.find((c: any) => c.code === "judicial").rank,
       ).toBe(1);
@@ -254,10 +255,8 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         .values({ documentId: fx.docId, proposedName: "Banda Sur" });
 
       const list = (await get("/api/v1/views")).body.views;
-      expect(list.map((v: any) => [v.domain, v.code])).toEqual([
-        ["crimen-organizado", "crimen"],
-        ["el-nino", "el-nino"],
-      ]);
+      expect(list.map((v: any) => v.domain)).toEqual(catalogDomains());
+      expect(list[0].code).toBe("crimen");
       expect(list[0].series).toBe("Extorsión");
 
       const { status, body } = await get(

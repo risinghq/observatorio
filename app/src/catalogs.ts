@@ -8,12 +8,16 @@ import { catalogs as embeddedCatalogs } from "./catalogs.generated.ts";
 import type { AppDatabase } from "./db/index.ts";
 import { confidenceLevels, edgeTypes, nodeTypes, views } from "./db/schema.ts";
 
+// Every code carries the Spanish `name` the web and the export show. A code
+// that two catalogs share must carry the same name in both.
 const catalogSchema = z.object({
   domain: z.string().min(1),
+  name: z.string().min(1),
   node_types: z
     .array(
       z.object({
         code: z.string().min(1),
+        name: z.string().min(1),
         parent: z.string().nullish(),
         prefix: z.string().min(1),
         colour: z.string().min(1),
@@ -25,6 +29,7 @@ const catalogSchema = z.object({
     .array(
       z.object({
         code: z.string().min(1),
+        name: z.string().min(1),
         source: z.array(z.string()).min(1),
         target: z.array(z.string()).min(1),
         directed: z.boolean().default(true),
@@ -37,6 +42,7 @@ const catalogSchema = z.object({
     .array(
       z.object({
         code: z.string().min(1),
+        name: z.string().min(1),
         rank: z.number().int().min(1),
         criterion: z.string().default(""),
         line_style: z.string().default("solid"),
@@ -190,7 +196,7 @@ export async function loadCatalogDir(
   return domains;
 }
 
-function validateCatalog(catalog: Catalog): void {
+export function validateCatalog(catalog: Catalog): void {
   const codes = new Set(catalog.node_types.map((t) => t.code));
   for (const t of catalog.node_types) {
     if (t.parent && !codes.has(t.parent)) {
@@ -221,4 +227,45 @@ function validateCatalog(catalog: Catalog): void {
   if (new Set(viewCodes).size !== viewCodes.length) {
     throw new Error(`catalog ${catalog.domain}: duplicate view codes`);
   }
+}
+
+export type CatalogNames = {
+  domains: Record<string, string>;
+  types: Record<string, string>;
+  edges: Record<string, string>;
+  confidence: Record<string, string>;
+};
+
+/** The Spanish name of every code across the catalogs, one name per code. */
+export function catalogNames(catalogs: Catalog[]): CatalogNames {
+  const names: CatalogNames = {
+    domains: {},
+    types: {},
+    edges: {},
+    confidence: {},
+  };
+  const put = (
+    kind: keyof CatalogNames,
+    domain: string,
+    code: string,
+    name: string,
+  ) => {
+    const known = names[kind][code];
+    if (known !== undefined && known !== name) {
+      throw new Error(
+        `catalog ${domain}: ${code} is named "${name}" here and "${known}" in another catalog`,
+      );
+    }
+    names[kind][code] = name;
+  };
+
+  for (const c of catalogs) {
+    put("domains", c.domain, c.domain, c.name);
+    for (const t of c.node_types) put("types", c.domain, t.code, t.name);
+    for (const e of c.edge_types) put("edges", c.domain, e.code, e.name);
+    for (const l of c.confidence_levels) {
+      put("confidence", c.domain, l.code, l.name);
+    }
+  }
+  return names;
 }
