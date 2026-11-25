@@ -88,3 +88,49 @@ confidence_levels:
     rank: 4
     criterion: "Hipótesis de trabajo del analista."
     line_style: dotted
+
+harvest:
+  description: |
+    Crimen organizado en el Perú: organizaciones criminales y bandas, sus
+    integrantes y líderes, dónde operan, y los hechos que cometen o en los que
+    participan (extorsión, sicariato y homicidios, secuestros, atentados con
+    explosivos, minería ilegal, narcotráfico, trata de personas) y las
+    incautaciones que los golpean.
+    Una organización se nombra como la llama la nota ("Los Pulpos", "Tren de
+    Aragua"); las instituciones del Estado (PNP, Fiscalía, Poder Judicial) no
+    son organizaciones criminales y no se extraen. Un lugar es un departamento,
+    provincia, distrito o zona concreta del Perú. Un hecho se nombra con su
+    tipo, lugar y fecha ("Extorsión a transportistas en Trujillo, 2026-11-20").
+  keywords:
+    - sicari
+    - balacera
+    - asesin
+    - atentado
+    - explosiv
+    - extorsi
+    - cobro de cupo
+    - banda criminal
+    - organizacion criminal
+    - red criminal
+    - crimen organizado
+    - delincuente
+    - homicidio
+    - masacre
+    - secuestr
+    - mineria ilegal
+    - narcotrafic
+    - trata de personas
+    - lavado de activos
+    - incautac
+    - decomis
+  exclude:
+    - farandula
+    - futbol
+    - liga 1
+    - reality
+    - horoscopo
+    - receta
+    - cripto
+    - bitcoin
+    - telenovela
+    - concierto

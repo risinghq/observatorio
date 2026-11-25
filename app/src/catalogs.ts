@@ -43,6 +43,16 @@ const catalogSchema = z.object({
       }),
     )
     .default([]),
+  // What the harvest reads for this domain. Keywords and exclude terms are
+  // accent-free, lowercase word starts; the description tells the model what
+  // the domain covers and how to name what it extracts.
+  harvest: z
+    .object({
+      description: z.string().min(1),
+      keywords: z.array(z.string().min(1)).min(1),
+      exclude: z.array(z.string().min(1)).default([]),
+    })
+    .optional(),
 });
 
 export type Catalog = z.infer<typeof catalogSchema>;

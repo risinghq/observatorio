@@ -1,0 +1,13 @@
+[Unit]
+Description=Observatorio news harvest
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/git/observatorio/app
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+ExecStartPre=/usr/bin/git -C %h/git/observatorio pull --ff-only --quiet
+ExecStartPre=%h/.local/share/mise/shims/bun install --frozen-lockfile
+ExecStart=%h/.local/share/mise/shims/bun scripts/harvest.ts
+TimeoutStartSec=2h

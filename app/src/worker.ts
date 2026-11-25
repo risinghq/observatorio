@@ -11,10 +11,15 @@ type Bindings = {
   SERIES?: R2Bucket;
   ALLOW_PERSONS?: string;
   LOCAL_ADMIN_EMAIL?: string;
+  HARVEST_TOKEN?: string;
 };
 
 function configKey(config: Config): string {
-  return [config.allowPersons, config.localAdminEmail].join("|");
+  return [
+    config.allowPersons,
+    config.localAdminEmail,
+    config.harvestToken,
+  ].join("|");
 }
 
 let isolate: { key: string; app: Hono } | null = null;

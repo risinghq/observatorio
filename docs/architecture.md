@@ -7,9 +7,9 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/db/schema.ts` — Drizzle tables: per-domain catalogs (`node_types`,
   `edge_types`, `confidence_levels`), `documents`, `nodes`, `aliases`,
   `node_attributes`, `edges` + `edge_evidence`, `mentions`, `claims`,
-  `document_exclusions`, `review_log`, `users`, `sessions`, `invites`,
-  `passkeys`, `challenges`, `layout`. A fact (`event`) is a node whose type
-  descends from `event`; there is no events table.
+  `document_exclusions`, `harvest_skips`, `review_log`, `users`, `sessions`,
+  `invites`, `passkeys`, `challenges`, `layout`. A fact (`event`) is a node
+  whose type descends from `event`; there is no events table.
 - `drizzle-kit generate` produces the SQL in `app/drizzle/*.sql`.
   `app/src/db/migrations.ts` applies it via a `_migrations` table; statements go
   one per line because `D1.exec` splits queries by lines.
@@ -31,8 +31,12 @@ A TypeScript app with a SQLite schema, served on two runtimes.
 - `app/src/review-api.ts` — the `/api/v1/review/*` routes: queues for the
   reader, writes for `analyst`, merges and evidence-backed deletes for
   `supervisor`.
-- `app/src/model.ts` — the boundary any model provider call goes through. A
-  restricted document never reaches a hosted provider.
+- `app/src/harvest.ts` — `/api/v1/harvest/*`, the door the news harvest on zeus
+  writes through (bearer `HARVEST_TOKEN`; without it the routes answer 404). A
+  harvested document arrives with its mentions and claims. The API drops types
+  the catalog lacks, persons when `ALLOW_PERSONS=false`, and claims that break
+  an edge type's source and target rules. Nothing reaches the graph until
+  review. [harvest.md](harvest.md) covers the harvest.
 - `app/src/graph.ts` — the filtered graph and footer stats for the Red page.
 - `app/src/layout.ts` — pure-JS layout compute: graphology ForceAtlas2 with
   deterministic seeding, Louvain communities, degree and betweenness, stored in
@@ -93,7 +97,8 @@ repository.
 ## Configuration
 
 `src/config.ts` is the only module that reads the environment: `ALLOW_PERSONS`,
-`DB_PATH`, `PORT`, `LOCAL_ADMIN_EMAIL`, `CATALOGS_DIR`, `SERIES_DIR`.
+`DB_PATH`, `PORT`, `LOCAL_ADMIN_EMAIL`, `CATALOGS_DIR`, `SERIES_DIR`,
+`HARVEST_TOKEN`.
 
 ## pipelines/
 

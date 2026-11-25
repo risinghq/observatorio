@@ -139,6 +139,7 @@ function NodePicker({
 type Mention = {
   id: number;
   proposedName: string;
+  proposedType: string | null;
   excerpt: string;
   status: string;
   nodeId: number | null;
@@ -160,8 +161,8 @@ function MentionsQueue({
   const [sel, toggle, clear] = useSelection();
   const [result, setResult] = useState<BatchResult | null>(null);
   const [search, setSearch] = useState("");
-  const [newType, setNewType] = useState("");
-  const [newName, setNewName] = useState("");
+  // The new-node edits belong to one mention; picking another starts clean.
+  const [draft, setDraft] = useState({ id: 0, type: "", name: "" });
   const canWrite = hasRole(me, "analyst");
 
   const load = useCallback(() => {
@@ -175,6 +176,12 @@ function MentionsQueue({
   const domainTypes = catalogs.node_types.filter(
     (t) => t.domain === single?.domain,
   );
+  const edits =
+    single && draft.id === single.id ? draft : { type: "", name: "" };
+  const chosenType = edits.type || single?.proposedType || "";
+  const chosenName = edits.name || single?.proposedName || "";
+  const edit = (change: { type?: string; name?: string }) =>
+    single && setDraft({ ...edits, ...change, id: single.id });
 
   const run = (p: Promise<BatchResult>) =>
     p.then((r) => {
@@ -228,7 +235,12 @@ function MentionsQueue({
                   aria-label={`Seleccionar ${m.proposedName}`}
                 />
               </td>
-              <td>{m.proposedName}</td>
+              <td>
+                {m.proposedName}
+                {m.proposedType && (
+                  <div className="muted">{typeName(m.proposedType)}</div>
+                )}
+              </td>
               <td className="muted">{m.excerpt}</td>
               <td>
                 {m.documentTitle}
@@ -279,15 +291,15 @@ function MentionsQueue({
             Nombre
             <input
               type="text"
-              value={newName || single.proposedName}
-              onChange={(e) => setNewName(e.target.value)}
+              value={chosenName}
+              onChange={(e) => edit({ name: e.target.value })}
             />
           </label>
           <label>
             Tipo
             <select
-              value={newType}
-              onChange={(e) => setNewType(e.target.value)}
+              value={chosenType}
+              onChange={(e) => edit({ type: e.target.value })}
             >
               <option value="">Elige un tipo</option>
               {domainTypes.map((t) => (
@@ -300,13 +312,13 @@ function MentionsQueue({
           <button
             type="button"
             className="primary"
-            disabled={!newType}
+            disabled={!chosenType}
             onClick={() =>
               run(
                 apiSend("/api/v1/review/mentions/create", "POST", {
                   ids: [single.id],
-                  type: newType,
-                  name: newName || single.proposedName,
+                  type: chosenType,
+                  name: chosenName,
                 }),
               )
             }

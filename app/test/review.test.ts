@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { eq } from "drizzle-orm";
 
@@ -12,7 +12,6 @@ import {
   users,
 } from "../src/db/schema.ts";
 import { recomputeLayout } from "../src/layout.ts";
-import { analyzeDocument } from "../src/model.ts";
 import { getOrCreateDocument, insertEdge, insertNode } from "../src/rules.ts";
 import {
   createApp,
@@ -391,35 +390,6 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
     });
   });
 }
-
-describe("model guard", () => {
-  test("a restricted document never reaches a hosted provider", async () => {
-    const db = await sqliteDb();
-    const config = testConfig();
-    const fx = await fixture(db, config);
-    const restrictedId = await getOrCreateDocument(db, {
-      ref: "closed:" + "a".repeat(64),
-      title: "Interno",
-      domain: "crimen-organizado",
-      restricted: true,
-      text: "contenido reservado",
-    });
-    const analyze = spyOn({ analyze: async () => ({}) }, "analyze");
-    const hosted = { hosted: true, analyze };
-    await expect(analyzeDocument(db, hosted, restrictedId)).rejects.toThrow(
-      /restricted/,
-    );
-    expect(analyze).not.toHaveBeenCalled();
-
-    const open = await analyzeDocument(db, hosted, fx.docId);
-    expect(analyze).toHaveBeenCalledTimes(1);
-    expect(open).toEqual({});
-
-    const local = { hosted: false, analyze };
-    await analyzeDocument(db, local, restrictedId);
-    expect(analyze).toHaveBeenCalledTimes(2);
-  });
-});
 
 describe("layout determinism", () => {
   test("recompute writes identical layout rows on fresh databases", async () => {

@@ -1,12 +1,14 @@
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import { sessionRoutes, userRoutes } from "./account-api.ts";
 import { auth, requireRole, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { filteredGraph, graphStats } from "./graph.ts";
+import { harvestRoutes } from "./harvest.ts";
 import { recomputeLayout } from "./layout.ts";
 import { createReviewApi } from "./review-api.ts";
 import type { AppDatabase } from "./db/index.ts";
@@ -35,6 +37,7 @@ export function createApi(
   // Hono runs handlers in the order they are added, so the routes added
   // before auth answer without a session.
   api.route("/auth", sessionRoutes(db));
+  api.route("/harvest", harvestRoutes(db, config));
 
   api.use("/*", auth(db, config));
   api.use("/*", requireRole("reader"));
@@ -339,6 +342,7 @@ export function createApi(
   api.route("/review", createReviewApi(db, config));
 
   api.onError((err, c) => {
+    if (err instanceof HTTPException) return err.getResponse();
     if (err instanceof RuleError) {
       return c.json({ error: err.code, message: err.message }, 422);
     }

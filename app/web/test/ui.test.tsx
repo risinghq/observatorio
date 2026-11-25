@@ -153,6 +153,82 @@ describe("web ui", () => {
     root.unmount();
   });
 
+  test("a new node starts at the mention's proposed type", async () => {
+    const mention = (id: number, name: string, proposedType: string) => ({
+      id,
+      proposedName: name,
+      proposedType,
+      excerpt: "",
+      status: "pending",
+      nodeId: null,
+      nodeName: null,
+      documentTitle: "Nota",
+      documentOutlet: "Diario",
+      documentPublished: "2026-11-24",
+      domain: "crimen-organizado",
+    });
+    installFetch([
+      [/\/api\/v1\/review\/summary/, {}],
+      [
+        /\/api\/v1\/catalogs/,
+        {
+          ...CATALOGS,
+          node_types: [
+            ...CATALOGS.node_types,
+            { domain: "crimen-organizado", code: "place", name: "Lugar" },
+          ],
+        },
+      ],
+      [/candidates/, { candidates: [] }],
+      [/\/api\/v1\/review\/mentions\/create/, { done: 1, errors: [] }],
+      [
+        /\/api\/v1\/review\/mentions/,
+        {
+          mentions: [
+            mention(1, "Los Pulpos", "organization"),
+            mention(2, "Trujillo", "place"),
+          ],
+        },
+      ],
+    ]);
+    const { el, root } = render();
+    root.render(<RevisionPage me={{ email: "a@b.c", role: "analyst" }} />);
+
+    const tick = (name: string) =>
+      el
+        .querySelector<HTMLInputElement>(`[aria-label="Seleccionar ${name}"]`)!
+        .click();
+    const typeSelect = () =>
+      el.querySelector('[aria-label="Detalle de mención"] select') as {
+        value: string;
+      } | null;
+
+    await vi.waitFor(() =>
+      expect(el.querySelector('[aria-label="Seleccionar Trujillo"]')).not.toBe(
+        null,
+      ),
+    );
+    tick("Los Pulpos");
+    await vi.waitFor(() => expect(typeSelect()?.value).toBe("organization"));
+
+    tick("Los Pulpos");
+    tick("Trujillo");
+    await vi.waitFor(() => expect(typeSelect()?.value).toBe("place"));
+
+    button(el, "Crear y vincular")!.click();
+    const post = await vi.waitFor(() => {
+      const found = captured.find((r) => r.url.includes("mentions/create"));
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(JSON.parse(post.body!)).toEqual({
+      ids: [2],
+      type: "place",
+      name: "Trujillo",
+    });
+    root.unmount();
+  });
+
   test("focus changes refresh sigma instead of rebuilding it", async () => {
     sigmaCalls.ctor = 0;
     sigmaCalls.order = 0;
