@@ -20,3 +20,6 @@ bucket_name = "observatorio-series"
 [assets]
 directory = "web/dist"
 binding = "ASSETS"
+# /mapa is a client route: a navigation that matches no file gets index.html.
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

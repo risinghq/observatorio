@@ -87,30 +87,33 @@ in the Manual page of the app.
 | Source                                       | What it gives                                 | Licence                                | Where                          |
 | -------------------------------------------- | --------------------------------------------- | -------------------------------------- | ------------------------------ |
 | SIDPOL report CSVs (Ministerio del Interior) | Police reports by district and month          | ODC-BY                                 | `mise run series`              |
+| SIDPOL ArcGIS layer                          | Reports by district, month and shift          | Same records as the ODC-BY CSVs        | `mise run series` (`turnos*`)  |
 | INEI population projections                  | Population by district and year, for the rate | Reference data; cite INEI              | `mise run series`              |
 | IGN district boundaries (IDEP geoportal)     | Polygons of the 1,891 districts               | No explicit reuse licence in the terms | `mise run series`              |
 | News feeds                                   | Events with a date and a place in the text    | Each site sets its own                 | `bun run harvest`, Fuentes tab |
 
-## Candidates
+## Not ported
 
-The extortion study (datos-extorsion-peru) measured these and used them. The
-Mapa does not carry them yet.
+The extortion study (datos-extorsion-peru) used these. The Mapa leaves them out
+because none of them gives a figure for every district.
 
-| Source                       | What it gives                                             | Licence                                                     |
-| ---------------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
-| SIDPOL ArcGIS layer          | Reports by shift and police sector, from 2025-01          | The layer does not say; the same records ship as ODC-BY CSV |
-| Gobierno Regional del Callao | Victim sex, age and occupation, one province              | ODC-BY                                                      |
-| Piura judicial district      | Sentences by year, court province and offence             | ODbL                                                        |
-| INPE inmate layer            | Inmate profile by home district                           | The portal's items say "none"                               |
-| INEI ENAPRES microdata       | National urban share of extortion victims who reported it | ODbL in the catalog; the terms could not be read            |
+| Source                       | What it gives                                             | Why the Mapa leaves it out                                                       |
+| ---------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Gobierno Regional del Callao | Victim sex, age and occupation, one province              | One province out of 196. A national map would show it as the only data.          |
+| Piura judicial district      | Sentences by year, court province and offence             | The place is the court's seat, not the event. It records sentences, not reports. |
+| INPE inmate layer            | Inmate profile by home district                           | It exposes names and ID numbers, has no licence and has no time field.           |
+| INEI ENAPRES microdata       | National urban share of extortion victims who reported it | One national figure, not a district series. The terms could not be read.         |
 
 ## Findings that shaped the design
 
 ### The SIDPOL layer's coordinates are repaired
 
-`SIDPOL_DELITOS_TOTAL/FeatureServer/1` has one point per report (about 2.2
-million) and more fields than the CSV. A statistics query on 2026-10-24 counted
-the 39,915 extortion rows by `ESTADO_COORD`:
+`SIDPOL_DELITOS_TOTAL/FeatureServer` has one layer with one point per report
+(about 2.2 million) and more fields than the CSV. Its id changes when MININTER
+republishes it (1 until 2026-10, 25 on 2026-11-25), so the pipeline reads it
+from the service. On 2026-11-25 it covered 2026-01 to 2026-10, a shorter span
+than the CSVs. A statistics query on 2026-10-24 counted the 39,915 extortion
+rows by `ESTADO_COORD`:
 
 | `ESTADO_COORD`       | Rows          | What happened                                                        |
 | -------------------- | ------------- | -------------------------------------------------------------------- |

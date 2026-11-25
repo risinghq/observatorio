@@ -148,6 +148,42 @@
   color: var(--ink-muted);
 }
 
+.shifts {
+  margin: var(--space-4) 0 0;
+}
+.shifts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+.shifts li {
+  display: contents;
+}
+.shift-bar {
+  height: 0.5rem;
+  background: var(--surface);
+}
+.shift-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.shifts li > span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.shifts figcaption {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
 .spark figcaption {
   display: flex;
   justify-content: space-between;

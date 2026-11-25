@@ -38,14 +38,15 @@ export function createApi(
   const api = new Hono<Env>();
 
   // Hono runs handlers in the order they are added, so the routes added
-  // before auth answer without a session.
+  // before auth answer without a session. The series are aggregates of open
+  // data, and the public Mapa reads them.
   api.route("/auth", sessionRoutes(db));
   api.route("/harvest", harvestRoutes(db, config));
+  api.route("/series", seriesRoutes(series));
 
   api.use("/*", auth(db, config));
   api.use("/*", requireRole("reader"));
 
-  api.route("/series", seriesRoutes(series));
   api.route("/users", userRoutes(db));
   api.route("/sources", sourceRoutes(db));
   api.route("/views", viewRoutes(db));

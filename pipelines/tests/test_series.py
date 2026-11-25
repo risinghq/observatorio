@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from pipelines.series import districts, population, sidpol, write
+from pipelines.series import districts, population, shifts, sidpol, write
 
 HEADER = "ANIO_REGISTRO,MES_REGISTRO,DPTO_HECHO_NEW,PROV_HECHO,DIST_HECHO,UBIGEO_HECHO,P_MODALIDADES,cantidad\n"
 
@@ -136,3 +136,53 @@ def test_display_name_reads_like_a_place_name():
 def test_build_districts_stops_on_a_new_gap():
     with pytest.raises(RuntimeError, match="150101"):
         districts.build_districts([_feature("150101", None)])
+
+
+def _group(ubigeo, year, month, shift, n):
+    return {
+        "attributes": {
+            "ubigeo_hecho_delito": ubigeo,
+            "año_hecho": year,
+            "mes_hecho": month,
+            "turno_hecho": shift,
+            "n": n,
+        }
+    }
+
+
+def test_read_cells_drops_small_cells_and_pads_ubigeo():
+    features = [
+        _group("150101", 2026, 3, "NOCHE", 12),
+        _group("10101", 2026, 3, "Mañana", 5),
+        _group("150102", 2026, 3, "tarde", 4),
+        _group(None, 2026, 3, "tarde", 40),
+    ]
+    assert shifts.read_cells("Robo", features) == [
+        ("Robo", "150101", 2026, 3, "noche", 12),
+        ("Robo", "010101", 2026, 3, "mañana", 5),
+    ]
+
+
+def test_read_cells_stops_on_an_unknown_shift():
+    with pytest.raises(RuntimeError):
+        shifts.read_cells("Robo", [_group("150101", 2026, 3, "vespertino", 9)])
+
+
+def test_layer_url_reads_the_one_layer_id():
+    assert shifts.layer_url({"layers": [{"id": 25}]}).endswith("/FeatureServer/25/query")
+    with pytest.raises(RuntimeError):
+        shifts.layer_url({"layers": [{"id": 1}, {"id": 2}]})
+
+
+def test_shift_files_fill_every_month_and_list_modalities_in_map_order():
+    cells = [
+        ("Robo", "150101", 2026, 3, "noche", 12),
+        ("Extorsión", "150101", 2026, 1, "madrugada", 6),
+        ("Extorsión", "150101", 2026, 1, "madrugada", 2),
+    ]
+    files = shifts.shift_files(cells, date(2026, 11, 25))
+    index = files["turnos.json"]
+    assert index["months"] == ["2026-01", "2026-02", "2026-03"]
+    assert [m["name"] for m in index["modalities"]] == ["Extorsión", "Robo"]
+    assert files["turnos-extorsion.json"]["rows"]["150101"] == [[8, 0, 0, 0], [0] * 4, [0] * 4]
+    assert files["turnos-robo.json"]["rows"]["150101"][2] == [0, 0, 0, 12]

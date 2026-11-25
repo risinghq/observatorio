@@ -13,6 +13,20 @@ export type Population = {
   rows: Record<string, (number | null)[]>;
 };
 
+/** turnos.json: the live layer's span, which is shorter than sidpol.json's. */
+export type ShiftIndex = {
+  built: string;
+  months: string[];
+  shifts: string[];
+  modalities: { name: string; file: string }[];
+};
+
+/** Per district, one count per shift for each month of the ShiftIndex. */
+export type ShiftCounts = { rows: Record<string, number[][]> };
+
+/** A shift split over the months a period shares with the layer. */
+export type ShiftSplit = { first: string; last: string; counts: number[] };
+
 export type Period = { label: string; from: number; to: number };
 
 export type Figures = { reports: number; rate: number | null };
@@ -129,6 +143,34 @@ export function nationalFigures(
     population += populationAt(pop, ubigeo, year) ?? 0;
   }
   return { reports, rate: rate(reports, population) };
+}
+
+/**
+ * Reports per shift for one district, or for every district when `ubigeo` is
+ * null, over the months the period (indices into `months`) shares with the
+ * layer. Null when they share none.
+ */
+export function shiftSplit(
+  index: ShiftIndex,
+  counts: ShiftCounts,
+  ubigeo: string | null,
+  months: string[],
+  period: Period,
+): ShiftSplit | null {
+  const start = months[period.from]!;
+  const end = months[period.to]!;
+  const from = index.months.findIndex((m) => m >= start);
+  const to = index.months.filter((m) => m <= end).length - 1;
+  if (from === -1 || to < from) return null;
+  const rows =
+    ubigeo === null ? Object.values(counts.rows) : [counts.rows[ubigeo]];
+  const out = new Array<number>(index.shifts.length).fill(0);
+  for (const row of rows) {
+    for (let i = from; i <= to; i++) {
+      row?.[i]?.forEach((n, k) => (out[k]! += n));
+    }
+  }
+  return { first: index.months[from]!, last: index.months[to]!, counts: out };
 }
 
 /** Quantile thresholds of the positive values: up to `classes - 1` distinct cuts. */
