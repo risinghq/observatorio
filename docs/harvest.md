@@ -113,6 +113,29 @@ browser User-Agent because some outlets refuse a bot's.
 The API keeps a story's mentions only when the domain's catalog is in the
 database. The deploy writes `catalogs/*.yaml` to D1 on every push to `master`.
 
+## Dedupe
+
+The machine pass links a mention to a node only by exact name or alias, so a
+paraphrase makes a second node.
+`bun scripts/dedupe.ts [--dry-run] [--limit N] [--concurrency 4]` merges the
+nodes that name one real-world entity.
+
+It pages every node through `GET /api/v1/harvest/nodes` (an id cursor, with
+aliases and edge counts) and blocks them into candidate groups in code. A group
+holds nodes of one type, or an `event` node with nodes of a child type; event
+names also need a date within a week and a shared rare token. The free Devin SWE
+model judges each group, with every tool denied, as the `swe` tagger does:
+`OBSERVATORIO_DEVIN_HOME` picks the account and `--model` overrides
+`swe-2-1-medium`.
+
+Each verdict merges into the node with the most specific type, then the most
+edges, then the lowest id, through `POST /api/v1/harvest/merge`. `mergeNodes`
+keeps each merged name as an alias of the survivor, so a later mention with that
+name links to it. Two specific event types, such as a kidnapping and a homicide
+of one incident, never merge. Pairs the judge leaves apart go to
+`POST /api/v1/harvest/distinct` and are not proposed again. Five judge failures
+in a row stop the run with exit code 2, like the harvest.
+
 ## Changing what is harvested
 
 - A domain is harvested when its catalog has a `harvest` section. `description`
