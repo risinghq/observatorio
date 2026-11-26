@@ -12,6 +12,7 @@ import {
   claims,
   documentExclusions,
   mentions,
+  nodes,
   sources,
 } from "../src/db/schema.ts";
 import { domainRules, planHarvest } from "../src/harvest.ts";
@@ -305,6 +306,79 @@ function harvestSuite(label: string, makeDb: () => Promise<AppDatabase>) {
         note({ ref: "https://diario.pe/borrada" }),
       );
       expect(r.status).toBe(422);
+    });
+
+    test("nodes pages with next, aliases and edge counts", async () => {
+      await setup();
+      await call("/documents", note());
+      const first = await call("/nodes?limit=2");
+      expect(first.status).toBe(200);
+      expect(first.body.nodes).toHaveLength(2);
+      expect(first.body.next).toBe(first.body.nodes[1].id);
+      const second = await call(`/nodes?after=${first.body.next}&limit=100`);
+      expect(second.body.next).toBeNull();
+      const all = [...first.body.nodes, ...second.body.nodes];
+      const pulpos = all.find((n: any) => n.name === "Los Pulpos");
+      const trujillo = all.find((n: any) => n.name === "Trujillo");
+      expect(pulpos.aliases).toContain("Los Pulpos");
+      expect(trujillo.edges).toBe(1);
+      expect((await call("/nodes", undefined, null)).status).toBe(401);
+    });
+
+    test("distinct stores normalized pairs and refuses a self-pair", async () => {
+      await setup();
+      const ids = (await call("/nodes")).body.nodes.map((n: any) => n.id);
+      const [a, b, c] = ids;
+      expect((await call("/distinct", { pairs: [[a, a]] })).status).toBe(400);
+      const r = await call("/distinct", {
+        pairs: [
+          [b, a],
+          [a, b],
+          [c, a],
+        ],
+      });
+      expect(r.status).toBe(200);
+      const got = await call("/distinct");
+      expect(got.body.pairs).toEqual([
+        [Math.min(a, b), Math.max(a, b)],
+        [Math.min(a, c), Math.max(a, c)],
+      ]);
+      expect((await call("/distinct", undefined, null)).status).toBe(401);
+    });
+
+    test("merge merges nodes and needs the token", async () => {
+      await setup();
+      await call("/documents", note());
+      const all = (await call("/nodes")).body.nodes;
+      const pulpos = all.find((n: any) => n.name === "Los Pulpos");
+      const other = await db
+        .insert(nodes)
+        .values({ name: "Pulpos del Norte", type: "organization" })
+        .returning({ id: nodes.id })
+        .get();
+      expect(
+        (
+          await call(
+            "/merge",
+            { survivor: pulpos.id, merged: [other!.id] },
+            null,
+          )
+        ).status,
+      ).toBe(401);
+      const r = await call("/merge", {
+        survivor: pulpos.id,
+        merged: [other!.id],
+      });
+      expect(r.status).toBe(200);
+      expect(r.body.merged).toBe(1);
+      const after = (await call("/nodes")).body.nodes;
+      expect(after.find((n: any) => n.id === other!.id)).toBeUndefined();
+      const kept = after.find((n: any) => n.id === pulpos.id);
+      expect(kept.aliases).toContain("Pulpos del Norte");
+      expect(
+        (await call("/merge", { survivor: pulpos.id, merged: [pulpos.id] }))
+          .status,
+      ).toBe(400);
     });
 
     test("bad bodies and unknown domains are refused", async () => {

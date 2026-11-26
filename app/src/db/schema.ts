@@ -178,6 +178,24 @@ export const aliases = sqliteTable(
   ],
 );
 
+// Pairs the dedupe pass judged as different real-world entities, so a later
+// run does not propose them again.
+export const nodeDistinct = sqliteTable(
+  "node_distinct",
+  {
+    aId: integer("a_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+    bId: integer("b_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.aId, t.bId] }),
+    check("node_distinct_order", sql`${t.aId} < ${t.bId}`),
+  ],
+);
+
 export const nodeAttributes = sqliteTable(
   "node_attributes",
   {

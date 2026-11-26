@@ -12,9 +12,6 @@
 // deepseek.key in ~/.config/observatorio, hold the keys. OBSERVATORIO_URL
 // defaults to https://observatorio.rising.sh.
 
-import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import {
@@ -33,6 +30,13 @@ import { buildTask, noteText, toDocument } from "./harvest/extract.ts";
 import { parseFeed, type FeedItem, type Source } from "./harvest/feeds.ts";
 import { pickDomains } from "./harvest/relevance.ts";
 import {
+  HALTED_EXIT,
+  harvestApi,
+  MAX_FAILURE_STREAK,
+  pool,
+  readSecret,
+} from "./harvest/client.ts";
+import {
   deepseekTagger,
   devinTagger,
   sonnetTagger,
@@ -44,10 +48,6 @@ const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 const FETCH_TIMEOUT = 20_000;
 const MIN_TEXT = 300;
-// A subscription past its usage limit fails every call until the window
-// resets. The run stops instead of spending its --limit on failures.
-const MAX_FAILURE_STREAK = 5;
-const HALTED_EXIT = 2;
 
 const { values: args } = parseArgs({
   options: {
@@ -64,20 +64,6 @@ const { values: args } = parseArgs({
 const limit = Number(args.limit);
 const concurrency = Number(args.concurrency);
 const dryRun = args["dry-run"];
-const baseUrl = (
-  process.env.OBSERVATORIO_URL ?? "https://observatorio.rising.sh"
-).replace(/\/$/, "");
-
-async function readSecret(env: string, file: string): Promise<string | null> {
-  if (process.env[env]) return process.env[env];
-  try {
-    const path = join(homedir(), ".config/observatorio", file);
-    return (await readFile(path, "utf8")).trim();
-  } catch {
-    return null;
-  }
-}
-
 async function loadCatalogs(): Promise<Catalog[]> {
   const dir = new URL("../../catalogs/", import.meta.url).pathname;
   const { catalogs } = parseCatalogSet(await readCatalogFiles(dir));
@@ -91,22 +77,6 @@ async function get(url: string): Promise<string> {
   });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return decodeBody(await res.arrayBuffer(), res.headers.get("content-type"));
-}
-
-function api(token: string | null) {
-  return async <T>(path: string, body?: unknown): Promise<T> => {
-    const res = await fetch(`${baseUrl}/api/v1/harvest${path}`, {
-      method: body === undefined ? "GET" : "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const text = await res.text();
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status} ${text}`);
-    return JSON.parse(text) as T;
-  };
 }
 
 async function readFeeds(sources: Source[]): Promise<FeedItem[]> {
@@ -146,21 +116,7 @@ async function openTagger(): Promise<Tagger> {
   throw new Error(`unknown tagger ${args.tagger}`);
 }
 
-async function pool<T>(
-  items: T[],
-  size: number,
-  each: (item: T) => Promise<void>,
-  halted: () => boolean,
-): Promise<void> {
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(size, items.length) }, async () => {
-      while (next < items.length && !halted()) await each(items[next++]!);
-    }),
-  );
-}
-
-type Call = ReturnType<typeof api>;
+type Call = ReturnType<typeof harvestApi>;
 type Candidate = { item: FeedItem; domains: string[] };
 type Tally = {
   stored: number;
@@ -300,7 +256,7 @@ async function main(): Promise<void> {
   // A dry run also needs the token: the sources live in the database.
   const token = await readSecret("HARVEST_TOKEN", "harvest.token");
   if (!token) throw new Error("no HARVEST_TOKEN");
-  const call = api(token);
+  const call = harvestApi(token);
   const { allowPersons } = await call<{ allowPersons: boolean }>("/setup");
 
   const catalogs = await loadCatalogs();

@@ -154,26 +154,44 @@ const SWE_DENY = {
   },
 };
 
+/** Devin CLI calls that answer with one JSON object, with every tool denied. */
+export type DevinJson = {
+  /** The JSON object text of the reply to `system`, `schema` and the labelled `input`. */
+  ask: (
+    system: string,
+    schema: unknown,
+    label: string,
+    input: string,
+  ) => Promise<string>;
+  usage: Usage;
+  close: () => Promise<void>;
+};
+
 /**
- * A Devin CLI call per story, on the free SWE model of the account that
- * `home` (XDG_DATA_HOME) selects. The CLI prints login banners besides the
- * reply, so only the JSON object in the output is parsed.
+ * Devin CLI calls on the free SWE model of the account that `home`
+ * (XDG_DATA_HOME) selects. The CLI prints login banners besides the reply, so
+ * only the JSON object in the output is kept.
  */
-export async function devinTagger(
+export async function devinJson(
   bin: string,
   model: string,
   home: string | undefined,
-): Promise<Tagger> {
+): Promise<DevinJson> {
   const dir = await mkdtemp(join(tmpdir(), "observatorio-swe-"));
   const cfg = join(dir, "deny.json");
   await Bun.write(cfg, JSON.stringify(SWE_DENY));
   const usage = emptyUsage();
   const env = home ? { ...process.env, XDG_DATA_HOME: home } : process.env;
-  const tag = async (task: Task, note: string) => {
+  const ask = async (
+    system: string,
+    schema: unknown,
+    label: string,
+    input: string,
+  ) => {
     const file = join(dir, `prompt-${crypto.randomUUID()}.txt`);
     await Bun.write(
       file,
-      `${task.system}\n\nResponde solo con el objeto JSON que pide el esquema, sin herramientas ni texto adicional.\n\nEsquema JSON:\n${JSON.stringify(task.schema)}\n\n--- NOTA ---\n${note}`,
+      `${system}\n\nResponde solo con el objeto JSON que pide el esquema, sin herramientas ni texto adicional.\n\nEsquema JSON:\n${JSON.stringify(schema)}\n\n--- ${label} ---\n${input}`,
     );
     try {
       const proc = Bun.spawn(
@@ -211,14 +229,29 @@ export async function devinTagger(
       if (start === -1 || end <= start) {
         throw new Error(`devin gave no JSON: ${out.slice(0, 300)}`);
       }
-      return parseExtraction(out.slice(start, end + 1));
+      return out.slice(start, end + 1);
     } finally {
       await rm(file, { force: true });
     }
   };
   return {
-    tag,
+    ask,
     usage,
     close: () => rm(dir, { recursive: true, force: true }),
+  };
+}
+
+/** A Devin SWE call per story. */
+export async function devinTagger(
+  bin: string,
+  model: string,
+  home: string | undefined,
+): Promise<Tagger> {
+  const devin = await devinJson(bin, model, home);
+  return {
+    tag: async (task: Task, note: string) =>
+      parseExtraction(await devin.ask(task.system, task.schema, "NOTA", note)),
+    usage: devin.usage,
+    close: devin.close,
   };
 }
