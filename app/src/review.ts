@@ -1031,6 +1031,19 @@ export async function mergeNodes(
     );
   }
 
+  // The merged node's name stays as an alias of the survivor, so a later
+  // mention of it links here instead of splitting a new node. It is skipped
+  // when it is the survivor's name or an alias another node already owns.
+  const nameOwner =
+    merged.name.toLowerCase() === survivor.name.toLowerCase()
+      ? survivorId
+      : await aliasOwner(db, merged.name);
+  if (nameOwner === null) {
+    stmts.push(
+      db.insert(aliases).values({ nodeId: survivorId, alias: merged.name }),
+    );
+  }
+
   stmts.push(
     db
       .update(nodeAttributes)
