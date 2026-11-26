@@ -145,3 +145,80 @@ export function deepseekTagger(key: string, model: string): Tagger {
   };
   return { tag, usage, close: async () => {} };
 }
+
+// Every tool the Devin CLI could use is denied: the note is untrusted news
+// text and the model must answer with JSON only.
+const SWE_DENY = {
+  permissions: {
+    deny: ["Read(**)", "Write(**)", "Exec(**)", "Fetch(**)"],
+  },
+};
+
+/**
+ * A Devin CLI call per story, on the free SWE model of the account that
+ * `home` (XDG_DATA_HOME) selects. The CLI prints login banners besides the
+ * reply, so only the JSON object in the output is parsed.
+ */
+export async function devinTagger(
+  bin: string,
+  model: string,
+  home: string | undefined,
+): Promise<Tagger> {
+  const dir = await mkdtemp(join(tmpdir(), "observatorio-swe-"));
+  const cfg = join(dir, "deny.json");
+  await Bun.write(cfg, JSON.stringify(SWE_DENY));
+  const usage = emptyUsage();
+  const env = home ? { ...process.env, XDG_DATA_HOME: home } : process.env;
+  const tag = async (task: Task, note: string) => {
+    const file = join(dir, `prompt-${crypto.randomUUID()}.txt`);
+    await Bun.write(
+      file,
+      `${task.system}\n\nResponde solo con el objeto JSON que pide el esquema, sin herramientas ni texto adicional.\n\nEsquema JSON:\n${JSON.stringify(task.schema)}\n\n--- NOTA ---\n${note}`,
+    );
+    try {
+      const proc = Bun.spawn(
+        [
+          bin,
+          "-p",
+          "--model",
+          model,
+          "--config",
+          cfg,
+          "--respect-workspace-trust",
+          "false",
+          "--prompt-file",
+          file,
+        ],
+        {
+          cwd: dir,
+          env,
+          stdout: "pipe",
+          stderr: "pipe",
+          timeout: TIMEOUT,
+        },
+      );
+      const [out, err, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      if (code !== 0) {
+        throw new Error(`devin exited ${code}: ${(err || out).slice(0, 300)}`);
+      }
+      usage.calls++;
+      const start = out.indexOf("{");
+      const end = out.lastIndexOf("}");
+      if (start === -1 || end <= start) {
+        throw new Error(`devin gave no JSON: ${out.slice(0, 300)}`);
+      }
+      return parseExtraction(out.slice(start, end + 1));
+    } finally {
+      await rm(file, { force: true });
+    }
+  };
+  return {
+    tag,
+    usage,
+    close: () => rm(dir, { recursive: true, force: true }),
+  };
+}

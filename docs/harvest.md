@@ -42,6 +42,9 @@ never passes through the harvest.
   binary when it is not on `PATH`.
 - `deepseek` calls DeepSeek's API in JSON mode. It is the tagger for live
   harvesting once the harvest runs unattended.
+- `swe` runs the free Devin SWE model through the `devin` CLI with every tool
+  denied; `OBSERVATORIO_DEVIN_HOME` picks the account (XDG_DATA_HOME), and
+  `DEVIN_BIN` names the binary.
 
 `--model` overrides the model: `sonnet` and `deepseek-v4-pro` by default.
 

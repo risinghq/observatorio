@@ -2,7 +2,7 @@
 // tagger extract each new one, and posts the result to the API for review.
 // An operator runs it by hand; docs/harvest.md explains it.
 //
-//   bun scripts/harvest.ts [--tagger sonnet|deepseek] [--model M]
+//   bun scripts/harvest.ts [--tagger sonnet|deepseek|swe] [--model M]
 //                          [--limit 40] [--concurrency 3] [--backfill]
 //                          [--from YYYY-MM [--to YYYY-MM]] [--dry-run]
 //
@@ -34,6 +34,7 @@ import { parseFeed, type FeedItem, type Source } from "./harvest/feeds.ts";
 import { pickDomains } from "./harvest/relevance.ts";
 import {
   deepseekTagger,
+  devinTagger,
   sonnetTagger,
   type Tagger,
 } from "./harvest/taggers.ts";
@@ -128,6 +129,13 @@ async function openTagger(): Promise<Tagger> {
     return sonnetTagger(
       process.env.CLAUDE_BIN ?? "claude",
       args.model ?? "sonnet",
+    );
+  }
+  if (args.tagger === "swe") {
+    return devinTagger(
+      process.env.DEVIN_BIN ?? "devin",
+      args.model ?? "swe-2-1-medium",
+      process.env.OBSERVATORIO_DEVIN_HOME,
     );
   }
   if (args.tagger === "deepseek") {
