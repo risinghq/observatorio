@@ -593,10 +593,8 @@ describe("runDedupe", () => {
     // homicidio is more specific than event, so it keeps its id
     expect(calls.merges).toContainEqual({ survivor: 11, merged: [10, 12] });
     expect(calls.merges.length).toBe(2);
-    const distinct = calls.distincts.flat();
-    expect(distinct).toContainEqual([20, 22]);
-    expect(distinct).toContainEqual([21, 22]);
-    expect(distinct).toHaveLength(2);
+    // 21 merged into 20 and is gone, so only its survivor is kept apart from 22
+    expect(calls.distincts.flat()).toEqual([[20, 22]]);
     expect(summary.merged).toBe(3);
     expect(summary.failed).toBe(0);
   });
