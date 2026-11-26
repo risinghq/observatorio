@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
 import { z } from "zod";
@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Config } from "./config.ts";
 import type { AppDatabase } from "./db/index.ts";
 import {
+  aliases,
   claims,
   confidenceLevels,
   documentExclusions,
@@ -13,13 +14,17 @@ import {
   domainNodeTypes,
   harvestOutcomes,
   documents,
+  edges,
   edgeTypes,
   harvestSkips,
   mentions,
+  nodeDistinct,
+  nodes,
   nodeTypes,
   reviewLog,
 } from "./db/schema.ts";
 import {
+  mergeNodes,
   resolveDocument,
   unresolvedDocuments,
   type Resolution,
@@ -448,6 +453,134 @@ export function harvestRoutes(db: AppDatabase, config: Config): Hono {
       next: ids.at(-1) ?? null,
       ...total,
     });
+  });
+
+  // The dedupe script reads the whole network through these three routes.
+  api.get("/nodes", async (c) => {
+    const query = z
+      .object({
+        after: z.coerce.number().int().min(0).default(0),
+        limit: z.coerce.number().int().min(1).max(1000).default(1000),
+      })
+      .safeParse(c.req.query());
+    if (!query.success) return c.json({ error: "invalid_query" }, 400);
+    const { after, limit } = query.data;
+    const page = await db
+      .select({ id: nodes.id, name: nodes.name, type: nodes.type })
+      .from(nodes)
+      .where(sql`${nodes.id} > ${after}`)
+      .orderBy(nodes.id)
+      .limit(limit);
+    // Aliases and edge counts come in range-bounded queries: an IN list of
+    // ids would spend one bound parameter per node against D1's 100 limit.
+    const last = page.at(-1)?.id ?? after;
+    const [aliasRows, edgeRows] =
+      page.length === 0
+        ? [[], []]
+        : await Promise.all([
+            db
+              .select({ nodeId: aliases.nodeId, alias: aliases.alias })
+              .from(aliases)
+              .where(
+                and(
+                  sql`${aliases.nodeId} > ${after}`,
+                  sql`${aliases.nodeId} <= ${last}`,
+                ),
+              ),
+            db
+              .select({ sourceId: edges.sourceId, targetId: edges.targetId })
+              .from(edges)
+              .where(
+                or(
+                  and(
+                    sql`${edges.sourceId} > ${after}`,
+                    sql`${edges.sourceId} <= ${last}`,
+                  ),
+                  and(
+                    sql`${edges.targetId} > ${after}`,
+                    sql`${edges.targetId} <= ${last}`,
+                  ),
+                ),
+              ),
+          ]);
+    const aliasOf = new Map<number, string[]>();
+    for (const a of aliasRows) {
+      (aliasOf.get(a.nodeId) ?? aliasOf.set(a.nodeId, []).get(a.nodeId)!).push(
+        a.alias,
+      );
+    }
+    const edgeCount = new Map<number, number>();
+    const ids = new Set(page.map((n) => n.id));
+    for (const e of edgeRows) {
+      if (ids.has(e.sourceId))
+        edgeCount.set(e.sourceId, (edgeCount.get(e.sourceId) ?? 0) + 1);
+      if (e.targetId !== e.sourceId && ids.has(e.targetId))
+        edgeCount.set(e.targetId, (edgeCount.get(e.targetId) ?? 0) + 1);
+    }
+    return c.json({
+      nodes: page.map((n) => ({
+        ...n,
+        aliases: aliasOf.get(n.id) ?? [],
+        edges: edgeCount.get(n.id) ?? 0,
+      })),
+      next: page.length === limit ? page.at(-1)!.id : null,
+    });
+  });
+
+  api.get("/distinct", async (c) => {
+    const rows = await db
+      .select({ a: nodeDistinct.aId, b: nodeDistinct.bId })
+      .from(nodeDistinct)
+      .orderBy(nodeDistinct.aId, nodeDistinct.bId);
+    return c.json({ pairs: rows.map((r) => [r.a, r.b]) });
+  });
+
+  api.post("/distinct", async (c) => {
+    const body = z
+      .object({
+        pairs: z
+          .array(z.tuple([z.number().int(), z.number().int()]))
+          .min(1)
+          .max(200),
+      })
+      .safeParse(await c.req.json());
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    if (body.data.pairs.some(([a, b]) => a === b)) {
+      return c.json({ error: "same_node" }, 400);
+    }
+    const pairs = body.data.pairs.map(([a, b]) =>
+      a < b ? { aId: a, bId: b } : { aId: b, bId: a },
+    );
+    for (let i = 0; i < pairs.length; i += 45) {
+      await db
+        .insert(nodeDistinct)
+        .values(pairs.slice(i, i + 45))
+        .onConflictDoNothing();
+    }
+    return c.json({ ok: true, stored: pairs.length });
+  });
+
+  api.post("/merge", async (c) => {
+    const body = z
+      .object({
+        survivor: z.number().int().min(0),
+        merged: z.array(z.number().int().min(0)).min(1).max(50),
+      })
+      .safeParse(await c.req.json());
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    let merged = 0;
+    try {
+      for (const id of body.data.merged) {
+        await mergeNodes(db, ACTOR, id, body.data.survivor);
+        merged++;
+      }
+    } catch (err) {
+      if (err instanceof RuleError) {
+        return c.json({ error: err.code, message: err.message }, 400);
+      }
+      throw err;
+    }
+    return c.json({ merged });
   });
 
   api.post("/documents", async (c) => {
