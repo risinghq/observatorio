@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parseCatalogSet, readCatalogFiles } from "../src/catalogs.ts";
 import { harvestDocument } from "../src/harvest.ts";
 import {
@@ -16,6 +19,8 @@ import {
 } from "../scripts/harvest/extract.ts";
 import { canonicalRef, parseFeed } from "../scripts/harvest/feeds.ts";
 import { pickDomain, pickDomains } from "../scripts/harvest/relevance.ts";
+import { devinTagger } from "../scripts/harvest/taggers.ts";
+import type { Task } from "../scripts/harvest/extract.ts";
 
 const catalog = async (domain: string) => {
   const set = parseCatalogSet(await readCatalogFiles("../catalogs"));
@@ -338,5 +343,73 @@ describe("extraction", () => {
     );
     expect(document.claims.map((c) => [c.subject, c.object])).toEqual([[0, 1]]);
     expect(dropped).toEqual(["unknown mention: La Fiscalía -> Lima"]);
+  });
+});
+
+describe("devinTagger", () => {
+  const makeBin = async (body: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "fake-devin-"));
+    const bin = join(dir, "devin");
+    await writeFile(
+      bin,
+      `#!/bin/sh
+out="$FAKE_DEVIN_OUT"
+{
+  echo "ARGV:$@"
+  echo "HOME:$XDG_DATA_HOME"
+} >> "$out"
+cfg=""
+while [ $# -gt 0 ]; do
+  [ "$1" = "--config" ] && { cfg="$2"; shift 2; continue; }
+  [ "$1" = "--model" ] && { echo "MODEL:$2" >> "$out"; shift 2; continue; }
+  shift
+done
+[ -n "$cfg" ] && cat "$cfg" >> "$out"
+${body}
+`,
+    );
+    await chmod(bin, 0o755);
+    return { dir, bin, out: join(dir, "calls.txt") };
+  };
+
+  const task = {
+    system: "Extrae.",
+    schema: { type: "object" },
+  } as Task;
+  const reply =
+    '{"relevant":true,"summary":"S","mentions":[{"name":"Los Pulpos","type":"organization","excerpt":"x"}],"claims":[]}';
+
+  test("parses the JSON after the banner, with every tool denied", async () => {
+    const { bin, out } = await makeBin(
+      `echo " ✓ Logged in"\necho '${reply}'\nexit 0`,
+    );
+    process.env.FAKE_DEVIN_OUT = out;
+    const tagger = await devinTagger(
+      bin,
+      "swe-2-1-medium",
+      "/home/dubu/.devin-b",
+    );
+    const x = await tagger.tag(task, "nota de prueba");
+    await tagger.close();
+    expect(x.relevant).toBe(true);
+    expect(x.mentions[0]!.name).toBe("Los Pulpos");
+    const calls = await readFile(out, "utf8");
+    expect(calls).toContain("MODEL:swe-2-1-medium");
+    expect(calls).toContain("HOME:/home/dubu/.devin-b");
+    expect(calls).toContain('"Read(**)"');
+    expect(calls).toContain('"Write(**)"');
+    expect(calls).toContain('"Exec(**)"');
+    expect(calls).toContain('"Fetch(**)"');
+    expect(tagger.usage.calls).toBe(1);
+  });
+
+  test("a rate-limit failure throws", async () => {
+    const { bin, out } = await makeBin(
+      `echo "Reached free model rate limit" >&2\nexit 1`,
+    );
+    process.env.FAKE_DEVIN_OUT = out;
+    const tagger = await devinTagger(bin, "swe-2-1-medium", undefined);
+    await expect(tagger.tag(task, "nota")).rejects.toThrow(/rate limit/);
+    await tagger.close();
   });
 });
