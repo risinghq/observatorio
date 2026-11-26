@@ -548,9 +548,19 @@ export function harvestRoutes(db: AppDatabase, config: Config): Hono {
     if (body.data.pairs.some(([a, b]) => a === b)) {
       return c.json({ error: "same_node" }, 400);
     }
-    const pairs = body.data.pairs.map(([a, b]) =>
-      a < b ? { aId: a, bId: b } : { aId: b, bId: a },
-    );
+    // A concurrent merge may have deleted a node of a pair; that pair is moot.
+    const ids = [...new Set(body.data.pairs.flat())];
+    const live = new Set<number>();
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const rows = await db
+        .select({ id: nodes.id })
+        .from(nodes)
+        .where(inArray(nodes.id, ids.slice(i, i + CHUNK)));
+      for (const r of rows) live.add(r.id);
+    }
+    const pairs = body.data.pairs
+      .filter(([a, b]) => live.has(a) && live.has(b))
+      .map(([a, b]) => (a < b ? { aId: a, bId: b } : { aId: b, bId: a }));
     for (let i = 0; i < pairs.length; i += 45) {
       await db
         .insert(nodeDistinct)
