@@ -265,6 +265,52 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect(attr.map((a) => a.value)).toContain("2026-04-01");
     });
 
+    test("a merged node's name stays an alias of the survivor", async () => {
+      await setup();
+      const dupId = await insertNode(db, config, {
+        name: "Clan del Norte",
+        type: "organization",
+      });
+      const r = await send("/api/v1/review/merges", "POST", {
+        mergedId: dupId,
+        survivorId: fx.orgId,
+      });
+      expect(r.status).toBe(200);
+      const org = await get(`/api/v1/nodes/${fx.orgId}`);
+      expect(org.body.node.aliases).toContain("Clan del Norte");
+
+      const documentId = await getOrCreateDocument(db, {
+        ref: "https://example.org/nota-merge",
+        title: "Otra nota del clan",
+        domain: "crimen-organizado",
+      });
+      const mentionId = (await db
+        .insert(mentions)
+        .values({
+          documentId,
+          proposedName: "Clan del Norte",
+          proposedType: "organization",
+        })
+        .returning({ id: mentions.id })
+        .get())!.id;
+      const result = await resolveDocument(
+        db,
+        config,
+        "harvest",
+        documentId,
+        "crimen-organizado",
+      );
+      expect(result.linked).toBe(1);
+      expect(result.created).toBe(0);
+      const m = await db
+        .select()
+        .from(mentions)
+        .where(eq(mentions.id, mentionId))
+        .get();
+      expect(m!.nodeId).toBe(fx.orgId);
+      expect(m!.status).toBe("linked");
+    });
+
     test("merge with a duplicate edge backed by a confirmed claim", async () => {
       await setup();
       const dupId = await insertNode(db, config, {

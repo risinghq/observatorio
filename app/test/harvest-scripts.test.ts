@@ -21,6 +21,12 @@ import { canonicalRef, parseFeed } from "../scripts/harvest/feeds.ts";
 import { pickDomain, pickDomains } from "../scripts/harvest/relevance.ts";
 import { devinTagger } from "../scripts/harvest/taggers.ts";
 import type { Task } from "../scripts/harvest/extract.ts";
+import {
+  candidateGroups,
+  type DedupeNode,
+  type ParentOf,
+} from "../scripts/harvest/dedupe.ts";
+import { runDedupe, sweJudge, type DedupeApiNode } from "../scripts/dedupe.ts";
 
 const catalog = async (domain: string) => {
   const set = parseCatalogSet(await readCatalogFiles("../catalogs"));
@@ -411,5 +417,224 @@ ${body}
     const tagger = await devinTagger(bin, "swe-2-1-medium", undefined);
     await expect(tagger.tag(task, "nota")).rejects.toThrow(/rate limit/);
     await tagger.close();
+  });
+
+  test("the dedupe judge reads its groups after the banner", async () => {
+    const { bin, out } = await makeBin(
+      `echo " ✓ Logged in"\necho '{"groups":[[1,2],["x"]]}'\nexit 0`,
+    );
+    process.env.FAKE_DEVIN_OUT = out;
+    const { judge, usage, close } = await sweJudge(
+      bin,
+      "swe-2-1-medium",
+      undefined,
+    );
+    const node = (id: number): DedupeApiNode => ({
+      id,
+      name: "Senamhi",
+      type: "organization",
+      aliases: [],
+      edges: 0,
+    });
+    expect(await judge([node(1), node(2)])).toEqual([[1, 2]]);
+    await close();
+    expect(await readFile(out, "utf8")).toContain('"Exec(**)"');
+    expect(usage.calls).toBe(1);
+  });
+});
+
+describe("candidateGroups", () => {
+  const parentOf: ParentOf = (type) =>
+    ({ homicidio: "event", extorsion: "event" })[type];
+  const sorted = (groups: number[][]) =>
+    groups.map((g) => [...g].sort((a, b) => a - b));
+  const node = (
+    id: number,
+    name: string,
+    type: string,
+    aliases: string[] = [],
+  ): DedupeNode => ({ id, name, type, aliases });
+
+  const senamhi = [
+    node(
+      1,
+      "Servicio Nacional de Meteorología e Hidrología del Perú (Senamhi)",
+      "organization",
+    ),
+    node(
+      2,
+      "Servicio Nacional de Meteorología e Hidrología (Senamhi)",
+      "organization",
+    ),
+    node(3, "Senamhi", "organization"),
+    node(
+      4,
+      "Servicio Nacional de Meteorología e Hidrología del Perú",
+      "organization",
+    ),
+    node(5, "Servicio Nacional de Meteorología e Hidrología", "organization"),
+  ];
+
+  test("the five Senamhi names block into one group", () => {
+    const groups = candidateGroups(senamhi, new Set(), parentOf);
+    expect(sorted(groups)).toEqual([[1, 2, 3, 4, 5]]);
+  });
+
+  test("the Jenss Lara kidnapping blocks across event types, not across months", () => {
+    const nodes = [
+      node(10, "Secuestro de Jenss Lara en Trujillo, 2026-08-30", "event"),
+      node(
+        11,
+        "Cuádruple homicidio de acompañantes de Jenss Lara en Trujillo, 2026-08-30",
+        "homicidio",
+      ),
+      node(12, "Secuestro de empresario minero en Trujillo, 2026-09", "event"),
+      node(
+        13,
+        "Secuestro de empresario y matanza de acompañantes en Trujillo, 2026-10-18",
+        "event",
+      ),
+    ];
+    const groups = candidateGroups(nodes, new Set(), parentOf);
+    expect(sorted(groups)).toEqual([[10, 11, 12]]);
+  });
+
+  test("two places that share nothing are not paired", () => {
+    const nodes = [
+      node(6, "Trujillo", "place"),
+      node(7, "Pataz", "place"),
+      ...senamhi,
+    ];
+    const groups = candidateGroups(nodes, new Set(), parentOf);
+    expect(sorted(groups)).toEqual([[1, 2, 3, 4, 5]]);
+  });
+
+  test("a judged-distinct pair is not proposed again", () => {
+    const nodes = [
+      node(20, "Ministerio de Salud", "organization"),
+      node(21, "Ministerio de Salud (Minsa)", "organization"),
+      node(22, "Minsa", "organization"),
+    ];
+    expect(sorted(candidateGroups(nodes, new Set(), parentOf))).toEqual([
+      [20, 21, 22],
+    ]);
+    expect(
+      candidateGroups(nodes, new Set(["20:21", "20:22", "21:22"]), parentOf),
+    ).toEqual([]);
+  });
+
+  test("a year-only event is never paired", () => {
+    const nodes = [
+      node(30, "Secuestro de empresario en Trujillo, 2026", "event"),
+      node(31, "Secuestro de empresario en Trujillo, 2026-08-30", "event"),
+    ];
+    expect(candidateGroups(nodes, new Set(), parentOf)).toEqual([]);
+  });
+});
+
+describe("runDedupe", () => {
+  const parentOf: ParentOf = (type) =>
+    ({ homicidio: "event", extorsion: "event" })[type];
+  const node = (
+    id: number,
+    name: string,
+    type: string,
+    edges = 0,
+    aliases: string[] = [],
+  ): DedupeApiNode => ({ id, name, type, aliases, edges });
+
+  function fakeApi(nodes: DedupeApiNode[]) {
+    const calls = {
+      merges: [] as { survivor: number; merged: number[] }[],
+      distincts: [] as [number, number][][],
+    };
+    const api = async <T>(path: string, body?: unknown): Promise<T> => {
+      if (path.startsWith("/nodes")) return { nodes, next: null } as T;
+      if (path === "/distinct" && body === undefined) return { pairs: [] } as T;
+      if (path === "/distinct") {
+        calls.distincts.push((body as any).pairs);
+        return { ok: true } as T;
+      }
+      if (path === "/merge") {
+        calls.merges.push(body as any);
+        return { merged: (body as any).merged.length } as T;
+      }
+      throw new Error(`unexpected ${path}`);
+    };
+    return { api, calls };
+  }
+
+  const events = [
+    node(10, "Secuestro de Jenss Lara en Trujillo, 2026-08-30", "event", 9),
+    node(
+      11,
+      "Cuádruple homicidio de acompañantes de Jenss Lara en Trujillo, 2026-08-30",
+      "homicidio",
+      2,
+    ),
+    node(12, "Secuestro de empresario minero en Trujillo, 2026-09", "event", 5),
+  ];
+
+  test("merges each verdict into its survivor and posts the rest distinct", async () => {
+    const { api, calls } = fakeApi([
+      ...events,
+      node(20, "Ministerio de Salud", "organization"),
+      node(21, "Ministerio de Salud (Minsa)", "organization"),
+      node(22, "Minsa", "organization"),
+    ]);
+    const judge = async (nodes: DedupeApiNode[]) =>
+      nodes.some((n) => n.id === 10) ? [[10, 11, 12]] : [[20, 21]];
+    const summary = await runDedupe(api as any, judge, {
+      parentOf,
+      dryRun: false,
+      concurrency: 2,
+      log: () => {},
+    });
+    // homicidio is more specific than event, so it keeps its id
+    expect(calls.merges).toContainEqual({ survivor: 11, merged: [10, 12] });
+    expect(calls.merges.length).toBe(2);
+    const distinct = calls.distincts.flat();
+    expect(distinct).toContainEqual([20, 22]);
+    expect(distinct).toContainEqual([21, 22]);
+    expect(distinct).toHaveLength(2);
+    expect(summary.merged).toBe(3);
+    expect(summary.failed).toBe(0);
+  });
+
+  test("drops a cluster that mixes incompatible types", async () => {
+    const nodes = [
+      node(40, "Operativo Alfa en Lima, 2026-05-10", "event"),
+      node(41, "Operativo Alfa en Lima, 2026-05-10", "homicidio"),
+      node(42, "Operativo Alfa en Lima, 2026-05-10", "extorsion"),
+    ];
+    const { api, calls } = fakeApi(nodes);
+    const judge = async () => [[40, 41, 42]];
+    const summary = await runDedupe(api as any, judge, {
+      parentOf,
+      dryRun: false,
+      concurrency: 1,
+      log: () => {},
+    });
+    expect(calls.merges).toEqual([]);
+    expect(calls.distincts.flat()).toEqual([
+      [40, 41],
+      [40, 42],
+      [41, 42],
+    ]);
+    expect(summary.merged).toBe(0);
+  });
+
+  test("a dry run posts nothing", async () => {
+    const { api, calls } = fakeApi(events);
+    const judge = async () => [[10, 11, 12]];
+    const summary = await runDedupe(api as any, judge, {
+      parentOf,
+      dryRun: true,
+      concurrency: 1,
+      log: () => {},
+    });
+    expect(calls.merges).toEqual([]);
+    expect(calls.distincts).toEqual([]);
+    expect(summary.groups).toBe(1);
   });
 });
