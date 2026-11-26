@@ -346,6 +346,23 @@ function harvestSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       expect((await call("/distinct", undefined, null)).status).toBe(401);
     });
 
+    test("distinct skips a pair whose node a merge deleted", async () => {
+      await setup();
+      const [a, b] = (await call("/nodes")).body.nodes.map((n: any) => n.id);
+      const gone = Math.max(a, b) + 1000;
+      const r = await call("/distinct", {
+        pairs: [
+          [a, gone],
+          [a, b],
+        ],
+      });
+      expect(r.status).toBe(200);
+      expect(r.body.stored).toBe(1);
+      expect((await call("/distinct")).body.pairs).toEqual([
+        [Math.min(a, b), Math.max(a, b)],
+      ]);
+    });
+
     test("merge merges nodes and needs the token", async () => {
       await setup();
       await call("/documents", note());

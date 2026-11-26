@@ -130,6 +130,31 @@ function survivorOf(cluster: number[], nodes: DedupeApiNode[]): number {
   })[0]!;
 }
 
+/**
+ * The pairs of the group the judge left apart, each merged id replaced by its
+ * survivor: the merge deletes it, and the survivor now carries its name.
+ */
+function distinctPairs(
+  ids: number[],
+  verdict: number[][],
+  members: DedupeApiNode[],
+): [number, number][] {
+  const into = new Map<number, number>();
+  for (const cluster of verdict) {
+    const survivor = survivorOf(cluster, members);
+    for (const id of cluster) into.set(id, survivor);
+  }
+  const kept = new Set(ids.map((id) => into.get(id) ?? id));
+  const sorted = [...kept].sort((a, b) => a - b);
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    for (let j = i + 1; j < sorted.length; j++) {
+      pairs.push([sorted[i]!, sorted[j]!]);
+    }
+  }
+  return pairs;
+}
+
 async function allNodes(api: HarvestApi): Promise<DedupeApiNode[]> {
   const nodes: DedupeApiNode[] = [];
   let after = 0;
@@ -180,14 +205,7 @@ export async function runDedupe(
           opts.parentOf,
         );
         summary.judged += verdict.length;
-        const clustered = new Set(verdict.flat());
-        const pairs: [number, number][] = [];
-        for (let i = 0; i < ids.length; i++) {
-          for (let j = i + 1; j < ids.length; j++) {
-            if (clustered.has(ids[i]!) && clustered.has(ids[j]!)) continue;
-            pairs.push([ids[i]!, ids[j]!]);
-          }
-        }
+        const pairs = distinctPairs(ids, verdict, members);
         if (opts.dryRun) {
           log(
             `group ${ids.join(",")}: ` +

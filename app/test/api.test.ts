@@ -51,9 +51,11 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       // event has neither, so it is in no domain.
       let r = await get("/api/v1/nodes?domain=crimen-organizado");
       expect(r.status).toBe(200);
-      expect(r.body.nodes.map((n: any) => n.id).sort()).toEqual(
-        [fx.orgId, fx.placeId].sort((a, b) => a - b),
-      );
+      expect(
+        r.body.nodes
+          .map((n: any) => n.id)
+          .sort((a: number, b: number) => a - b),
+      ).toEqual([fx.orgId, fx.placeId].sort((a, b) => a - b));
       r = await get("/api/v1/nodes?domain=el-nino");
       expect(r.body.nodes).toEqual([]);
 
@@ -66,9 +68,11 @@ function apiSuite(label: string, makeDb: () => Promise<AppDatabase>) {
       r = await get(
         "/api/v1/nodes?domain=crimen-organizado&confidence=judicial",
       );
-      expect(r.body.nodes.map((n: any) => n.id).sort()).toEqual(
-        [fx.orgId, fx.placeId].sort((a, b) => a - b),
-      );
+      expect(
+        r.body.nodes
+          .map((n: any) => n.id)
+          .sort((a: number, b: number) => a - b),
+      ).toEqual([fx.orgId, fx.placeId].sort((a, b) => a - b));
 
       r = await get(
         "/api/v1/nodes?domain=crimen-organizado&confidence=hipotesis",
