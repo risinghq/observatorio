@@ -523,10 +523,27 @@ describe("candidateGroups", () => {
     ).toEqual([]);
   });
 
-  test("a year-only event is never paired", () => {
+  test("an event without a day or month pairs on its name with another one", () => {
     const nodes = [
-      node(30, "Secuestro de empresario en Trujillo, 2026", "event"),
-      node(31, "Secuestro de empresario en Trujillo, 2026-08-30", "event"),
+      node(
+        30,
+        "Secuestro del empresario Jenss Lara en Trujillo, 2026",
+        "event",
+      ),
+      node(31, "Secuestro de Jenss Lara en Trujillo", "event"),
+      node(32, "Secuestro del empresario minero Jenss Lara", "event"),
+      node(33, "Secuestro de Jenss Lara en Trujillo, 2026-08-30", "event"),
+      node(34, "Ola de calor en el Perú, 2026", "event"),
+    ];
+    expect(sorted(candidateGroups(nodes, new Set(), parentOf))).toEqual([
+      [30, 31, 32],
+    ]);
+  });
+
+  test("events of different years never pair", () => {
+    const nodes = [
+      node(35, "Segunda vuelta presidencial 2021", "event"),
+      node(36, "Segunda vuelta presidencial 2026", "event"),
     ];
     expect(candidateGroups(nodes, new Set(), parentOf)).toEqual([]);
   });
