@@ -122,9 +122,13 @@ nodes that name one real-world entity.
 
 It pages every node through `GET /api/v1/harvest/nodes` (an id cursor, with
 aliases and edge counts) and blocks them into candidate groups in code. A group
-holds nodes of one type, or an `event` node with nodes of a child type; event
-names also need a date within a week and a shared rare token. The free Devin SWE
-model judges each group, with every tool denied, as the `swe` tagger does:
+holds nodes of one type, or an `event` node with nodes of a child type. Two
+event names with a day or month need dates within a week and a shared rare
+token. Two event names with only a year, or no date, need half their words in
+common and a shared rare token, and never pair across different years. A dated
+and an undated event never pair: the dated ones chain within each week, and one
+bridge would join that chain to every undated event. The free Devin SWE model
+judges each group, with every tool denied, as the `swe` tagger does:
 `OBSERVATORIO_DEVIN_HOME` picks the account and `--model` overrides
 `swe-2-1-medium`.
 
