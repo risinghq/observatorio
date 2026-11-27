@@ -44,7 +44,9 @@ never passes through the harvest.
   harvesting once the harvest runs unattended.
 - `swe` runs the free Devin SWE model through the `devin` CLI with every tool
   denied; `OBSERVATORIO_DEVIN_HOME` picks the account (XDG_DATA_HOME), and
-  `DEVIN_BIN` names the binary.
+  `DEVIN_BIN` names the binary. The free model's rate limit is per account and
+  usually resets within a minute. A call waits out a reset of up to 10 minutes
+  and retries, up to five times; a longer one fails the call.
 
 `--model` overrides the model: `sonnet` and `deepseek-v4-pro` by default.
 
