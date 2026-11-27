@@ -419,6 +419,36 @@ ${body}
     await tagger.close();
   });
 
+  test("a rate limit that resets within seconds is waited out", async () => {
+    const { bin, out } = await makeBin(
+      `if [ ! -f "$(dirname "$0")/limited" ]; then
+  touch "$(dirname "$0")/limited"
+  echo "Error: Agent error: Reached free model rate limit. Upgrade to Max for higher limits, or switch to a different model. Your limit will reset in 0 seconds (at 14:10 UTC)." >&2
+  exit 1
+fi
+echo '${reply}'
+exit 0`,
+    );
+    process.env.FAKE_DEVIN_OUT = out;
+    const tagger = await devinTagger(bin, "swe-2-1-medium", undefined);
+    const x = await tagger.tag(task, "nota");
+    await tagger.close();
+    expect(x.relevant).toBe(true);
+    expect((await readFile(out, "utf8")).match(/ARGV:/g)).toHaveLength(2);
+    expect(tagger.usage.calls).toBe(1);
+  });
+
+  test("a rate limit that resets in hours fails the call", async () => {
+    const { bin, out } = await makeBin(
+      `echo "Error: Agent error: Reached free model rate limit. Your limit will reset in 2 hours (at 16:10 UTC)." >&2\nexit 1`,
+    );
+    process.env.FAKE_DEVIN_OUT = out;
+    const tagger = await devinTagger(bin, "swe-2-1-medium", undefined);
+    await expect(tagger.tag(task, "nota")).rejects.toThrow(/2 hours/);
+    await tagger.close();
+    expect((await readFile(out, "utf8")).match(/ARGV:/g)).toHaveLength(1);
+  });
+
   test("the dedupe judge reads its groups after the banner", async () => {
     const { bin, out } = await makeBin(
       `echo " ✓ Logged in"\necho '{"groups":[[1,2],["x"]]}'\nexit 0`,
