@@ -133,6 +133,7 @@ type Blocked = {
   names: { base: string; acronym: string | null }[];
   tokens: Set<string>;
   range: [number, number] | null;
+  years: Set<string>;
 };
 
 function jaccard(a: Set<string>, b: Set<string>): number {
@@ -173,13 +174,39 @@ function nonEventPair(a: Blocked, b: Blocked, rare: Set<string>): boolean {
   return subsetWithRare(a.tokens, b.tokens, rare);
 }
 
-function eventPair(a: Blocked, b: Blocked, rare: Set<string>): boolean {
-  if (a.range === null || b.range === null) return false;
-  const gap =
-    Math.max(a.range[0], b.range[0]) - Math.min(a.range[1], b.range[1]);
-  if (gap > DATE_GAP_DAYS * 86_400_000) return false;
-  for (const t of a.tokens) if (rare.has(t) && b.tokens.has(t)) return true;
+function sharesRare(
+  a: Set<string>,
+  b: Set<string>,
+  rare: Set<string>,
+): boolean {
+  for (const t of a) if (rare.has(t) && b.has(t)) return true;
   return false;
+}
+
+function disjoint(a: Set<string>, b: Set<string>): boolean {
+  for (const x of a) if (b.has(x)) return false;
+  return true;
+}
+
+// Two dated events pair within a week on one shared rare token. Two events
+// with no day or month ("Secuestro de Jenss Lara en Trujillo, 2026") pair on
+// their words unless the names give different years. A dated and an undated
+// event never pair: one bridge would join a week's chain of dated events to
+// every undated one, and the 25-node chunks would mix unrelated names.
+function eventPair(a: Blocked, b: Blocked, rare: Set<string>): boolean {
+  if (a.range !== null && b.range !== null) {
+    const gap =
+      Math.max(a.range[0], b.range[0]) - Math.min(a.range[1], b.range[1]);
+    if (gap > DATE_GAP_DAYS * 86_400_000) return false;
+    return sharesRare(a.tokens, b.tokens, rare);
+  }
+  if (a.range !== null || b.range !== null) return false;
+  if (a.years.size > 0 && b.years.size > 0 && disjoint(a.years, b.years))
+    return false;
+  return (
+    jaccard(a.tokens, b.tokens) >= JACCARD &&
+    sharesRare(a.tokens, b.tokens, rare)
+  );
 }
 
 /**
@@ -214,6 +241,7 @@ export function candidateGroups(
         names,
         tokens: toks,
         range: key === "~event" ? dateRange(node.name) : null,
+        years: new Set(node.name.match(/\b(?:19|20)\d{2}\b/g) ?? []),
       } satisfies Blocked;
     });
     const rare = new Set(
