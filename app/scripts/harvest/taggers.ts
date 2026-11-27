@@ -154,6 +154,24 @@ const SWE_DENY = {
   },
 };
 
+// The free model's limit is a rolling window: the CLI fails with "Your limit
+// will reset in 17 seconds" and the next call after that succeeds. A wait up
+// to MAX_RATE_WAIT is slept through; a longer one fails the call.
+const MAX_RATE_WAIT = 10 * 60_000;
+const RATE_RETRIES = 5;
+const UNIT_MS: Record<string, number> = {
+  second: 1_000,
+  minute: 60_000,
+  hour: 3_600_000,
+};
+
+/** The wait a free-model rate-limit error names, in ms, or null for any other error. */
+function rateLimitWait(output: string): number | null {
+  if (!output.includes("free model rate limit")) return null;
+  const m = /reset in (\d+) (second|minute|hour)s?/.exec(output);
+  return m ? +m[1]! * UNIT_MS[m[2]!]! : null;
+}
+
 /** Devin CLI calls that answer with one JSON object, with every tool denied. */
 export type DevinJson = {
   /** The JSON object text of the reply to `system`, `schema` and the labelled `input`. */
@@ -194,34 +212,17 @@ export async function devinJson(
       `${system}\n\nResponde solo con el objeto JSON que pide el esquema, sin herramientas ni texto adicional.\n\nEsquema JSON:\n${JSON.stringify(schema)}\n\n--- ${label} ---\n${input}`,
     );
     try {
-      const proc = Bun.spawn(
-        [
-          bin,
-          "-p",
-          "--model",
-          model,
-          "--config",
-          cfg,
-          "--respect-workspace-trust",
-          "false",
-          "--prompt-file",
-          file,
-        ],
-        {
-          cwd: dir,
-          env,
-          stdout: "pipe",
-          stderr: "pipe",
-          timeout: TIMEOUT,
-        },
-      );
-      const [out, err, code] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-        proc.exited,
-      ]);
-      if (code !== 0) {
-        throw new Error(`devin exited ${code}: ${(err || out).slice(0, 300)}`);
+      let out = "";
+      for (let attempt = 0; ; attempt++) {
+        const run = await runDevin(bin, model, cfg, file, dir, env);
+        out = run.out;
+        if (run.code === 0) break;
+        const failure = run.err || run.out;
+        const wait = rateLimitWait(failure);
+        if (wait === null || wait > MAX_RATE_WAIT || attempt >= RATE_RETRIES) {
+          throw new Error(`devin exited ${run.code}: ${failure.slice(0, 300)}`);
+        }
+        await Bun.sleep(wait + 2_000);
       }
       usage.calls++;
       const start = out.indexOf("{");
@@ -239,6 +240,37 @@ export async function devinJson(
     usage,
     close: () => rm(dir, { recursive: true, force: true }),
   };
+}
+
+async function runDevin(
+  bin: string,
+  model: string,
+  cfg: string,
+  file: string,
+  dir: string,
+  env: Record<string, string | undefined>,
+): Promise<{ out: string; err: string; code: number }> {
+  const proc = Bun.spawn(
+    [
+      bin,
+      "-p",
+      "--model",
+      model,
+      "--config",
+      cfg,
+      "--respect-workspace-trust",
+      "false",
+      "--prompt-file",
+      file,
+    ],
+    { cwd: dir, env, stdout: "pipe", stderr: "pipe", timeout: TIMEOUT },
+  );
+  const [out, err, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  return { out, err, code };
 }
 
 /** A Devin SWE call per story. */
