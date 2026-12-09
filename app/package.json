@@ -31,7 +31,7 @@
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
-    "hono": "4.13.20",
+    "hono": "5.0.0",
     "maplibre-gl": "^6.19.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
