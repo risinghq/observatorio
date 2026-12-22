@@ -1,0 +1,14 @@
+[Unit]
+Description=observatorio: news collector
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/share/observatorio/repo/app
+ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun scripts/collect.ts --db %h/.local/share/observatorio/news.db
+Restart=always
+RestartSec=60
+Nice=10
+MemoryMax=3G
+
+[Install]
+WantedBy=default.target

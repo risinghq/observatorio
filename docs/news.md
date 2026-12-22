@@ -12,6 +12,10 @@ bun scripts/collect.ts --db ~/.local/share/observatorio/news.db --coverage
 `--only OUTLET` limits the run, `--once` ends it after one pass and `--every`
 sets the minutes between passes. A stopped run continues where it was.
 
+On zeus it runs as the user service `observatorio-news`, from its own clone in
+`~/.local/share/observatorio/repo`. `deploy/observatorio-news.service` is the
+unit.
+
 ## How it reads an outlet
 
 `app/src/news/sources.ts` says how each outlet lists its stories: a page per day
