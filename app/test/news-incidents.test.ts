@@ -1,0 +1,95 @@
+import { expect, test } from "bun:test";
+
+import {
+  IncidentReader,
+  OutOfQuota,
+  type Incident,
+  type Note,
+  type Reader,
+} from "../src/news/incidents.ts";
+import { NewsStore } from "../src/news/store.ts";
+
+const PAD = " El caso sigue en curso.".repeat(12);
+const incident: Incident = {
+  crime: "extorsion",
+  outcome: "captura",
+  date: "2026-03-02",
+  department: "La Libertad",
+  province: "Trujillo",
+  district: " ",
+  summary: "Capturan a dos presuntos extorsionadores.",
+  method: null,
+  weapon: "granada",
+  groups: [{ name: "Los Ejemplos", role: "presunto_autor" }],
+};
+
+function corpus(read: Reader) {
+  const { db } = new NewsStore(":memory:", "2026-01-01");
+  const add = (id: number, title: string, text: string) =>
+    db
+      .query(
+        "INSERT INTO articles (id, url, outlet, title, published, text, status) VALUES (?, ?, 'Diario', ?, '2026-03-03', ?, 'stored')",
+      )
+      .run(id, `https://diario.test/${id}`, title, text + PAD);
+  add(1, "Cae banda", "Policía capturó a extorsionadores con una granada.");
+  add(2, "Robo de cámara", "El delantero sufrió un robo de balón.");
+  add(3, "Balacera", "Sicarios atacaron a un transportista.");
+  const reader = new IncidentReader(db, read);
+  reader.sort();
+  const status = () =>
+    db
+      .query<{ s: string }, []>(
+        "SELECT article_id || ' ' || status || ' ' || tries s FROM readings ORDER BY article_id",
+      )
+      .all()
+      .map((r) => r.s);
+  return { db, reader, status };
+}
+
+test("crime stories become incidents, and a skipped story is asked again", async () => {
+  const asked: number[][] = [];
+  const { db, reader, status } = corpus(async (notes) => {
+    asked.push(notes.map((n) => n.id));
+    return [{ id: 1, incidents: [incident] }];
+  });
+  expect(await reader.readNotes(reader.take(new Set()))).toBe(1);
+  expect(status()).toEqual(["1 read 0", "2 unrelated 0", "3 waiting 1"]);
+  expect(
+    db
+      .query(
+        "SELECT article_id, crime, date, province, district, name, role FROM incidents JOIN incident_groups ON incident_id = id",
+      )
+      .all(),
+  ).toEqual([
+    {
+      article_id: 1,
+      crime: "extorsion",
+      date: "2026-03-02",
+      province: "Trujillo",
+      district: null,
+      name: "Los Ejemplos",
+      role: "presunto_autor",
+    },
+  ]);
+  await reader.readNotes(reader.take(new Set()));
+  await reader.readNotes(reader.take(new Set()));
+  expect(asked).toEqual([[1, 3], [3], [3]]);
+  expect(status()[2]).toBe("3 failed 3");
+});
+
+test("a spent quota costs the stories no try", async () => {
+  const { reader, status } = corpus(async () => {
+    throw new OutOfQuota("limit");
+  });
+  const notes: Note[] = reader.take(new Set());
+  expect(reader.readNotes(notes)).rejects.toThrow("limit");
+  await Promise.resolve();
+  expect(status()).toEqual(["1 waiting 0", "2 unrelated 0", "3 waiting 0"]);
+});
+
+test("two calls at once never hold the same story", () => {
+  const { reader } = corpus(async () => []);
+  const held = new Set<number>();
+  expect(reader.take(held).map((n) => n.id)).toEqual([1, 3]);
+  expect(reader.take(held)).toEqual([]);
+});
