@@ -56,9 +56,25 @@ outcome, date, place, summary, method and weapon. `incident_groups` holds the
 gangs the story names and their role. A missing fact is null, never a guess. Two
 stories about the same act give two rows.
 
-More than half of the incidents have no date, because the story never says the
-day. A reader of the table orders those by the story's `published` date and says
-that it is the publication date.
+## From incidents to acts
+
+`app/src/news/acts.ts` rebuilds the `acts` table from the incidents every ten
+minutes. The pages read acts, never incidents.
+
+- Incidents are one act when they fall within seven days, in the same
+  department, and their summaries share enough of their rare words. Two stories
+  that name different districts need a closer match than two that name the same
+  one.
+- `places.ts` turns the place names into a ubigeo, at the finest level that is
+  certain. It reads the map's `districts.geojson` ([series.md](series.md)).
+- More than half of the incidents have no date, because the story never says the
+  day. Their act takes the publication date and has `dated = 0`.
+- Spellings that differ in case, accents, quotes or articles are one group. "II"
+  and "Nueva" keep groups apart. An analyst joins or hides a group by hand, and
+  a rebuild keeps that.
+- An act keeps the id of its first incident, so a link to it stays valid.
+
+## Running it
 
 On zeus it runs as the user service `observatorio-incidents`, from the same
 clone. A spent quota pauses it for half an hour.
