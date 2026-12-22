@@ -101,7 +101,6 @@ export const SOURCES: Source[] = [
     pages: ["https://elperuano.pe/sitemap-noticias.xml"],
   },
   wp("ATV", "www.atv.pe"),
-  wp("Willax", "willax.pe"),
   wp("Caretas", "caretas.pe"),
   wp("IDL-Reporteros", "www.idl-reporteros.pe"),
   wp("Wayka", "wayka.pe"),

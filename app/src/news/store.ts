@@ -95,7 +95,7 @@ export class NewsStore {
   pending(outlet: string, limit: number): string[] {
     return this.db
       .query<{ url: string }, [string, number]>(
-        "SELECT url FROM articles WHERE outlet = ? AND status = 'listed' AND tries < 3 ORDER BY tries, id DESC LIMIT ?",
+        "SELECT url FROM articles WHERE outlet = ? AND status = 'listed' AND tries < 3 ORDER BY tries, published DESC, id DESC LIMIT ?",
       )
       .all(outlet, limit)
       .map((r) => r.url);

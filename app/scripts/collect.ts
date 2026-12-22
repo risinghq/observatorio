@@ -33,14 +33,15 @@ await Promise.all(
   sources.map(async (source) => {
     const collector = new OutletCollector(source, store, opts.from, log);
     for (;;) {
+      let more = false;
       try {
-        const stored = await collector.pass(
-          limaDate(new Date().toISOString())!,
-        );
-        log(`${source.outlet}: ${stored} stories read`);
+        const pass = await collector.pass(limaDate(new Date().toISOString())!);
+        more = pass.more;
+        log(`${source.outlet}: ${pass.stored} stories read`);
       } catch (e) {
         log(`${source.outlet}: pass failed: ${(e as Error).stack}`);
       }
+      if (more) continue;
       if (opts.once) return;
       await Bun.sleep(Number(opts.every) * 60_000);
     }

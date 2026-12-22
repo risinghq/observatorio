@@ -119,6 +119,33 @@ describe("the news collector", () => {
     expect(o.store.hasListing("Diario", o.asked[0]!)).toBe(false);
   });
 
+  test("a long history does not hold back the newest stories", async () => {
+    const day = (d: string) => `https://diario.test/archivo/2026-03-${d}/`;
+    const note = (d: string, n: number) =>
+      `https://diario.test/policiales/una-nota-del-dia-${d}-${n}/`;
+    const links = (d: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_, n) => `<a href="${note(d, n)}">nota</a>`,
+      ).join("");
+    const site: Record<string, string> = {
+      [day("04")]: links("04", 1),
+      [day("01")]: links("01", 1200),
+    };
+    const o = outlet(daily, site);
+    const stories = () => o.asked.filter((url) => url.includes("una-nota"));
+
+    expect((await o.pass()).more).toBe(true);
+    expect(stories()[0]).toBe(note("04", 0));
+    expect(stories()).toHaveLength(1000);
+
+    site[day("04")] = links("04", 2);
+    o.asked.length = 0;
+    expect((await o.pass()).more).toBe(false);
+    expect(stories()[0]).toBe(note("04", 1));
+    expect(stories()).toHaveLength(202);
+  });
+
   test("a WordPress outlet needs no request per story", async () => {
     const wp: Source = { outlet: "Blog", kind: "wordpress", host: "blog.test" };
     const day = (d: string) =>
