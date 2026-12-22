@@ -56,6 +56,13 @@ outcome, date, place, summary, method and weapon. `incident_groups` holds the
 gangs the story names and their role. A missing fact is null, never a guess. Two
 stories about the same act give two rows.
 
+More than half of the incidents have no date, because the story never says the
+day. A reader of the table orders those by the story's `published` date and says
+that it is the publication date.
+
+On zeus it runs as the user service `observatorio-incidents`, from the same
+clone. A spent quota pauses it for half an hour.
+
 The prompt forbids names of people, ID numbers, plates and addresses. A role
 such as `presunto_autor` is what the press reported, not a finding of guilt.
 
