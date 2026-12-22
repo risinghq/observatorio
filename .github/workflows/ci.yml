@@ -14,7 +14,7 @@ jobs:
       - run: mise run install
       - run: mise run check
 
-  binary:
+  serve:
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,11 +24,7 @@ jobs:
       - name: smoke run
         run: |
           cd app
-          DB_PATH=/tmp/ci.db PORT=8787 ./observatorio seed
-          DB_PATH=/tmp/ci.db PORT=8787 ./observatorio &
-          for i in $(seq 1 30); do
-            sleep 1
-            if curl -sf http://localhost:8787/api/v1/catalogs > /tmp/catalogs.json; then break; fi
-          done
+          PORT=8787 bun run dev &
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8787/api/v1/me
+          curl -sf http://localhost:8787/grupos | grep -q /assets/
           kill %1
-          grep -q '"crimen-organizado"' /tmp/catalogs.json

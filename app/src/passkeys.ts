@@ -9,14 +9,12 @@ import {
 } from "@simplewebauthn/server";
 import { isoBase64URL } from "@simplewebauthn/server/helpers";
 
-// The relying party is the origin the request came to. A passkey is bound to
-// the hostname it was made on, so a request that names another host cannot
-// pass verification with it.
+// A passkey is bound to the hostname it was made on, so one made for another
+// site cannot pass verification here.
 export type RelyingParty = { id: string; origin: string };
 
-export function relyingParty(requestUrl: string): RelyingParty {
-  const url = new URL(requestUrl);
-  return { id: url.hostname, origin: url.origin };
+export function relyingParty(origin: string): RelyingParty {
+  return { id: new URL(origin).hostname, origin };
 }
 
 export type Credential = {

@@ -1,36 +1,28 @@
-export type RuntimeMode = "local" | "cloud";
-
 export type Config = {
-  mode: RuntimeMode;
-  allowPersons: boolean;
+  /**
+   * Where people open the app. Setting it turns the login on, and passkeys are
+   * bound to it: behind the tunnel a request arrives as plain HTTP, so the
+   * request cannot tell the origin.
+   */
+  siteOrigin: string | null;
+  /** The accounts file. */
   dbPath: string;
-  /** The news corpus (docs/news.md); without it Grupos and Hechos are empty. */
-  newsDbPath: string | null;
+  /** The news corpus (docs/news.md). */
+  newsDbPath: string;
+  seriesDir: string;
+  hostname: string;
   port: number;
   localAdminEmail: string;
-  catalogsDir: string | null;
-  seriesDir: string;
-  harvestToken: string | null;
 };
 
-type Env = Record<string, unknown>;
-
-function str(env: Env, key: string): string | undefined {
-  const v = env[key];
-  return typeof v === "string" ? v : undefined;
-}
-
-export function resolveConfig(mode: RuntimeMode, env: Env): Config {
+export function resolveConfig(env: Record<string, string | undefined>): Config {
   return {
-    mode,
-    allowPersons: str(env, "ALLOW_PERSONS") === "true",
-    dbPath: str(env, "DB_PATH") ?? "observatorio.db",
-    newsDbPath: str(env, "NEWS_DB_PATH") ?? null,
-    port: Number(str(env, "PORT") ?? 3000),
-    localAdminEmail:
-      str(env, "LOCAL_ADMIN_EMAIL") ?? "admin@observatorio.local",
-    catalogsDir: str(env, "CATALOGS_DIR") ?? null,
-    seriesDir: str(env, "SERIES_DIR") ?? "series",
-    harvestToken: str(env, "HARVEST_TOKEN") || null,
+    siteOrigin: env.SITE_ORIGIN ? new URL(env.SITE_ORIGIN).origin : null,
+    dbPath: env.DB_PATH ?? "observatorio.db",
+    newsDbPath: env.NEWS_DB_PATH ?? "news.db",
+    seriesDir: env.SERIES_DIR ?? "series",
+    hostname: env.HOST ?? "127.0.0.1",
+    port: Number(env.PORT ?? 3000),
+    localAdminEmail: env.LOCAL_ADMIN_EMAIL ?? "admin@observatorio.local",
   };
 }

@@ -68,7 +68,7 @@ export function Users({ me }: { me: User }) {
 
   return (
     <>
-      <h1>Personas</h1>
+      <h1>Usuarios</h1>
       <Invite
         onInvited={(email, url) => {
           setLink({ email, url });

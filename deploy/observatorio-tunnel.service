@@ -1,0 +1,14 @@
+# The env file holds TUNNEL_TOKEN, the token of the Cloudflare tunnel
+# "observatorio". Its public hostname points at http://127.0.0.1:8790.
+[Unit]
+Description=observatorio: Cloudflare tunnel to the web app
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/observatorio/prod.env
+ExecStart=%h/.local/share/mise/shims/cloudflared tunnel --no-autoupdate run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,4 +1,4 @@
-import { decodeBody } from "../../scripts/harvest/article.ts";
+import { decodeBody } from "./entities.ts";
 import { readPage } from "./article.ts";
 import {
   gobpeStories,

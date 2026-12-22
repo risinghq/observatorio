@@ -1,0 +1,62 @@
+# Deploy
+
+The app runs on one host as systemd user services, and a Cloudflare tunnel
+connects it to <https://observatorio.rising.sh>. `deploy/` holds every unit.
+
+| Unit                     | What it runs                                      |
+| ------------------------ | ------------------------------------------------- |
+| `observatorio-web`       | The API and the web, on port 8790                 |
+| `observatorio-tunnel`    | The tunnel to that port                           |
+| `observatorio-news`      | The collector                                     |
+| `observatorio-incidents` | The reader and the acts                           |
+| `observatorio-deploy`    | `deploy/deploy.sh`, every five minutes            |
+| `observatorio-series`    | The crime report files, on the 20th of each month |
+| `observatorio-backup`    | `deploy/backup.sh`, daily                         |
+
+`deploy.sh` compares the host with `master`. When they differ it pulls, builds,
+installs the units and restarts the services. To see why a deploy failed:
+
+```sh
+journalctl --user -u observatorio-deploy -n 50
+```
+
+Everything lives in `~/.local/share/observatorio`: the clone in `repo`, the
+files `news.db` and `accounts.db`, and the folder `series`.
+
+## Set up a host
+
+1. Install `mise`, `uv`, `zstd` and the `claude` CLI. Install `bun`,
+   `cloudflared` and `rclone` with `mise use -g`.
+2. Clone the repository to `~/.local/share/observatorio/repo`.
+3. Restore the files from a backup, or start without them.
+4. Write `TUNNEL_TOKEN=...` to `~/.config/observatorio/prod.env`, mode 600.
+5. Run `loginctl enable-linger`, then `repo/deploy/deploy.sh`.
+6. Run `systemctl --user start observatorio-series` for the Denuncias page.
+
+## Give someone access
+
+An admin does it on the Usuarios page. The first admin gets a link from the
+host:
+
+```sh
+cd ~/.local/share/observatorio/repo/app
+DB_PATH=~/.local/share/observatorio/accounts.db \
+  SITE_ORIGIN=https://observatorio.rising.sh \
+  bun scripts/invite.ts ana@dominio.pe admin
+```
+
+## Restore a backup
+
+The backup keeps seven days of `accounts` and `news` in the Drive folder
+`observatorio-backups`.
+
+```sh
+cd ~/.local/share/observatorio
+rclone copy gdrive-me:observatorio-backups/accounts-20261222.db.zst .
+systemctl --user stop observatorio-web
+rm -f accounts.db-wal accounts.db-shm
+zstd -d --force accounts-20261222.db.zst -o accounts.db
+systemctl --user start observatorio-web
+```
+
+For `news`, stop `observatorio-news` and `observatorio-incidents` too.

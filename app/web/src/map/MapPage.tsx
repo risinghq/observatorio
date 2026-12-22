@@ -1,16 +1,7 @@
-import "maplibre-gl/dist/maplibre-gl.css";
-import "./map.css";
-
 import type { FeatureCollection } from "geojson";
-import {
-  Map as MapLibre,
-  NavigationControl,
-  setWorkerUrl,
-  type MapLayerMouseEvent,
-} from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
+import { Field } from "../Field.tsx";
 import {
   breaks,
   districtFigures,
@@ -19,7 +10,10 @@ import {
   MIN_REPORTS,
   monthName,
   nationalFigures,
+  NONE,
   periods,
+  RAMP,
+  rampColour,
   shiftSplit,
   type Counts,
   type Figures,
@@ -29,14 +23,9 @@ import {
   type ShiftIndex,
   type ShiftSplit,
 } from "./data.ts";
+import DistrictMap, { type District } from "./DistrictMap.tsx";
+import { Ramp } from "./Ramp.tsx";
 import { getSeries, Missing } from "./series.ts";
-
-type District = {
-  ubigeo: string;
-  nombre: string;
-  provincia: string;
-  departamento: string;
-};
 
 type Measure = "rate" | "reports";
 
@@ -46,35 +35,12 @@ type Base = {
   districts: FeatureCollection;
 };
 
-// MapLibre looks for its worker beside its own module, which the bundle
-// renames; Vite emits the worker as an asset and this names it.
-setWorkerUrl(workerUrl);
-
 const DEFAULT_MODALITY = "Extorsión";
-const PERU: [[number, number], [number, number]] = [
-  [-81.4, -18.4],
-  [-68.6, -0.03],
-];
-const RAMP = ["#fde8c8", "#fdbb84", "#fc8d59", "#e34a33", "#b30000"];
-const NONE = "#f2f2ef";
 const FEW = "#d4d4d0";
 
 function value(f: Figures | undefined, measure: Measure): number | null {
   if (!f) return null;
   return measure === "rate" ? f.rate : f.reports;
-}
-
-/** Colour for one district: no reports, too few for a rate, or a ramp class. */
-function colour(
-  v: number | null,
-  f: Figures | undefined,
-  cuts: number[],
-): string {
-  if (!f || f.reports === 0) return NONE;
-  if (v === null) return FEW;
-  let k = 0;
-  while (k < cuts.length && v >= cuts[k]!) k++;
-  return RAMP[k + RAMP.length - 1 - cuts.length]!;
 }
 
 export default function MapPage({ initial }: { initial?: string }) {
@@ -177,11 +143,23 @@ export default function MapPage({ initial }: { initial?: string }) {
     return breaks(values, RAMP.length);
   }, [figures, measure]);
 
+  const colour = useMemo(
+    () =>
+      figures &&
+      ((ubigeo: string) => {
+        const f = figures.get(ubigeo);
+        if (!f?.reports) return NONE;
+        const v = value(f, measure);
+        return v === null ? FEW : rampColour(v, cuts);
+      }),
+    [figures, measure, cuts],
+  );
+
   if (error) return <p className="error">{error}</p>;
   if (missing) {
     return (
       <>
-        <h1>Mapa</h1>
+        <h1>Denuncias por distrito</h1>
         <p className="empty">
           Los datos del mapa todavía no están cargados. Se publican con la
           próxima actualización de denuncias.
@@ -203,29 +181,32 @@ export default function MapPage({ initial }: { initial?: string }) {
 
   return (
     <div className="map-page">
+      <h1>Denuncias por distrito</h1>
       <div className="map-controls filters">
-        <select
-          aria-label="Tipo de denuncia"
-          value={modality}
-          onChange={(e) => setModality(e.target.value)}
-        >
-          {base.index.modalities.map((m) => (
-            <option key={m.file} value={m.name}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Periodo"
-          value={periodIndex}
-          onChange={(e) => setPeriodIndex(Number(e.target.value))}
-        >
-          {options.map((p, i) => (
-            <option key={p.label} value={i}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <Field label="Tipo de denuncia">
+          <select
+            value={modality}
+            onChange={(e) => setModality(e.target.value)}
+          >
+            {base.index.modalities.map((m) => (
+              <option key={m.file} value={m.name}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Periodo">
+          <select
+            value={periodIndex}
+            onChange={(e) => setPeriodIndex(Number(e.target.value))}
+          >
+            {options.map((p, i) => (
+              <option key={p.label} value={i}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Field>
         <fieldset className="segmented" aria-label="Medida">
           <button
             type="button"
@@ -273,9 +254,7 @@ export default function MapPage({ initial }: { initial?: string }) {
         </aside>
         <DistrictMap
           districts={base.districts}
-          figures={figures}
-          measure={measure}
-          cuts={cuts}
+          colour={colour}
           selected={shown?.ubigeo ?? null}
           onHover={setHovered}
           onPick={setPinned}
@@ -466,29 +445,12 @@ function Sparkline(props: {
 }
 
 function Legend({ cuts, measure }: { cuts: number[]; measure: Measure }) {
-  const fmt = measure === "rate" ? formatRate : formatCount;
-  const ramp = RAMP.slice(RAMP.length - 1 - cuts.length);
-  const rows = ramp.map((c, k) => {
-    const lo = k === 0 ? null : cuts[k - 1]!;
-    const hi = cuts[k];
-    const label =
-      lo === null
-        ? hi === undefined
-          ? "Con denuncias"
-          : `Menos de ${fmt(hi)}`
-        : hi === undefined
-          ? `${fmt(lo)} o más`
-          : `${fmt(lo)} a ${fmt(hi)}`;
-    return { c, label };
-  });
   return (
     <ul className="legend" aria-label="Leyenda">
-      {rows.map((r) => (
-        <li key={r.c}>
-          <i style={{ background: r.c }} />
-          {r.label}
-        </li>
-      ))}
+      <Ramp
+        cuts={cuts}
+        format={measure === "rate" ? formatRate : formatCount}
+      />
       {measure === "rate" && (
         <li>
           <i style={{ background: FEW }} />
@@ -500,123 +462,5 @@ function Legend({ cuts, measure }: { cuts: number[]; measure: Measure }) {
         Sin denuncias
       </li>
     </ul>
-  );
-}
-
-function DistrictMap(props: {
-  districts: FeatureCollection;
-  figures: Map<string, Figures> | null;
-  measure: Measure;
-  cuts: number[];
-  selected: string | null;
-  onHover: (d: District | null) => void;
-  onPick: (d: District | null) => void;
-}) {
-  const box = useRef<HTMLElement>(null);
-  const map = useRef<MapLibre | null>(null);
-  const [ready, setReady] = useState(false);
-  const handlers = useRef(props);
-  useEffect(() => {
-    handlers.current = props;
-  });
-
-  useEffect(() => {
-    const m = new MapLibre({
-      container: box.current!,
-      style: {
-        version: 8,
-        sources: {},
-        layers: [
-          {
-            id: "fondo",
-            type: "background",
-            paint: { "background-color": "#e9edf1" },
-          },
-        ],
-      },
-      bounds: PERU,
-      fitBoundsOptions: { padding: 16 },
-      attributionControl: false,
-      dragRotate: false,
-      pitchWithRotate: false,
-    });
-    m.touchZoomRotate.disableRotation();
-    m.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    m.on("load", () => {
-      m.addSource("distritos", {
-        type: "geojson",
-        data: handlers.current.districts,
-        promoteId: "ubigeo",
-      });
-      m.addLayer({
-        id: "relleno",
-        type: "fill",
-        source: "distritos",
-        paint: { "fill-color": ["coalesce", ["feature-state", "color"], NONE] },
-      });
-      m.addLayer({
-        id: "borde",
-        type: "line",
-        source: "distritos",
-        paint: { "line-color": "#ffffff", "line-width": 0.3 },
-      });
-      m.addLayer({
-        id: "elegido",
-        type: "line",
-        source: "distritos",
-        paint: { "line-color": "#1f2a37", "line-width": 2 },
-        filter: ["==", ["get", "ubigeo"], ""],
-      });
-      setReady(true);
-    });
-    const district = (e: MapLayerMouseEvent) =>
-      (e.features?.[0]?.properties as District | undefined) ?? null;
-    m.on("mousemove", "relleno", (e) => {
-      m.getCanvas().style.cursor = "pointer";
-      handlers.current.onHover(district(e));
-    });
-    m.on("mouseleave", "relleno", () => {
-      m.getCanvas().style.cursor = "";
-      handlers.current.onHover(null);
-    });
-    m.on("click", (e) => {
-      const hit = m.queryRenderedFeatures(e.point, { layers: ["relleno"] })[0];
-      handlers.current.onPick(
-        (hit?.properties as District | undefined) ?? null,
-      );
-    });
-    // MapLibre sizes its canvas once and then only on window resize; the box
-    // settles after the lazy chunk's styles apply and changes with the layout.
-    const sizer = new ResizeObserver(() => m.resize());
-    sizer.observe(box.current!);
-    map.current = m;
-    return () => {
-      sizer.disconnect();
-      m.remove();
-    };
-  }, []);
-
-  const { figures, measure, cuts } = props;
-  useEffect(() => {
-    const m = map.current;
-    if (!ready || !m || !figures) return;
-    for (const feature of props.districts.features) {
-      const ubigeo = String(feature.properties?.ubigeo);
-      const f = figures.get(ubigeo);
-      m.setFeatureState(
-        { source: "distritos", id: ubigeo },
-        { color: colour(value(f, measure), f, cuts) },
-      );
-    }
-  }, [ready, figures, measure, cuts, props.districts]);
-
-  useEffect(() => {
-    const m = map.current;
-    if (!ready || !m) return;
-    m.setFilter("elegido", ["==", ["get", "ubigeo"], props.selected ?? ""]);
-  }, [ready, props.selected]);
-
-  return (
-    <section ref={box} className="map-canvas" aria-label="Mapa de distritos" />
   );
 }

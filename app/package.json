@@ -3,61 +3,40 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": {
-    "observatorio": "./src/cli.ts"
-  },
   "scripts": {
-    "dev": "bun run src/local.ts",
-    "dev:worker": "bun run build:web && wrangler dev",
-    "build": "bun run build:web && bun run build:bin",
-    "build:web": "vite build",
-    "build:bin": "bun scripts/embed.ts && bun build --compile --minify src/local.ts --outfile observatorio",
-    "db:generate": "drizzle-kit generate && bun scripts/gen-migrations.ts",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "db:catalogs:remote": "bun scripts/catalogs-sql.ts > catalogs.generated.sql && wrangler d1 execute DB --remote --file catalogs.generated.sql",
-    "deploy": "bun run build:web && wrangler deploy",
+    "dev": "bun run src/server.ts",
+    "build": "vite build",
     "invite": "bun scripts/invite.ts",
-    "harvest": "bun scripts/harvest.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
-    "@hono/zod-validator": "^0.9.1",
     "@mozilla/readability": "^0.6.0",
     "@simplewebauthn/browser": "^14",
     "@simplewebauthn/server": "^14",
-    "csv-parse": "^7.0.3",
-    "drizzle-orm": "^0.45.4",
-    "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
     "hono": "5.0.0",
     "linkedom": "^0.18.15",
     "maplibre-gl": "^6.19.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "4.20251113.0",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/browser-playwright": "^5.1.1",
     "bun-types": "^1.4.5",
-    "drizzle-kit": "^0.31.11",
-    "miniflare": "^4.20260730.0",
     "playwright": "^1.65.1",
     "typescript": "~5.9.3",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1",
-    "wrangler": "4.167.0"
+    "vitest": "^5.1.1"
   },
   "trustedDependencies": [
-    "esbuild",
-    "workerd"
+    "esbuild"
   ]
 }

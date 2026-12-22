@@ -9,7 +9,7 @@ import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
   options: {
-    db: { type: "string", default: "observatorio.db" },
+    db: { type: "string", default: "news.db" },
     from: { type: "string", default: "2025-01-01" },
     only: { type: "string", multiple: true },
     once: { type: "boolean", default: false },

@@ -1,63 +1,54 @@
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useState } from "react";
 
-// Every screen a reader can share has a URL, so a link in a report or a chat
-// opens the same view, and the browser's back button steps back through it.
+// Every screen, with its filters, has a URL: a link in a report or a chat opens
+// the same view, and the browser's back button steps back through it.
 
-export type Place =
-  | { page: "vistas"; domain?: string; code?: string }
-  | { page: "red"; area?: string; node?: number }
-  | { page: "mapa"; modalidad?: string }
-  | { page: "revision" }
-  | { page: "gestion" }
-  | { page: "manual" };
+export const PAGES = [
+  "grupos",
+  "hechos",
+  "buscar",
+  "noticias",
+  "mapa",
+  "usuarios",
+] as const;
+export type Page = (typeof PAGES)[number];
 
-export type Go = (place: Place) => void;
+export type Query = Record<string, string>;
+export type Place = { page: Page; id?: number; query?: Query };
 
-const SIMPLE = new Set(["revision", "gestion", "manual"]);
+export type Go = (place: Place, how?: "push" | "replace") => void;
+
+const WITH_ID = new Set<Page>(["grupos", "hechos", "noticias"]);
 
 export function parsePlace(pathname: string, search: string): Place {
-  const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
-  const query = new URLSearchParams(search);
-  const [page, a, b] = parts;
-  if (page === "vistas" && a && b) return { page, domain: a, code: b };
-  if (page === "red") {
-    const node = Number(a);
-    if (a && Number.isInteger(node) && node > 0) return { page, node };
-    const area = query.get("area");
-    return area ? { page, area } : { page };
-  }
-  if (page === "mapa") {
-    const modalidad = query.get("modalidad");
-    return modalidad ? { page, modalidad } : { page };
-  }
-  if (page && SIMPLE.has(page)) return { page } as Place;
-  return { page: "vistas" };
+  const [name, id] = pathname.split("/").filter(Boolean);
+  const page = PAGES.find((p) => p === name) ?? "grupos";
+  if (WITH_ID.has(page) && id && /^[1-9]\d*$/.test(id))
+    return { page, id: Number(id) };
+  const query = Object.fromEntries(new URLSearchParams(search));
+  const place: Place = { page: page === "noticias" ? "buscar" : page };
+  if (Object.keys(query).length) place.query = query;
+  return place;
 }
 
-export function placeUrl(place: Place): string {
-  const seg = encodeURIComponent;
-  switch (place.page) {
-    case "vistas":
-      return place.domain && place.code
-        ? `/vistas/${seg(place.domain)}/${seg(place.code)}`
-        : "/";
-    case "red":
-      if (place.node) return `/red/${place.node}`;
-      return place.area ? `/red?area=${seg(place.area)}` : "/red";
-    case "mapa":
-      return place.modalidad
-        ? `/mapa?modalidad=${seg(place.modalidad)}`
-        : "/mapa";
-    default:
-      return `/${place.page}`;
-  }
+/** The query as a string with its leading "?", without the empty values. */
+export function queryString(query: Record<string, string | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query))
+    if (value) params.set(key, value);
+  return params.size ? `?${params}` : "";
+}
+
+export function placeUrl({ page, id, query = {} }: Place): string {
+  if (id) return `/${page}/${id}`;
+  return (page === "grupos" ? "/" : `/${page}`) + queryString(query);
 }
 
 function current(): Place {
   return parsePlace(window.location.pathname, window.location.search);
 }
 
-/** The place in the address bar, and `go` to push a new one. */
+/** The place in the address bar, and `go` to change it. */
 export function usePlace(): [Place, Go] {
   const [place, setPlace] = useState(current);
 
@@ -67,14 +58,19 @@ export function usePlace(): [Place, Go] {
     return () => window.removeEventListener("popstate", back);
   }, []);
 
-  const go = useCallback<Go>((next) => {
+  const go = useCallback<Go>((next, how = "push") => {
     const url = placeUrl(next);
-    if (url !== window.location.pathname + window.location.search) {
-      history.pushState(null, "", url);
+    if (how === "replace") {
+      history.replaceState(null, "", url);
+    } else {
+      if (url !== window.location.pathname + window.location.search)
+        history.pushState(null, "", url);
+      window.scrollTo(0, 0);
     }
-    window.scrollTo(0, 0);
     setPlace(next);
   }, []);
 
   return [place, go];
 }
+
+export const GoContext = createContext<Go>(() => {});

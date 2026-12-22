@@ -3,7 +3,7 @@
 This document records how the project finds and judges a data source, which
 sources it uses, and which it measured and turned down. Read it before adding a
 source. [series.md](series.md) holds the file contract for the sources the map
-already uses, and [harvest.md](harvest.md) holds the news flow.
+already uses, and [news.md](news.md) holds the news flow.
 
 ## Where to look
 
@@ -79,18 +79,17 @@ Judge every source with the same questions:
 | Quality       | Are the coordinates and codes reliable? Does the data change after release? |
 
 Personal data does not rule a source out. It means the source is read through an
-allow-list of columns and only aggregates are published. The privacy rules are
-in the Manual page of the app.
+allow-list of columns and only aggregates are published.
 
 ## Sources in use
 
-| Source                                       | What it gives                                 | Licence                                | Where                          |
-| -------------------------------------------- | --------------------------------------------- | -------------------------------------- | ------------------------------ |
-| SIDPOL report CSVs (Ministerio del Interior) | Police reports by district and month          | ODC-BY                                 | `mise run series`              |
-| SIDPOL ArcGIS layer                          | Reports by district, month and shift          | Same records as the ODC-BY CSVs        | `mise run series` (`turnos*`)  |
-| INEI population projections                  | Population by district and year, for the rate | Reference data; cite INEI              | `mise run series`              |
-| IGN district boundaries (IDEP geoportal)     | Polygons of the 1,891 districts               | No explicit reuse licence in the terms | `mise run series`              |
-| News feeds                                   | Events with a date and a place in the text    | Each site sets its own                 | `bun run harvest`, Fuentes tab |
+| Source                                       | What it gives                                 | Licence                                | Where                         |
+| -------------------------------------------- | --------------------------------------------- | -------------------------------------- | ----------------------------- |
+| SIDPOL report CSVs (Ministerio del Interior) | Police reports by district and month          | ODC-BY                                 | `mise run series`             |
+| SIDPOL ArcGIS layer                          | Reports by district, month and shift          | Same records as the ODC-BY CSVs        | `mise run series` (`turnos*`) |
+| INEI population projections                  | Population by district and year, for the rate | Reference data; cite INEI              | `mise run series`             |
+| IGN district boundaries (IDEP geoportal)     | Polygons of the 1,891 districts               | No explicit reuse licence in the terms | `mise run series`             |
+| Outlets and state bodies                     | Full text of the stories since 2025           | Each site sets its own                 | [news.md](news.md)            |
 
 ## Not ported
 
@@ -152,8 +151,8 @@ others never enter memory.
 | Hand-made uMap maps     | 1,106 points with free text             | Needs the author's permission and mixes sources. Another lists victims' initials.       |
 | GDELT                   | Four 15-minute files                    | No documents from a `.pe` domain.                                                       |
 | Media Cloud             | One query                               | Needs a login and a key.                                                                |
-| Perú21 tag pages        | Tag pages                               | HTTP 429 on page 7. Stopped.                                                            |
-| La República tag pages  | `robots.txt`                            | It bans `/*/tag/*` and `/*/pag/`. The harvest reads its feed instead.                   |
+| Perú21 and Expreso      | Story pages                             | Both refuse automated readers.                                                          |
+| La República tag pages  | `robots.txt`                            | It bans `/*/tag/*` and `/*/pag/`. The collector reads its other listings.               |
 | Canal N                 | Extortion tag                           | Six stories in two years.                                                               |
 
 ## Open questions

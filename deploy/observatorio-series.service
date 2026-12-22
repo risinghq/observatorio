@@ -1,0 +1,8 @@
+[Unit]
+Description=observatorio: rebuild the crime report series
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/observatorio/repo/pipelines
+ExecStart=%h/.local/bin/uv run python -m pipelines.series %h/.local/share/observatorio/series
+TimeoutStartSec=1h

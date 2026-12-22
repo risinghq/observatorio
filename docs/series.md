@@ -1,8 +1,8 @@
 # Map series
 
-The **Mapa** page shades police reports by district. It reads static files that
-`pipelines/series` builds. The app does not compute series or store report rows
-in the database.
+The **Denuncias** page shades police reports by district. It reads static files
+that `pipelines/series` builds. The app does not compute series or store report
+rows in the database.
 
 ## Sources
 
@@ -64,26 +64,19 @@ The shift files are optional. Without them the map hides the shift split.
 `GET /api/v1/series/:name` returns one file. The name must be `[a-z0-9-]+.json`
 or `.geojson`; any other name gets a 404.
 
-- Cloud: the R2 bucket `observatorio-series` (binding `SERIES`).
-- Base: the `SERIES_DIR` folder (default `series`, relative to the working
-  directory).
-
-With no files, the map says the data is not loaded yet.
+It reads them from `SERIES_DIR`. With no files, the map says the data is not
+loaded yet.
 
 The series route needs no session, and its answers are publicly cacheable.
 `/mapa` opens the map without a login, and `/mapa?modalidad=Extorsión` picks the
-modality. The Worker serves `index.html` for that path because of
-`not_found_handling` in `wrangler.toml`.
+modality.
 
 ## Rebuild
 
 ```sh
-mise run series        # downloads the three sources and writes app/series/
-mise run series:push   # uploads app/series/ to the R2 bucket (indexes last)
+mise run series   # downloads the sources and writes app/series/
 ```
 
-`series:push` uploads `sidpol.json` and `turnos.json` last, so the web never
-reads an index that points at files not yet uploaded. The `series` workflow runs
-both steps on the 20th of each month, and by hand with `gh workflow run series`.
-For a Base with no network, pass local copies:
+The host rebuilds its own files every month ([deploy.md](deploy.md)). To build
+from local copies:
 `uv run python -m pipelines.series OUT --sidpol CSV_DIR --population pop.xlsx --districts districts.geojson`.

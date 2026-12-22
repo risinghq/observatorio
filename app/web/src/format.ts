@@ -1,0 +1,42 @@
+import {
+  CRIME_NAMES,
+  OUTCOME_NAMES,
+  ROLE_NAMES,
+} from "../../src/news/labels.ts";
+import type { Act, Count } from "./api.ts";
+
+const NUMBER = new Intl.NumberFormat("es-PE");
+const DAY = new Intl.DateTimeFormat("es-PE", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export const formatCount = (n: number): string => NUMBER.format(n);
+
+export const formatDay = (iso: string): string =>
+  DAY.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+
+export const plural = (n: number, one: string, many: string): string =>
+  `${formatCount(n)} ${n === 1 ? one : many}`;
+
+const named = (names: Record<string, string>, code: string) =>
+  names[code] ?? code;
+export const crimeName = (code: string): string => named(CRIME_NAMES, code);
+export const roleName = (code: string): string => named(ROLE_NAMES, code);
+
+/** "Extorsión, captura": the crime, then what the story reports about it. */
+export const actTitle = (act: Act): string =>
+  act.outcome === "otro"
+    ? crimeName(act.crime)
+    : `${crimeName(act.crime)}, ${named(OUTCOME_NAMES, act.outcome).toLowerCase()}`;
+
+export const countList = (
+  counts: Count[],
+  name: (value: string) => string,
+): string => counts.map(([v, n]) => `${name(v)} ${n}`).join(", ");
+
+/** Without accents or capitals, so "jauria" finds "La Nueva Jauría". */
+export const fold = (text: string): string =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

@@ -1,103 +1,117 @@
-import {
-  CONFIDENCE_NAMES,
-  DOMAIN_NAMES,
-  TYPE_NAMES,
-} from "../../src/labels.ts";
+import { useCallback, useEffect, useState } from "react";
 
-export type Me = { email: string; role: string };
+import { request, type Role, type User } from "./auth/session.ts";
 
-const ROLE_RANK: Record<string, number> = {
+/** A value and how many acts hold it, most first. */
+export type Count = [value: string, acts: number];
+
+export type GroupRef = { id: number; name: string; role: string };
+
+export type Act = {
+  id: number;
+  crime: string;
+  outcome: string;
+  date: string;
+  /** 0 when no story gives the day, so `date` is the publication's. */
+  dated: number;
+  ubigeo: string | null;
+  summary: string;
+  method: string | null;
+  weapon: string | null;
+  stories: number;
+  groups: GroupRef[];
+};
+
+export type Source = {
+  id: number;
+  url: string;
+  outlet: string;
+  title: string;
+  published: string;
+};
+
+export type Summary = {
+  total: number;
+  places: Count[];
+  months: Count[];
+  crimes: Count[];
+};
+
+export type Group = {
+  id: number;
+  name: string;
+  acts: number;
+  mentions: number;
+  first: string;
+  last: string;
+  crimes: Count[];
+  places: Count[];
+};
+
+export type Profile = {
+  group: { id: number; name: string; hidden: number };
+  spellings: { id: number; name: string }[];
+  places: Count[];
+  crimes: Count[];
+  months: Count[];
+  related: { id: number; name: string; acts: number; rival: number }[];
+  acts: (Act & { role: string })[];
+};
+
+export type Status = {
+  stories: number;
+  waiting: number;
+  acts: number;
+  latest: string | null;
+};
+
+const ROLE_RANK: Record<Role, number> = {
   reader: 1,
   analyst: 2,
   supervisor: 3,
   admin: 4,
 };
 
-export function hasRole(me: Me | null, min: string): boolean {
-  return me !== null && (ROLE_RANK[me.role] ?? 0) >= (ROLE_RANK[min] ?? 99);
+export function hasRole(me: User, min: Role): boolean {
+  return ROLE_RANK[me.role] >= ROLE_RANK[min];
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(path);
-  const body = (await res.json()) as { message?: string; error?: string };
-  if (!res.ok) throw new Error(body.message ?? body.error ?? "error");
-  return body as T;
-}
-
-export async function apiSend<T>(
-  path: string,
-  method: string,
-  body?: unknown,
-): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    headers: body !== undefined ? { "content-type": "application/json" } : {},
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  const data = (await res.json()) as { message?: string; error?: string };
-  if (!res.ok) {
-    throw new Error(
-      data.message ?? SPANISH_ERRORS[data.error ?? ""] ?? data.error ?? "error",
-    );
-  }
-  return data as T;
-}
-
-export async function apiUpload<T>(
-  path: string,
-  text: string,
-  contentType: string,
-): Promise<T> {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": contentType },
-    body: text,
-  });
-  const data = (await res.json()) as { message?: string; error?: string };
-  if (!res.ok) {
-    throw new Error(
-      data.message ?? SPANISH_ERRORS[data.error ?? ""] ?? data.error ?? "error",
-    );
-  }
-  return data as T;
-}
-
-export const SPANISH_ERRORS: Record<string, string> = {
-  forbidden: "Tu rol no permite esta acción.",
-  mentions_not_linked: "Vincula las dos menciones antes de confirmar.",
-  no_validity_period: "Este vínculo no admite periodo de validez.",
-  already_reviewed: "Ya está revisada.",
-  alias_in_use: "Ese alias ya pertenece a otro nodo.",
-  evidence_requires_supervisor:
-    "Tiene evidencia confirmada: la borra un supervisor.",
-  same_node: "Elige dos nodos distintos.",
-  document_excluded: "Esta fuente ya se borró una vez y no vuelve a entrar.",
-  source_exists: "Esa dirección ya está en la lista de fuentes.",
-  invalid_body: "Revisa los datos: falta uno o no tiene el formato esperado.",
+export type Loaded<T> = {
+  /** The last answer. It stays while the next one loads, so nothing jumps. */
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+  reload: () => void;
 };
 
-export {
-  CONFIDENCE_NAMES,
-  DOMAIN_NAMES,
-  EDGE_TYPE_NAMES,
-  TYPE_NAMES,
-} from "../../src/labels.ts";
+/** Reads one API path, again whenever it changes. Null reads nothing. */
+export function useApi<T>(path: string | null): Loaded<T> {
+  const [state, setState] = useState<{
+    path: string | null;
+    data: T | null;
+    error: string | null;
+  }>({ path: null, data: null, error: null });
+  const [turn, setTurn] = useState(0);
 
-export const STATUS_NAMES: Record<string, string> = {
-  proposed: "Propuesta",
-  linked: "Vinculada",
-  confirmed: "Confirmada",
-  rejected: "Descartada",
-};
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    request<T>(path)
+      .then((data) => live && setState({ path, data, error: null }))
+      .catch(
+        (err: Error) =>
+          live && setState({ path, data: null, error: err.message }),
+      );
+    return () => {
+      live = false;
+    };
+  }, [path, turn]);
 
-export function typeName(code: string): string {
-  return TYPE_NAMES[code] ?? code;
-}
-
-export function domainName(code: string): string {
-  return DOMAIN_NAMES[code] ?? code;
-}
-
-export function confidenceName(code: string | null | undefined): string {
-  return code ? (CONFIDENCE_NAMES[code] ?? code) : "—";
+  const reload = useCallback(() => setTurn((n) => n + 1), []);
+  return {
+    data: path ? state.data : null,
+    error: state.error,
+    loading: path !== null && state.path !== path,
+    reload,
+  };
 }

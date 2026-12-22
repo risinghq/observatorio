@@ -6,10 +6,5 @@ __pycache__/
 *.db-journal
 *.db-wal
 *.db-shm
-.wrangler/
 .vitest/
-app/observatorio
-app/.dev.vars
 app/series/
-app/src/web-assets.generated.ts
-app/catalogs.generated.sql
