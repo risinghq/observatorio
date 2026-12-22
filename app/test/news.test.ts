@@ -1,0 +1,147 @@
+import { describe, expect, test } from "bun:test";
+
+import { OutletCollector } from "../src/news/collector.ts";
+import type { Source } from "../src/news/sources.ts";
+import { NewsStore } from "../src/news/store.ts";
+
+const FROM = "2026-03-01";
+const TODAY = "2026-03-04";
+const BODY = "La Policía detuvo a cuatro integrantes de la banda. ".repeat(8);
+
+const story = (date: string | null, body = BODY) => `<html><head>
+  <meta property="og:title" content="Caen &quot;Los Ejemplos&quot; en Trujillo">
+  <script type="application/ld+json">${JSON.stringify({
+    "@type": "NewsArticle",
+    ...(date && { datePublished: date }),
+    articleBody: body,
+  })}</script></head><body><article><p>${body}</p></article></body></html>`;
+
+const daily: Source = {
+  outlet: "Diario",
+  kind: "day",
+  pages: (day) => [`https://diario.test/archivo/${day}/`],
+};
+
+/** Runs passes over a fake outlet; `site` maps an address to its reply. */
+function outlet(source: Source, site: Record<string, string | number>) {
+  const store = new NewsStore(":memory:", FROM);
+  const asked: string[] = [];
+  const log: string[] = [];
+  const collector = new OutletCollector(
+    source,
+    store,
+    FROM,
+    (line) => log.push(line),
+    async (url) => {
+      asked.push(url);
+      const reply = site[url] ?? 404;
+      return typeof reply === "number"
+        ? new Response("", { status: reply })
+        : new Response(reply);
+    },
+    async () => {},
+  );
+  const rows = () =>
+    store.db
+      .query<
+        { url: string; status: string; published: string; text: string },
+        []
+      >("SELECT url, status, published, text FROM articles ORDER BY url")
+      .all();
+  return { store, asked, log, rows, pass: () => collector.pass(TODAY) };
+}
+
+describe("the news collector", () => {
+  test("stores the full text of the stories a daily archive lists", async () => {
+    const o = outlet(daily, {
+      "https://diario.test/archivo/2026-03-02/": `
+        <a href="/policiales/caen-los-ejemplos-en-trujillo/?ref=portada">a</a>
+        <a href="/policiales/caen-los-ejemplos-en-trujillo/">b</a>
+        <a href="/policiales/sin-fecha-en-la-pagina/">c</a>
+        <a href="/policiales/nota-vieja-de-otro-tiempo/">d</a>
+        <a href="/deportes/gano-el-equipo-de-casa/">e</a>
+        <a href="https://otro.test/policiales/una-nota-de-otro-medio/">f</a>
+        <a href="/policiales/">g</a>`,
+      "https://diario.test/policiales/caen-los-ejemplos-en-trujillo/": story(
+        "2026-03-02T04:30:00Z",
+      ),
+      "https://diario.test/policiales/sin-fecha-en-la-pagina/": story(null),
+      "https://diario.test/policiales/nota-vieja-de-otro-tiempo/": story(
+        "2024-05-01T10:00:00-05:00",
+      ),
+    });
+    await o.pass();
+    expect(
+      o.rows().map((r) => [new URL(r.url).pathname, r.status, r.published]),
+    ).toEqual([
+      // 04:30 UTC is still the evening before in Lima.
+      ["/policiales/caen-los-ejemplos-en-trujillo/", "stored", "2026-03-01"],
+      ["/policiales/nota-vieja-de-otro-tiempo/", "outside", "2024-05-01"],
+      ["/policiales/sin-fecha-en-la-pagina/", "stored", "2026-03-02"],
+    ]);
+    expect(o.rows()[0]!.text).toBe(BODY.trim());
+    expect(
+      o.store.db
+        .query(
+          "SELECT title FROM articles_fts WHERE articles_fts MATCH 'policia trujillo'",
+        )
+        .all(),
+    ).toHaveLength(2);
+  });
+
+  test("a second pass asks only for the days that can still change", async () => {
+    const site = Object.fromEntries(
+      ["01", "02", "03", "04"].map((d) => [
+        `https://diario.test/archivo/2026-03-${d}/`,
+        "<html></html>",
+      ]),
+    );
+    const o = outlet(daily, site);
+    await o.pass();
+    expect(o.asked).toHaveLength(4);
+    o.asked.length = 0;
+    await o.pass();
+    expect(o.asked).toEqual([
+      "https://diario.test/archivo/2026-03-04/",
+      "https://diario.test/archivo/2026-03-03/",
+    ]);
+  });
+
+  test("an outlet that refuses is left alone and nothing is marked read", async () => {
+    const o = outlet(daily, {
+      "https://diario.test/archivo/2026-03-04/": 403,
+    });
+    await o.pass();
+    expect(new Set(o.asked)).toEqual(
+      new Set(["https://diario.test/archivo/2026-03-04/"]),
+    );
+    expect(o.log.join()).toContain("HTTP 403");
+    expect(o.store.hasListing("Diario", o.asked[0]!)).toBe(false);
+  });
+
+  test("a WordPress outlet needs no request per story", async () => {
+    const wp: Source = { outlet: "Blog", kind: "wordpress", host: "blog.test" };
+    const day = (d: string) =>
+      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59`;
+    const o = outlet(wp, {
+      [day("2026-03-03")]: JSON.stringify([
+        {
+          link: "https://blog.test/2026/03/cae-banda/",
+          date: "2026-03-03T23:10:00",
+          title: { rendered: "Cae banda" },
+          content: { rendered: `<p>${BODY}</p><script>x()</script>` },
+        },
+      ]),
+    });
+    await o.pass();
+    expect(o.rows()).toEqual([
+      {
+        url: "https://blog.test/2026/03/cae-banda/",
+        status: "stored",
+        published: "2026-03-03",
+        text: BODY.trim(),
+      },
+    ]);
+    expect(o.asked).toHaveLength(4);
+  });
+});
