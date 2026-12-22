@@ -18,9 +18,10 @@ The host runs it as the service `observatorio-news` ([deploy.md](deploy.md)).
 
 `app/src/news/sources.ts` says how each outlet lists its stories: a page per day
 or month, a sitemap, the WordPress API or the gob.pe search. The collector lists
-every day since the start, then fetches the stories it has no text for. It asks
-each outlet for one page at a time, a second apart. The last two days are listed
-again on every pass.
+every day since the start, then fetches the stories it has no text for, newest
+first. It asks each outlet for one page at a time, a second apart. A pass
+fetches up to 1,000 stories, so a long history does not hold back today's news.
+The last two days are listed again on every pass.
 
 Sports, entertainment, world and opinion sections are never fetched.
 
@@ -84,7 +85,7 @@ Only press text goes to the model. Internal documents must never use this path.
 
 ## Known gaps
 
-- Expreso and Perú21 refuse automated readers, so they are left out.
+- Expreso, Perú21 and Willax refuse automated readers, so they are left out.
 - Gestión and Ojo Público put part of their stories behind a login or payment.
 - A day of Correo or El Comercio lists about 100 stories, one of Ojo or of a
   Trome section about 15, and one of the Ministerio Público 25. The rest of a

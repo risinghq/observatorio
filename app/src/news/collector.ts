@@ -15,6 +15,8 @@ const DELAY = 1000;
 const MAX_BACKOFF = 10 * 60_000;
 /** Refusals of one page after which the outlet rests until the next pass. */
 const PATIENCE = 6;
+/** Stories one pass asks for, so the newest are listed again meanwhile. */
+const PASS_STORIES = 1000;
 
 type Answer =
   | { kind: "ok"; body: string }
@@ -58,8 +60,11 @@ export class OutletCollector {
     private readonly wait: (ms: number) => Promise<unknown> = Bun.sleep,
   ) {}
 
-  /** Lists what is new or was never listed, then fetches what is pending. */
-  async pass(today: string): Promise<number> {
+  /**
+   * Lists what is new or was never listed, then fetches what is pending. `more`
+   * says that the pass ended with stories left to fetch.
+   */
+  async pass(today: string): Promise<{ stored: number; more: boolean }> {
     try {
       await this.list(today);
     } catch (e) {
@@ -71,7 +76,7 @@ export class OutletCollector {
     } catch (e) {
       if (!(e instanceof Refused)) throw e;
       this.log(`${this.source.outlet}: fetching stopped, ${e.message}`);
-      return 0;
+      return { stored: 0, more: false };
     }
   }
 
@@ -157,20 +162,18 @@ export class OutletCollector {
     this.store.addListing(outlet, key, dated, final);
   }
 
-  private async fetchPending(): Promise<number> {
+  private async fetchPending() {
+    const { outlet } = this.source;
     let stored = 0;
-    for (;;) {
-      const urls = this.store.pending(this.source.outlet, 50);
-      if (!urls.length) return stored;
-      for (const url of urls) {
-        const reply = await this.get(url);
-        if (reply.kind === "ok") {
-          this.store.save(url, readPage(reply.body));
-          stored += 1;
-        } else if (reply.kind === "missing") this.store.gone(url);
-        else if (reply.kind === "broken") this.store.failed(url);
-      }
+    for (const url of this.store.pending(outlet, PASS_STORIES)) {
+      const reply = await this.get(url);
+      if (reply.kind === "ok") {
+        this.store.save(url, readPage(reply.body));
+        stored += 1;
+      } else if (reply.kind === "missing") this.store.gone(url);
+      else if (reply.kind === "broken") this.store.failed(url);
     }
+    return { stored, more: this.store.pending(outlet, 1).length > 0 };
   }
 
   /** Asks again after a growing wait while the outlet refuses. */
