@@ -6,7 +6,7 @@ After=network-online.target
 
 [Service]
 EnvironmentFile=%h/.config/observatorio/prod.env
-ExecStart=%h/.local/share/mise/shims/cloudflared tunnel --no-autoupdate run
+ExecStart=%h/.local/share/mise/installs/cloudflared/latest/cloudflared tunnel --no-autoupdate run
 Restart=always
 RestartSec=5
 
