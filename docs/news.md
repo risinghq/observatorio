@@ -39,6 +39,28 @@ refusals of one page it rests until the next pass.
 | `gone`    | The outlet removed it                                    |
 | `outside` | Published before the start date, so its text is not kept |
 
+## From stories to incidents
+
+```sh
+bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
+```
+
+`app/scripts/incidents.ts` first sorts the stored stories. One with fewer than
+two different crime words is `unrelated` and never reaches a model. The rest
+wait in `readings`, and Claude reads them in batches of ten, newest first, on
+the subscription `CLAUDE_CONFIG_DIR` names. `--batches` ends the run after that
+many batches.
+
+A row of `incidents` is one act or police operation in one story: crime,
+outcome, date, place, summary, method and weapon. `incident_groups` holds the
+gangs the story names and their role. A missing fact is null, never a guess. Two
+stories about the same act give two rows.
+
+The prompt forbids names of people, ID numbers, plates and addresses. A role
+such as `presunto_autor` is what the press reported, not a finding of guilt.
+
+Only press text goes to the model. Internal documents must never use this path.
+
 ## Known gaps
 
 - Expreso and Perú21 refuse automated readers, so they are left out.
@@ -48,5 +70,6 @@ refusals of one page it rests until the next pass.
   busy day is missed.
 - La República, Andina, América Noticias, Canal N, Panamericana and El Peruano
   list only recent stories. Their history starts when the collector did.
-- The text names people as the press published it. The corpus stays on the host
-  that collects it.
+- A story that sums up several captures in passing can yield no incident.
+- The text names people as the press published it. The corpus file stays on the
+  host that collects it.
