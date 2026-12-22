@@ -1,31 +1,18 @@
-import { Hono } from "hono";
+import { join } from "node:path";
 
-/**
- * The map's static files (docs/series.md). `pipelines/` writes them; the
- * cloud reads them from R2 and the Base from a folder beside the executable.
- */
-export type SeriesStore = {
-  get(name: string): Promise<BodyInit | null>;
-};
+import { Hono } from "hono";
 
 const NAME = /^[a-z0-9-]+\.(json|geojson)$/;
 
-export function r2Series(bucket: R2Bucket): SeriesStore {
-  return {
-    async get(name) {
-      const object = await bucket.get(name);
-      return object ? object.body : null;
-    },
-  };
-}
-
-export function seriesRoutes(store: SeriesStore | undefined): Hono {
+/** The map's static files (docs/series.md), which `pipelines/` writes. */
+export function seriesRoutes(dir: string): Hono {
   const routes = new Hono();
   routes.get("/:name", async (c) => {
     const name = c.req.param("name");
-    const body = NAME.test(name) && store ? await store.get(name) : null;
-    if (body === null) return c.json({ error: "serie no encontrada" }, 404);
-    return c.body(body as never, 200, {
+    const file = NAME.test(name) ? Bun.file(join(dir, name)) : null;
+    if (!file || !(await file.exists()))
+      return c.json({ error: "not_found" }, 404);
+    return c.body(file.stream(), 200, {
       "content-type": name.endsWith(".geojson")
         ? "application/geo+json"
         : "application/json",

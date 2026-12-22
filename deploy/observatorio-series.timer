@@ -1,0 +1,10 @@
+# SIDPOL publishes a month's reports some weeks after it ends.
+[Unit]
+Description=observatorio: rebuild the crime report series monthly
+
+[Timer]
+OnCalendar=*-*-20 11:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -11,7 +11,6 @@ run = """
 cd app && bun install
 bunx playwright install --only-shell chromium
 cd ../pipelines && uv sync
-cd ../app && bun scripts/embed.ts
 """
 
 [tasks.typecheck]
@@ -22,19 +21,19 @@ run = "cd app && bun run typecheck"
 description = "Lint and format-check the repository"
 run = """
 oxlint app
-oxfmt --check 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md' 'catalogs/*.yaml' '!**/*.generated.ts'
+oxfmt --check 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md'
 cd pipelines && uv run ruff check && uv run ruff format --check
 """
 
 [tasks.fix]
 description = "Format the repository with oxfmt"
-run = "oxfmt 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md' 'catalogs/*.yaml' '!**/*.generated.ts'"
+run = "oxfmt 'app/**/*.ts' 'app/**/*.tsx' 'app/**/*.css' 'README.md' 'docs/**/*.md'"
 
 # The API suite stays on bun test: bun:sqlite only exists under the Bun
-# runtime, and the suite drives it next to real D1. The web suite runs under
+# runtime. The web suite runs under
 # Vitest in headless Chromium, on the same Vite config as the build.
 [tasks.test]
-description = "Run the API suite on both runtimes, the web suite in Chromium and the pipeline tests"
+description = "Run the API suite, the web suite in Chromium and the pipeline tests"
 run = """
 cd app && bun test --timeout=15000
 bunx vitest run
@@ -45,22 +44,14 @@ cd ../pipelines && uv run pytest -q
 description = "Download SIDPOL, INEI and IGN and write the map series to app/series"
 run = "cd pipelines && uv run python -m pipelines.series ../app/series"
 
-[tasks."series:push"]
-description = "Upload app/series to the observatorio-series R2 bucket"
-run = "cd app && bun scripts/push-series.ts series"
-
 [tasks.check]
 description = "Typecheck, lint and test"
 run = "mise run typecheck && mise run lint && mise run test"
 
 [tasks.dev]
-description = "Run the API over a local SQLite file and the web dev server"
+description = "Serve the API and the built web over local SQLite files"
 run = "cd app && bun run dev"
 
-[tasks."dev:worker"]
-description = "Run the app as a Cloudflare Worker over local D1"
-run = "cd app && bun run dev:worker"
-
 [tasks.build]
-description = "Build the web app and compile the single executable"
+description = "Build the web app"
 run = "cd app && bun run build"

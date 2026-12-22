@@ -3,10 +3,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { requireRole, type AppEnv } from "../auth.ts";
+import { actsWorkbook } from "./acts-sheet.ts";
 
 const PAGE = 50;
 
-type Act = {
+export type Act = {
   id: number;
   crime: string;
   outcome: string;
@@ -18,7 +19,7 @@ type Act = {
   weapon: string | null;
   stories: number;
 };
-type GroupRef = { id: number; name: string; role: string };
+export type GroupRef = { id: number; name: string; role: string };
 
 /** Every word must appear, and the last one may be half typed. */
 export function matchQuery(q: string): string | null {
@@ -86,7 +87,7 @@ export function actRoutes(db: Database): Hono<AppEnv> {
       ),
       (g) => g.act,
     );
-  const withGroups = (acts: Act[]) => {
+  const withGroups = <T extends Act>(acts: T[]) => {
     const groups = groupsOf(acts.map((a) => a.id));
     return acts.map((a) => ({
       ...a,
@@ -122,6 +123,29 @@ export function actRoutes(db: Database): Hono<AppEnv> {
       ...args,
     );
     return c.json({ acts: withGroups(acts), page: PAGE });
+  });
+
+  api.get("/acts.xlsx", (c) => {
+    const { where, args } = actFilter(c.req.query());
+    const acts = all<Act & { urls: string }>(
+      `SELECT acts.*, (SELECT group_concat(url, char(10)) FROM (
+         SELECT DISTINCT url FROM act_incidents JOIN incidents i ON i.id = incident_id
+         JOIN articles a ON a.id = i.article_id WHERE act_id = acts.id LIMIT 10)) urls
+       FROM acts WHERE ${where} ORDER BY date DESC, id`,
+      ...args,
+    );
+    const places = all<{ ubigeo: string; name: string }>(
+      "SELECT * FROM places",
+    );
+    const book = actsWorkbook(
+      withGroups(acts),
+      new Map(places.map((p) => [p.ubigeo, p.name])),
+    );
+    return c.body(book as Uint8Array<ArrayBuffer>, 200, {
+      "content-type":
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-disposition": `attachment; filename="hechos.xlsx"`,
+    });
   });
 
   // The map, the bars and the total of the same filter as the list.
@@ -200,8 +224,8 @@ export function actRoutes(db: Database): Hono<AppEnv> {
 
   api.get("/groups/:id{[0-9]+}", (c) => {
     const id = Number(c.req.param("id"));
-    const group = all<{ id: number; name: string }>(
-      "SELECT id, name FROM groups WHERE id = coalesce((SELECT joined_to FROM groups WHERE id = ?1), ?1)",
+    const group = all<{ id: number; name: string; hidden: number }>(
+      "SELECT id, name, hidden FROM groups WHERE id = coalesce((SELECT joined_to FROM groups WHERE id = ?1), ?1)",
       id,
     )[0];
     if (!group) return c.json({ error: "not_found" }, 404);
@@ -220,21 +244,24 @@ export function actRoutes(db: Database): Hono<AppEnv> {
     );
     return c.json({
       group,
-      spellings: all<{ name: string }>(
-        "SELECT name FROM groups WHERE joined_to = ? ORDER BY name",
+      spellings: all<{ id: number; name: string }>(
+        "SELECT id, name FROM groups WHERE joined_to = ? ORDER BY name",
         group.id,
-      ).map((r) => r.name),
+      ),
       places: count(acted.flatMap((a) => a.ubigeo ?? [])),
       crimes: count(acted.map((a) => a.crime)),
       months: count(acted.map((a) => a.date.slice(0, 7))).sort(),
-      weapons: count(acted.flatMap((a) => a.weapon ?? [])).slice(0, 6),
+      weapons: count(acted.flatMap((a) => a.weapon?.toLowerCase() ?? [])).slice(
+        0,
+        6,
+      ),
       related,
       acts: withGroups(acts),
     });
   });
 
   const change = z.union([
-    z.object({ joined_to: z.number().int() }),
+    z.object({ joined_to: z.number().int().nullable() }),
     z.object({ hidden: z.boolean() }),
   ]);
   api.patch("/groups/:id{[0-9]+}", requireRole("analyst"), async (c) => {
@@ -247,6 +274,11 @@ export function actRoutes(db: Database): Hono<AppEnv> {
         id,
       );
       return c.json({ ok: true });
+    }
+    if (body.data.joined_to === null) {
+      // The next rebuild gives the group its own acts back.
+      db.query("UPDATE groups SET joined_to = NULL WHERE id = ?").run(id);
+      return c.json({ ok: true, id });
     }
     const to = all<{ id: number }>(
       "SELECT coalesce(joined_to, id) id FROM groups WHERE id = ?",

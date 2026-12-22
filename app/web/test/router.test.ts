@@ -5,16 +5,16 @@ import { parsePlace, placeUrl, type Place } from "../src/router.ts";
 describe("router", () => {
   test("every place survives a trip through its URL", () => {
     const places: Place[] = [
-      { page: "vistas" },
-      { page: "vistas", domain: "crimen-organizado", code: "crimen" },
-      { page: "red" },
-      { page: "red", area: "el-nino" },
-      { page: "red", node: 42 },
-      { page: "mapa" },
-      { page: "mapa", modalidad: "Extorsión" },
-      { page: "revision" },
-      { page: "gestion" },
-      { page: "manual" },
+      { page: "grupos" },
+      { page: "grupos", query: { crime: "extorsion", order: "last" } },
+      { page: "grupos", id: 42 },
+      { page: "hechos" },
+      { page: "hechos", query: { place: "1301", from: "2026-01-01" } },
+      { page: "hechos", id: 7 },
+      { page: "buscar", query: { q: "La Nueva Jauría" } },
+      { page: "noticias", id: 9 },
+      { page: "mapa", query: { modalidad: "Extorsión" } },
+      { page: "usuarios" },
     ];
     for (const place of places) {
       const url = new URL(placeUrl(place), "https://o.example");
@@ -22,9 +22,10 @@ describe("router", () => {
     }
   });
 
-  test("a path the app does not know opens Vistas", () => {
-    expect(parsePlace("/graph", "")).toEqual({ page: "vistas" });
-    expect(parsePlace("/red/abc", "")).toEqual({ page: "red" });
-    expect(parsePlace("/red/0", "")).toEqual({ page: "red" });
+  test("a path the app does not know opens the nearest list", () => {
+    expect(parsePlace("/red", "")).toEqual({ page: "grupos" });
+    expect(parsePlace("/hechos/abc", "")).toEqual({ page: "hechos" });
+    expect(parsePlace("/hechos/0", "")).toEqual({ page: "hechos" });
+    expect(parsePlace("/noticias", "")).toEqual({ page: "buscar" });
   });
 });

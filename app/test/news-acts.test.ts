@@ -1,12 +1,13 @@
 import type { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 
-import { ensureLocalAdmin } from "../src/auth.ts";
+import { strFromU8, unzipSync } from "fflate";
+
+import { createApp } from "../src/api.ts";
 import { buildActs } from "../src/news/acts.ts";
-import { createIncidentTables, type Incident } from "../src/news/incidents.ts";
+import type { Incident } from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
-import { NewsStore } from "../src/news/store.ts";
-import { createApp, sqliteDb, testConfig } from "./helpers.ts";
+import { accountsDb, newsDb, testConfig } from "./helpers.ts";
 
 const district = (ubigeo: string, nombre: string, provincia: string) => ({
   ubigeo,
@@ -77,17 +78,13 @@ const STORIES: [string, Partial<Incident>][] = [
   ],
 ];
 
-async function site() {
-  const { db: news } = new NewsStore(":memory:", "2026-01-01");
-  createIncidentTables(news);
+function site() {
+  const news = newsDb();
   STORIES.forEach(([published, told], at) =>
     addStory(news, at + 1, published, told),
   );
   buildActs(news, PLACES);
-  const db = await sqliteDb();
-  const config = testConfig();
-  await ensureLocalAdmin(db, config);
-  const app = createApp(db, config, undefined, news);
+  const app = createApp(accountsDb(), news, testConfig());
   const get = async (path: string) =>
     (await app.request(`/api/v1${path}`)).json() as Promise<any>;
   return { news, app, get };
@@ -130,7 +127,7 @@ function addStory(
 }
 
 test("stories about one act become one act, and a later look-alike stays apart", async () => {
-  const { get } = await site();
+  const { get } = site();
   const { acts } = await get("/acts");
   expect(
     acts.map((a: any) => [a.id, a.date, a.dated, a.ubigeo, a.stories]),
@@ -155,7 +152,7 @@ test("stories about one act become one act, and a later look-alike stays apart",
 });
 
 test("the filters narrow the list and its summary alike", async () => {
-  const { get } = await site();
+  const { get } = site();
   for (const [query, ids] of [
     ["place=1301", [4, 1]],
     ["place=1312&crime=extorsion", [3]],
@@ -172,8 +169,27 @@ test("the filters narrow the list and its summary alike", async () => {
   expect(places).toContainEqual({ ubigeo: "1312", name: "Virú" });
 });
 
-test("an analyst joins two groups, and the join outlives a rebuild", async () => {
-  const { news, app, get } = await site();
+test("the workbook holds the filtered acts with their places and sources", async () => {
+  const { app } = site();
+  const res = await app.request(
+    "/api/v1/acts.xlsx?from=2026-03-03&to=2026-03-31",
+  );
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+  const text = Object.values(files)
+    .map((f) => strFromU8(f))
+    .join("");
+  for (const cell of [
+    "Extorsión",
+    "Virú",
+    "Ejemplos Norte II (presunto autor)",
+    "https://diario.test/3",
+  ])
+    expect(text).toContain(cell);
+  expect(text).not.toContain("https://diario.test/1");
+});
+
+test("an analyst joins two groups, the join outlives a rebuild, and it can be undone", async () => {
+  const { news, app, get } = site();
   const { groups } = await get("/groups");
   // "II" tells a splinter apart; quotes and articles do not.
   expect(groups.map((g: any) => [g.name, g.acts])).toEqual([
@@ -181,7 +197,7 @@ test("an analyst joins two groups, and the join outlives a rebuild", async () =>
     ["Los Ejemplos del Norte", 1],
   ]);
   const [splinter, main] = groups;
-  const join = (id: number, to: number) =>
+  const join = (id: number, to: number | null) =>
     app.request(`/api/v1/groups/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -193,13 +209,18 @@ test("an analyst joins two groups, and the join outlives a rebuild", async () =>
     if (rebuilt) buildActs(news, PLACES);
     const profile = await get(`/groups/${splinter.id}`);
     expect(profile.group.id).toBe(main.id);
-    expect(profile.spellings).toEqual(["Ejemplos Norte II"]);
+    expect(profile.spellings).toEqual([
+      { id: splinter.id, name: "Ejemplos Norte II" },
+    ]);
     expect(profile.acts.map((a: any) => a.id)).toEqual([3, 1]);
   }
+  expect((await join(splinter.id, null)).status).toBe(200);
+  buildActs(news, PLACES);
+  expect((await get("/groups")).groups).toEqual(groups);
 });
 
 test("the search finds a story by its text and opens it whole", async () => {
-  const { get } = await site();
+  const { get } = site();
   const found = await get("/stories?q=granada");
   expect(found.total).toBe(1);
   expect(found.stories[0].snippet).toContain("\u0002granada\u0003");

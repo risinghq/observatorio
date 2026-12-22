@@ -1,7 +1,7 @@
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 
-import { decodeEntities } from "../../scripts/harvest/feeds.ts";
+import { decodeEntities } from "./entities.ts";
 import type { Page } from "./store.ts";
 
 const lima = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" });

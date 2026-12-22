@@ -64,7 +64,7 @@ export function Gate({
 
   const signedIn = (user: User) => {
     clearHash();
-    setState({ kind: "ready", session: { user, mode: "cloud" } });
+    setState({ kind: "ready", session: { user, login: true } });
   };
 
   const logout = () => {

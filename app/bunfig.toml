@@ -1,4 +1,3 @@
 [test]
 # web/test runs under Vitest in a browser.
 root = "test"
-preload = ["./test/setup.ts"]

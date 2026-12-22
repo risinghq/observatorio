@@ -1,25 +1,27 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useMemo } from "react";
 
-import { apiGet, hasRole } from "./api.ts";
-import type { Session } from "./auth/session.ts";
-import { GestionPage } from "./pages/Gestion.tsx";
-import { ManualPage } from "./pages/Manual.tsx";
-import { RedPage, type NetworkTotals } from "./pages/Red.tsx";
-import { RevisionPage } from "./pages/Revision.tsx";
-import { VistasPage } from "./pages/Vistas.tsx";
-import { usePlace, type Place } from "./router.ts";
+import { hasRole, useApi, type Status } from "./api.ts";
+import { ActPage } from "./acts/ActPage.tsx";
+import { ActsPage } from "./acts/ActsPage.tsx";
+import type { Role, Session, User } from "./auth/session.ts";
+import { Users } from "./auth/Users.tsx";
+import { formatCount, formatDay } from "./format.ts";
+import { GroupPage } from "./groups/GroupPage.tsx";
+import { GroupsPage } from "./groups/GroupsPage.tsx";
+import { Link } from "./Link.tsx";
+import { PlacesContext } from "./places.ts";
+import { GoContext, usePlace, type Page, type Place } from "./router.ts";
+import { SearchPage } from "./stories/SearchPage.tsx";
+import { StoryPage } from "./stories/StoryPage.tsx";
 
 const MapPage = lazy(() => import("./map/MapPage.tsx"));
 
-// A reader reads; the review queues, the manual for reviewers and the
-// catalog settings are work for the roles that can act on them.
-const PAGES: { page: Place["page"]; title: string; role: string }[] = [
-  { page: "vistas", title: "Vistas", role: "reader" },
-  { page: "red", title: "Red", role: "reader" },
-  { page: "mapa", title: "Mapa", role: "reader" },
-  { page: "revision", title: "Revisión", role: "analyst" },
-  { page: "manual", title: "Manual", role: "analyst" },
-  { page: "gestion", title: "Gestión", role: "admin" },
+const NAV: { page: Page; title: string; role: Role }[] = [
+  { page: "grupos", title: "Grupos", role: "reader" },
+  { page: "hechos", title: "Hechos", role: "reader" },
+  { page: "buscar", title: "Buscar", role: "reader" },
+  { page: "mapa", title: "Denuncias", role: "reader" },
+  { page: "usuarios", title: "Usuarios", role: "admin" },
 ];
 
 export function App({
@@ -30,91 +32,87 @@ export function App({
   logout: () => void;
 }) {
   const [asked, go] = usePlace();
-  const totals = useNetworkTotals();
   const me = session.user;
-  const pages = PAGES.filter((p) => hasRole(me, p.role));
-  const place: Place = pages.some((p) => p.page === asked.page)
-    ? asked
-    : { page: "vistas" };
+  // Without a login there is one user, so nobody to manage.
+  const nav = NAV.filter(
+    (n) => hasRole(me, n.role) && (n.page !== "usuarios" || session.login),
+  );
+  const allowed =
+    asked.page === "noticias" || nav.some((n) => n.page === asked.page);
+  const place: Place = allowed ? asked : { page: "grupos" };
+  const tab = place.page === "noticias" ? "buscar" : place.page;
+
+  const { data } = useApi<{ places: { ubigeo: string; name: string }[] }>(
+    "/places",
+  );
+  const places = useMemo(
+    () => new Map(data?.places.map((p) => [p.ubigeo, p.name])),
+    [data],
+  );
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <a
-          className="brand"
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            go({ page: "vistas" });
-          }}
-        >
-          Observatorio
-        </a>
-        <nav className="nav" aria-label="Secciones">
-          {pages.map((p) => (
-            <button
-              key={p.page}
-              type="button"
-              aria-current={p.page === place.page ? "page" : undefined}
-              onClick={() => go({ page: p.page } as Place)}
-            >
-              {p.title}
+    <GoContext value={go}>
+      <PlacesContext value={places}>
+        <header className="topbar">
+          <Link className="brand" to={{ page: "grupos" }}>
+            Observatorio
+          </Link>
+          <nav className="nav" aria-label="Secciones">
+            {nav.map((n) => (
+              <Link key={n.page} to={{ page: n.page }} current={n.page === tab}>
+                {n.title}
+              </Link>
+            ))}
+          </nav>
+          <Coverage />
+          {session.login && (
+            <button type="button" className="signout" onClick={logout}>
+              Salir
             </button>
-          ))}
-        </nav>
-        {totals?.dataAsOf && (
-          <span className="data-as-of">
-            Datos al {formatDay(totals.dataAsOf)}
-          </span>
-        )}
-        {session.mode === "cloud" && (
-          <button type="button" className="signout" onClick={logout}>
-            Salir
-          </button>
-        )}
-      </header>
-      <main>
-        {place.page === "vistas" && (
-          <VistasPage me={me} go={go} domain={place.domain} code={place.code} />
-        )}
-        {place.page === "red" && (
-          <RedPage
-            go={go}
-            area={place.area}
-            node={place.node}
-            totals={totals}
-          />
-        )}
-        {place.page === "mapa" && (
-          <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
-            <MapPage key={place.modalidad} initial={place.modalidad} />
-          </Suspense>
-        )}
-        {place.page === "revision" && <RevisionPage me={me} />}
-        {place.page === "gestion" && <GestionPage session={session} />}
-        {place.page === "manual" && <ManualPage />}
-      </main>
-    </div>
+          )}
+        </header>
+        <main>
+          <Screen place={place} me={me} />
+        </main>
+      </PlacesContext>
+    </GoContext>
   );
 }
 
-/** The network's size and newest story, read once per session. */
-function useNetworkTotals(): NetworkTotals | null {
-  const [totals, setTotals] = useState<NetworkTotals | null>(null);
-  useEffect(() => {
-    apiGet<NetworkTotals>("/api/v1/network")
-      .then(setTotals)
-      .catch(() => setTotals(null));
-  }, []);
-  return totals;
+function Screen({ place, me }: { place: Place; me: User }) {
+  const { page, id, query = {} } = place;
+  switch (page) {
+    case "grupos":
+      return id ? (
+        <GroupPage key={id} id={id} me={me} />
+      ) : (
+        <GroupsPage query={query} />
+      );
+    case "hechos":
+      return id ? <ActPage id={id} /> : <ActsPage query={query} />;
+    case "noticias":
+      return <StoryPage id={id!} />;
+    case "buscar":
+      return <SearchPage query={query} />;
+    case "mapa":
+      return (
+        <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
+          <MapPage key={query.modalidad} initial={query.modalidad} />
+        </Suspense>
+      );
+    case "usuarios":
+      return <Users me={me} />;
+  }
 }
 
-const DAY = new Intl.DateTimeFormat("es-PE", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function formatDay(iso: string): string {
-  return DAY.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+/** How far the news reaches, so nobody reads a gap as calm. */
+function Coverage() {
+  const { data } = useApi<Status>("/status");
+  if (!data?.latest) return null;
+  return (
+    <p className="coverage">
+      Noticias hasta el {formatDay(data.latest)}
+      {data.waiting > 0 && ` · ${formatCount(data.waiting)} por analizar`}
+    </p>
+  );
 }

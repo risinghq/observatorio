@@ -185,6 +185,17 @@ export function breaks(values: number[], classes = 5): number[] {
   return cuts;
 }
 
+/** Light to dark, for the classes between `breaks`. */
+export const RAMP = ["#fde8c8", "#fdbb84", "#fc8d59", "#e34a33", "#b30000"];
+export const NONE = "#f2f2ef";
+
+/** Zero has its own colour; the darkest class is always in use. */
+export function rampColour(value: number, cuts: number[]): string {
+  if (value === 0) return NONE;
+  const k = cuts.filter((cut) => value >= cut).length;
+  return RAMP[k + RAMP.length - 1 - cuts.length]!;
+}
+
 const NUMBER = new Intl.NumberFormat("es-PE");
 const DECIMAL = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
 

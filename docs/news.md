@@ -12,9 +12,7 @@ bun scripts/collect.ts --db ~/.local/share/observatorio/news.db --coverage
 `--only OUTLET` limits the run, `--once` ends it after one pass and `--every`
 sets the minutes between passes. A stopped run continues where it was.
 
-On zeus it runs as the user service `observatorio-news`, from its own clone in
-`~/.local/share/observatorio/repo`. `deploy/observatorio-news.service` is the
-unit.
+The host runs it as the service `observatorio-news` ([deploy.md](deploy.md)).
 
 ## How it reads an outlet
 
@@ -76,8 +74,8 @@ minutes. The pages read acts, never incidents.
 
 ## Running it
 
-On zeus it runs as the user service `observatorio-incidents`, from the same
-clone. A spent quota pauses it for half an hour.
+The host runs it as the service `observatorio-incidents`. A spent quota pauses
+it for half an hour.
 
 The prompt forbids names of people, ID numbers, plates and addresses. A role
 such as `presunto_autor` is what the press reported, not a finding of guilt.

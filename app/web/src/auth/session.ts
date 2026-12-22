@@ -1,6 +1,6 @@
 export type Role = "reader" | "analyst" | "supervisor" | "admin";
 export type User = { email: string; role: Role };
-export type Session = { user: User; mode: "local" | "cloud" };
+export type Session = { user: User; login: boolean };
 
 export const ROLE_NAMES: Record<Role, string> = {
   reader: "Lectura",

@@ -1,0 +1,178 @@
+import "maplibre-gl/dist/maplibre-gl.css";
+import "./map.css";
+
+import type { FeatureCollection, Position } from "geojson";
+import {
+  LngLatBounds,
+  Map as MapLibre,
+  NavigationControl,
+  setWorkerUrl,
+  type MapLayerMouseEvent,
+} from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { useEffect, useRef, useState } from "react";
+
+import { NONE } from "./data.ts";
+
+export type District = {
+  ubigeo: string;
+  nombre: string;
+  provincia: string;
+  departamento: string;
+};
+
+// MapLibre looks for its worker beside its own module, which the bundle
+// renames; Vite emits the worker as an asset and this names it.
+setWorkerUrl(workerUrl);
+
+const PERU: [[number, number], [number, number]] = [
+  [-81.4, -18.4],
+  [-68.6, -0.03],
+];
+
+/** The box around every district whose code starts with `prefix`. */
+function boundsOf(districts: FeatureCollection, prefix: string): LngLatBounds {
+  const box = new LngLatBounds();
+  const visit = (
+    shape: Position | Position[] | Position[][] | Position[][][],
+  ) =>
+    typeof shape[0] === "number"
+      ? box.extend(shape as [number, number])
+      : (shape as Position[]).forEach(visit);
+  for (const { geometry, properties } of districts.features)
+    if (
+      String(properties?.ubigeo).startsWith(prefix) &&
+      (geometry.type === "Polygon" || geometry.type === "MultiPolygon")
+    )
+      visit(geometry.coordinates);
+  return box;
+}
+
+/** Peru's districts, each painted by `colour`. */
+export default function DistrictMap(props: {
+  districts: FeatureCollection;
+  colour: ((ubigeo: string) => string) | null;
+  /** The outlined district. */
+  selected: string | null;
+  /** The code of the place in view, or "" for the country. */
+  focus?: string;
+  onHover: (d: District | null) => void;
+  onPick: (d: District | null) => void;
+}) {
+  const box = useRef<HTMLElement>(null);
+  const map = useRef<MapLibre | null>(null);
+  const [ready, setReady] = useState(false);
+  const handlers = useRef(props);
+  useEffect(() => {
+    handlers.current = props;
+  });
+
+  useEffect(() => {
+    const m = new MapLibre({
+      container: box.current!,
+      style: {
+        version: 8,
+        sources: {},
+        layers: [
+          {
+            id: "fondo",
+            type: "background",
+            paint: { "background-color": "#e9edf1" },
+          },
+        ],
+      },
+      bounds: PERU,
+      fitBoundsOptions: { padding: 16 },
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    m.touchZoomRotate.disableRotation();
+    m.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    m.on("load", () => {
+      m.addSource("distritos", {
+        type: "geojson",
+        data: handlers.current.districts,
+        promoteId: "ubigeo",
+      });
+      m.addLayer({
+        id: "relleno",
+        type: "fill",
+        source: "distritos",
+        paint: { "fill-color": ["coalesce", ["feature-state", "color"], NONE] },
+      });
+      m.addLayer({
+        id: "borde",
+        type: "line",
+        source: "distritos",
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.1, 8, 0.6],
+        },
+      });
+      m.addLayer({
+        id: "elegido",
+        type: "line",
+        source: "distritos",
+        paint: { "line-color": "#1f2a37", "line-width": 2 },
+        filter: ["==", ["get", "ubigeo"], ""],
+      });
+      setReady(true);
+    });
+    const district = (e: MapLayerMouseEvent) =>
+      (e.features?.[0]?.properties as District | undefined) ?? null;
+    m.on("mousemove", "relleno", (e) => {
+      m.getCanvas().style.cursor = "pointer";
+      handlers.current.onHover(district(e));
+    });
+    m.on("mouseleave", "relleno", () => {
+      m.getCanvas().style.cursor = "";
+      handlers.current.onHover(null);
+    });
+    m.on("click", (e) => {
+      const hit = m.queryRenderedFeatures(e.point, { layers: ["relleno"] })[0];
+      handlers.current.onPick(
+        (hit?.properties as District | undefined) ?? null,
+      );
+    });
+    // MapLibre sizes its canvas once and then only on window resize; the box
+    // settles after the lazy chunk's styles apply and changes with the layout.
+    const sizer = new ResizeObserver(() => m.resize());
+    sizer.observe(box.current!);
+    map.current = m;
+    return () => {
+      sizer.disconnect();
+      m.remove();
+    };
+  }, []);
+
+  const { districts, colour, focus = "" } = props;
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m || !colour) return;
+    for (const feature of districts.features) {
+      const ubigeo = String(feature.properties?.ubigeo);
+      m.setFeatureState(
+        { source: "distritos", id: ubigeo },
+        { color: colour(ubigeo) },
+      );
+    }
+  }, [ready, colour, districts]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    const bounds = focus ? boundsOf(districts, focus) : PERU;
+    m.fitBounds(bounds, { padding: 16, duration: 0 });
+  }, [ready, focus, districts]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    m.setFilter("elegido", ["==", ["get", "ubigeo"], props.selected ?? ""]);
+  }, [ready, props.selected]);
+
+  return (
+    <section ref={box} className="map-canvas" aria-label="Mapa de distritos" />
+  );
+}

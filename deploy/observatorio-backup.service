@@ -1,0 +1,9 @@
+[Unit]
+Description=observatorio: copy the accounts and the news off the host
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/mise/installs/bun/latest/bin:%h/.local/share/mise/shims:/usr/bin:/bin
+ExecStart=%h/.local/share/observatorio/repo/deploy/backup.sh
+Nice=10
+TimeoutStartSec=2h

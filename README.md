@@ -1,55 +1,33 @@
 # Observatorio
 
-Observatorio turns news and documents into a reviewed graph of actors and links,
-next to the official crime series. It is one TypeScript app that runs in two
-places with the same code and schema: as a Cloudflare Worker on D1, and as a
-single Bun executable on a local SQLite file.
+Observatorio reads the Peruvian press and shows which criminal groups act, where
+and with which crimes. It keeps the full text of the stories published since
+2025-01-01, turns them into dated and placed acts, and sets them next to the
+official crime reports by district.
 
-## Requirements
-
-- [mise](https://mise.jdx.dev) installs the tools (`mise install`).
-- The CLI runs on Bun, and the cloud deploy uses Wrangler.
-  [docs/architecture.md](docs/architecture.md) explains how the first cloud
-  admin signs in.
-
-## Run locally
+A group's role in an act is what the press reported, not a finding of guilt.
 
 ```sh
-mise run install        # dependencies for app/ (Bun) and pipelines/ (uv)
+mise install && mise run install
 cd app
-bun src/cli.ts seed     # creates observatorio.db with catalogs and synthetic data
-bun run dev             # API at http://localhost:3000
-bun run build:web && vite dev   # web at http://localhost:5173
+bun scripts/collect.ts --only "Canal N" --once
+bun run build && bun run dev      # http://localhost:3000
 ```
 
-The API lives under `/api/v1`. Vite proxies `/api` to it, so `mise run dev`
-needs only the first command for the API.
-
-## The Base executable
-
-```sh
-cd app
-bun run build       # vite build + bun build --compile
-./observatorio seed
-./observatorio      # serves the API and web at http://localhost:3000
-```
-
-It is a single binary that needs no network and no Docker. `ALLOW_PERSONS=true`
-enables person nodes. They are off by default, as in the cloud.
-
-## Checks
-
-```sh
-mise run check    # typecheck + lint/format + the API suite on D1 and bun:sqlite
-```
+- **Grupos**: every group the press names, with its acts, places, crimes and the
+  groups it appears with. An analyst joins two spellings of one group.
+- **Hechos**: acts on a map and in a list, filtered by crime, place, period and
+  group. The list downloads as an Excel file.
+- **Buscar**: full-text search over the stories.
+- **Denuncias**: police reports by district, public without a login.
 
 ## Documents
 
-- [docs/architecture.md](docs/architecture.md): layers and the two runtimes.
-- [docs/review.md](docs/review.md): the analyst guide to the review page.
-- [docs/harvest.md](docs/harvest.md): how news reaches review.
-- [docs/series.md](docs/series.md): the map's series, with their sources, files
-  and rebuild steps (`mise run series`).
-- [docs/sources.md](docs/sources.md): how a source is found and judged, the
-  sources in use, the candidates and the ones turned down.
-- [catalogs/](catalogs/): the domain catalogs.
+- [docs/architecture.md](docs/architecture.md): the path from a story to a page,
+  and the module that owns each step.
+- [docs/news.md](docs/news.md): the collector, the reader and the acts.
+- [docs/series.md](docs/series.md): the files behind Denuncias.
+- [docs/sources.md](docs/sources.md): how a source is judged, and the sources in
+  use.
+- [docs/deploy.md](docs/deploy.md): the services, access and backups.
+- [docs/development.md](docs/development.md): commands, checks and settings.

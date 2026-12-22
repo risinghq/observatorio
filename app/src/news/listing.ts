@@ -1,4 +1,4 @@
-import { decodeEntities } from "../../scripts/harvest/feeds.ts";
+import { decodeEntities } from "./entities.ts";
 import { htmlToText, limaDate } from "./article.ts";
 import { OFF_TOPIC, type Source } from "./sources.ts";
 import type { Story } from "./store.ts";
