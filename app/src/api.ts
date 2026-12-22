@@ -1,3 +1,5 @@
+import type { Database } from "bun:sqlite";
+
 import { and, desc, eq, getTableColumns, like, or, sql } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { Hono } from "hono";
@@ -8,6 +10,7 @@ import { sessionRoutes, userRoutes } from "./account-api.ts";
 import { auth, requireRole, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { harvestRoutes } from "./harvest.ts";
+import { actRoutes } from "./news/acts-api.ts";
 import { networkWorkbook } from "./network-sheet.ts";
 import { networkRoutes } from "./network.ts";
 import { nodeProfile } from "./profile.ts";
@@ -37,6 +40,7 @@ export function createApi(
   db: AppDatabase,
   config: Config,
   series?: SeriesStore,
+  news?: Database,
 ): Hono<Env> {
   const api = new Hono<Env>();
 
@@ -50,6 +54,7 @@ export function createApi(
   api.use("/*", auth(db, config));
   api.use("/*", requireRole("reader"));
 
+  if (news) api.route("/", actRoutes(news));
   api.route("/users", userRoutes(db));
   api.route("/sources", sourceRoutes(db));
   api.route("/views", viewRoutes(db));
@@ -299,9 +304,10 @@ export function createApp(
   db: AppDatabase,
   config: Config,
   series?: SeriesStore,
+  news?: Database,
 ): Hono<Env> {
   const app = new Hono<Env>();
-  app.route("/api/v1", createApi(db, config, series));
+  app.route("/api/v1", createApi(db, config, series, news));
   return app;
 }
 

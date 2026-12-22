@@ -3,8 +3,10 @@
 import { tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 
+import { buildActs } from "../src/news/acts.ts";
 import { claudeReader } from "../src/news/claude.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
+import { loadPlaces } from "../src/news/places.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
@@ -14,6 +16,8 @@ const { values: opts } = parseArgs({
     model: { type: "string", default: "claude-sonnet-5-6" },
     claude: { type: "string", default: "claude" },
     parallel: { type: "string", default: "2" },
+    /** The map's district layer; without it no acts are built. */
+    districts: { type: "string" },
     /** Ends after this many batches; without it the run goes on for good. */
     batches: { type: "string" },
   },
@@ -61,4 +65,11 @@ async function work() {
   }
 }
 
+const places = opts.districts && (await loadPlaces(opts.districts));
+const build = () => places && log(`${buildActs(db, places)} acts`);
+
+build();
+const rebuild = setInterval(build, IDLE);
 await Promise.all(Array.from({ length: Number(opts.parallel) }, work));
+clearInterval(rebuild);
+build();

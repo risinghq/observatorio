@@ -4,6 +4,8 @@ export type Config = {
   mode: RuntimeMode;
   allowPersons: boolean;
   dbPath: string;
+  /** The news corpus (docs/news.md); without it Grupos and Hechos are empty. */
+  newsDbPath: string | null;
   port: number;
   localAdminEmail: string;
   catalogsDir: string | null;
@@ -23,6 +25,7 @@ export function resolveConfig(mode: RuntimeMode, env: Env): Config {
     mode,
     allowPersons: str(env, "ALLOW_PERSONS") === "true",
     dbPath: str(env, "DB_PATH") ?? "observatorio.db",
+    newsDbPath: str(env, "NEWS_DB_PATH") ?? null,
     port: Number(str(env, "PORT") ?? 3000),
     localAdminEmail:
       str(env, "LOCAL_ADMIN_EMAIL") ?? "admin@observatorio.local",

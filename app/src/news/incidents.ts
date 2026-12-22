@@ -163,6 +163,8 @@ CREATE TABLE IF NOT EXISTS incident_groups (
 CREATE INDEX IF NOT EXISTS incident_groups_name ON incident_groups (name);
 `;
 
+export const createIncidentTables = (db: Database) => db.exec(SCHEMA);
+
 const CRIME_TERMS =
   /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
 
@@ -190,7 +192,7 @@ export class IncidentReader {
     private readonly read: Reader,
     private readonly batch = 10,
   ) {
-    db.exec(SCHEMA);
+    createIncidentTables(db);
   }
 
   /** Sorts the stories stored since the last call into crime and the rest. */

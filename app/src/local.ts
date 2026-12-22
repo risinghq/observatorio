@@ -8,6 +8,9 @@ import { runCli } from "./cli.ts";
 import { resolveConfig } from "./config.ts";
 import { BunSqliteD1 } from "./db/bun-d1.ts";
 import { applyMigrations, openDatabase } from "./db/index.ts";
+import { createActTables } from "./news/acts.ts";
+import { createIncidentTables } from "./news/incidents.ts";
+import { NewsStore } from "./news/store.ts";
 import { dirSeries } from "./series-dir.ts";
 import { assets } from "./web-assets.generated.ts";
 
@@ -34,7 +37,14 @@ const byPath = new Map(
 const index = byPath.get("/index.html");
 
 const app = new Hono();
-app.route("/api/v1", createApi(db, config, dirSeries(config.seriesDir)));
+const news = config.newsDbPath
+  ? new NewsStore(config.newsDbPath, "2025-01-01").db
+  : undefined;
+if (news) {
+  createIncidentTables(news);
+  createActTables(news);
+}
+app.route("/api/v1", createApi(db, config, dirSeries(config.seriesDir), news));
 app.get("*", (c) => {
   const path = new URL(c.req.url).pathname;
   const asset = byPath.get(path) ?? index;
