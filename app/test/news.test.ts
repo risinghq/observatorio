@@ -52,6 +52,35 @@ function outlet(source: Source, site: Record<string, string | number>) {
 }
 
 describe("the news collector", () => {
+  test("a sitemap outlet also lists its last days, and a story may end in a number", async () => {
+    const entry = (url: string) =>
+      `<url><loc>${url}</loc><lastmod>2026-03-02T10:00:00-05:00</lastmod></url>`;
+    const old = "https://diario.test/policiales/caen-los-ejemplos-en-trujillo/";
+    const fresh = "https://diario.test/policiales/cae-otra-banda-en-viru/9001/";
+    const o = outlet(
+      {
+        outlet: "Diario",
+        kind: "sitemap",
+        index: "https://diario.test/sitemap.xml",
+        child: /page=\d+$/,
+        news: "https://diario.test/news.xml",
+      },
+      {
+        "https://diario.test/sitemap.xml":
+          "<sitemapindex><sitemap><loc>https://diario.test/sitemap.xml?page=1</loc></sitemap></sitemapindex>",
+        "https://diario.test/sitemap.xml?page=1": `<urlset>${entry(old)}</urlset>`,
+        "https://diario.test/news.xml": `<urlset>${entry(fresh)}</urlset>`,
+        [old]: story("2026-03-02T10:00:00-05:00"),
+        [fresh]: story("2026-03-02T10:00:00-05:00"),
+      },
+    );
+    await o.pass();
+    expect(o.rows().map((r) => [r.url, r.status])).toEqual([
+      [fresh, "stored"],
+      [old, "stored"],
+    ]);
+  });
+
   test("stores the full text of the stories a daily archive lists", async () => {
     const o = outlet(daily, {
       "https://diario.test/archivo/2026-03-02/": `

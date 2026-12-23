@@ -151,7 +151,6 @@ others never enter memory.
 | Hand-made uMap maps     | 1,106 points with free text             | Needs the author's permission and mixes sources. Another lists victims' initials.       |
 | GDELT                   | Four 15-minute files                    | No documents from a `.pe` domain.                                                       |
 | Media Cloud             | One query                               | Needs a login and a key.                                                                |
-| Perú21, Expreso, Willax | Story pages                             | They refuse automated readers.                                                          |
 | La República tag pages  | `robots.txt`                            | It bans `/*/tag/*` and `/*/pag/`. The collector reads its other listings.               |
 | Canal N                 | Extortion tag                           | Six stories in two years.                                                               |
 
