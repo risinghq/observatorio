@@ -296,9 +296,8 @@ test("a trial months later joins its crime, which keeps its date and place", asy
   const why = "Los mismos cuatro muertos en Río Seco.";
   const answers: Record<number, Verdict> = {
     1: verdict(1),
-    2: verdict(2),
-    // The model may only choose among the cases it was shown.
-    3: verdict(3, 99),
+    // Not a case it was offered, so this is no answer.
+    2: verdict(2, 99),
     5: verdict(5, 1, why),
   };
   const matcher = new CrimeMatcher(news, async (questions) => {
@@ -331,10 +330,12 @@ test("a trial months later joins its crime, which keeps its date and place", asy
   const { acts } = await get(`/acts?${autumn}&moved=1`);
   expect(acts.map((a: any) => a.id)).toEqual([1]);
 
-  // The story the model skipped is asked about again, and no other.
+  // The stories without an answer are asked about again, and no other.
+  answers[2] = verdict(2);
   answers[4] = verdict(4);
+  asked.length = 0;
   await matcher.round();
-  expect(asked.at(-1)).toEqual([4]);
+  expect(asked.flat().sort()).toEqual([2, 4]);
   expect(await matcher.round()).toBe(0);
 
   // A story that no longer tells of a crime leaves the case.
@@ -380,7 +381,7 @@ test("a reason the model gives keeps no name of a person", async () => {
 });
 
 test("two tellings of one attack in other words are compared, one of other days is not", async () => {
-  const { news } = site();
+  const { news, get } = site();
   const blast = (id: number, published: string, summary: string) =>
     addStory(news, id, published, { summary } as never);
   const chicago =
@@ -402,6 +403,16 @@ test("two tellings of one attack in other words are compared, one of other days 
   }).round();
   expect(offered.get(5)).toContain(6);
   expect(offered.get(5)).not.toContain(7);
+
+  // The model answers with a story's own case when the call shows it.
+  await new CrimeMatcher(news, async (questions) => {
+    const shown = questions.flatMap((q) => q.candidatos.map((c) => c.id));
+    return questions.map(({ noticia: { id } }) => {
+      const other = ({ 5: 6, 6: 5 } as Record<number, number>)[id] ?? null;
+      return verdict(id, shown.includes(id) ? id : other);
+    });
+  }).round();
+  expect((await get("/acts/6")).act).toMatchObject({ id: 5, stories: 2 });
 });
 
 test("a crime takes its motive from the one story that gives it", async () => {

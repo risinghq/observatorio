@@ -127,8 +127,10 @@ A new incident gets its place in the file once, within ten minutes:
 3. `candidates.ts` finds the few acts that may be its crime, by their words,
    place, groups and deaths, and those of the same days and province even if few
    words match. `same-crime.ts` asks Haiku 5.5 which one is. The model can only
-   choose among those, and each incident is asked about once. Only stories read
-   by the current version of the prompt are asked about.
+   choose among those, and any other answer is asked for again. Each incident is
+   settled once. Only stories read by the current version of the prompt are
+   asked about. Ten questions share a call, but never two where one offers the
+   other's own case: the model then answers with that case.
 
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the
