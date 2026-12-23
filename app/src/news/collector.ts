@@ -13,6 +13,11 @@ import type { NewsStore, Story } from "./store.ts";
 /** Not a browser's name: Cloudflare blocks a program that claims to be one. */
 const USER_AGENT = "news-reader/1.0";
 const DELAY = 1000;
+/**
+ * Pages asked for before the first one answers. The delay between requests
+ * still sets the pace, so a slow outlet no longer halves it.
+ */
+const LANES = 3;
 const MAX_BACKOFF = 10 * 60_000;
 /** Refusals of one page after which the outlet rests until the next pass. */
 const PATIENCE = 6;
@@ -50,7 +55,25 @@ export function days(from: string, to: string): string[] {
   return out;
 }
 
-/** Reads one outlet, one request at a time. */
+/** Works through the items in order, `LANES` at once, until one throws. */
+async function inLanes<T>(items: T[], work: (item: T) => Promise<void>) {
+  const queue = items.values();
+  let failed: { error: unknown } | undefined;
+  const lane = async () => {
+    for (const item of queue) {
+      if (failed) return;
+      try {
+        await work(item);
+      } catch (error) {
+        failed ??= { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: LANES }, lane));
+  if (failed) throw failed.error;
+}
+
+/** Reads one outlet at its own pace. */
 export class OutletCollector {
   private next = 0;
 
@@ -170,32 +193,28 @@ export class OutletCollector {
   }
 
   private async fetchPages() {
-    for (const story of this.pages.wanted(this.source.outlet, PASS_PAGES)) {
+    const wanted = this.pages.wanted(this.source.outlet, PASS_PAGES);
+    await inLanes(wanted, async (story) => {
       const reply = await this.get(story.url);
       if (reply.kind === "ok") this.pages.keep(story, reply.bytes, reply.type);
       else if (reply.kind === "missing") this.pages.gone(story.id);
       else this.pages.failed(story.id);
-    }
+    });
   }
 
   private async fetchPending() {
     const { outlet } = this.source;
     let stored = 0;
-    for (const story of this.store.pending(outlet, PASS_STORIES)) {
+    await inLanes(this.store.pending(outlet, PASS_STORIES), async (story) => {
       const { url } = story;
       const reply = await this.get(url);
-      if (reply.kind === "ok") {
-        const page = this.readable(url, reply.body);
-        if (!page) {
-          this.store.failed(url);
-          continue;
-        }
-        if (this.store.save(url, page))
-          this.pages.keep(story, reply.bytes, reply.type);
-        stored += 1;
-      } else if (reply.kind === "missing") this.store.gone(url);
-      else if (reply.kind === "broken") this.store.failed(url);
-    }
+      if (reply.kind === "missing") return this.store.gone(url);
+      const page = reply.kind === "ok" && this.readable(url, reply.body);
+      if (reply.kind !== "ok" || !page) return this.store.failed(url);
+      if (this.store.save(url, page))
+        this.pages.keep(story, reply.bytes, reply.type);
+      stored += 1;
+    });
     const more =
       this.store.pending(outlet, 1).length > 0 ||
       this.pages.wanted(outlet, 1).length > 0;
@@ -224,7 +243,9 @@ export class OutletCollector {
       const reply = await this.read(url);
       if (reply.kind !== "refused") return reply;
       if (refusals >= PATIENCE) throw new Refused(`${reply.reason} at ${url}`);
-      await this.wait(Math.min(5000 * 3 ** (refusals - 1), MAX_BACKOFF));
+      // Every lane waits, not only the one that was refused.
+      const pause = Math.min(5000 * 3 ** (refusals - 1), MAX_BACKOFF);
+      this.next = Math.max(this.next, Date.now() + pause);
     }
   }
 

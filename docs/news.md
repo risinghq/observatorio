@@ -20,9 +20,10 @@ The host runs it as the service `observatorio-news` ([deploy.md](deploy.md)).
 `app/src/news/sources.ts` says how each outlet lists its stories: a page per day
 or month, a sitemap, the WordPress API or the gob.pe search. The collector lists
 every day since the start, then fetches the stories it has no text for, newest
-first. It asks each outlet for one page at a time, a second apart. A pass
-fetches up to 1,000 stories, so a long history does not hold back today's news.
-The last two days are listed again on every pass.
+first. It asks each outlet for one page a second, and Infobae and Correo for
+two, with up to three requests open at once. A pass fetches up to 1,000 stories,
+so a long history does not hold back today's news. The last two days are listed
+again on every pass.
 
 Sports, entertainment, world and opinion sections are never fetched.
 
