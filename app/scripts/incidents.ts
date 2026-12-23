@@ -42,6 +42,7 @@ const { db } = new NewsStore(opts.db, opts.from);
 const ask = claude(opts.claude, tmpdir(), budget);
 const reader = new IncidentReader(db, claudeReader(ask));
 if (opts.reread) log(`${reader.requeue()} stories to read again`);
+log(`${reader.dropNames()} stored incidents lost a person's name`);
 const held = new Set<number>();
 let left = opts.batches ? Number(opts.batches) : Infinity;
 

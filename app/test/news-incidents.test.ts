@@ -84,6 +84,47 @@ test("crime stories become incidents, and a skipped story is asked again", async
   expect(status()[2]).toBe("3 failed 3");
 });
 
+test("a person's name leaves the summary, and a street or gang that has it stays", async () => {
+  const { db, reader } = corpus(async () => [
+    {
+      id: 1,
+      incidents: [
+        {
+          ...incident,
+          summary:
+            "Atacaron a Ana Prueba Ficticia en la avenida Ana Prueba; cayó alias 'Muestra'.",
+          method: "Los Ejemplos de Juan Modelo llamaron a la víctima.",
+          groups: [
+            { name: "Los Ejemplos de Juan Modelo", role: "presunto_autor" },
+          ],
+        },
+      ],
+    },
+  ]);
+  db.exec(
+    "UPDATE articles SET text = text || ' La empresaria Ana Lucía Prueba Ficticia (41) denunció.' WHERE id = 1",
+  );
+  await reader.readNotes(reader.take(new Set()));
+  const written = () =>
+    db.query("SELECT summary, method FROM incidents").all()[0];
+  const clean = {
+    summary:
+      "Atacaron a [nombre omitido] en la avenida Ana Prueba; cayó alias [nombre omitido].",
+    method: "Los Ejemplos de Juan Modelo llamaron a la víctima.",
+  };
+  expect(written()).toEqual(clean);
+  expect(reader.dropNames()).toBe(0);
+
+  // What was stored before the check existed is cleaned at the start.
+  db.exec(
+    "UPDATE incidents SET summary = 'Atacaron a la empresaria Ana Prueba.'",
+  );
+  expect(reader.dropNames()).toBe(1);
+  expect(written()).toMatchObject({
+    summary: "Atacaron a la empresaria [nombre omitido].",
+  });
+});
+
 test("a story read by an older version is read again and its incidents replaced", async () => {
   const told = ["Primera lectura.", "Segunda lectura."];
   const { db, reader } = corpus(async (notes) => {
