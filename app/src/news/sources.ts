@@ -17,6 +17,8 @@ export type Source = {
       kind: "sitemap";
       index: string;
       child: RegExp;
+      /** The last days' stories, when the index is rebuilt less than daily. */
+      news?: string;
     }
   | { kind: "wordpress"; host: string }
   | { kind: "recent"; pages: string[] }
@@ -96,6 +98,23 @@ export const SOURCES: Source[] = [
     child: /post-sitemap\d*\.xml/,
   },
   {
+    outlet: "Expreso",
+    kind: "sitemap",
+    index: "https://www.expreso.com.pe/sitemap_index.xml",
+    child: /post-sitemap\d*\.xml/,
+    // A bulk edit in August 2025 changed the date of every older story. The
+    // numbers grow with time, and 2025 starts at 1,165,000.
+    keep: /\/(116[5-9]\d{3}|11[7-9]\d{4}|1[2-9]\d{5}|[2-9]\d{6})\/?$/,
+  },
+  {
+    outlet: "Perú21",
+    kind: "sitemap",
+    index: "https://peru21.pe/sitemap.xml",
+    // Every page claims the same change date; the ones below 300 end in 2024.
+    child: /page=([3-9]\d\d|\d{4,})$/,
+    news: "https://peru21.pe/news-sitemap.xml",
+  },
+  {
     outlet: "El Peruano",
     kind: "recent",
     pages: ["https://elperuano.pe/sitemap-noticias.xml"],
@@ -118,6 +137,7 @@ export const SOURCES: Source[] = [
   wp("Cutivalú", "www.cutivalu.pe"),
   wp("Walac", "walac.pe"),
   wp("La Hora", "lahora.pe"),
+  wp("Willax", "willax.pe"),
   wp("Radio Uno", "radiouno.pe"),
   wp("Diario Uno", "diariouno.pe"),
   gob("Ministerio Público", "mpfn"),

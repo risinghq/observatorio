@@ -57,7 +57,10 @@ export function listedStories(
     if (u.host.replace(/^www\./, "") !== host.replace(/^www\./, "")) continue;
     if (OFF_TOPIC.test(u.pathname)) continue;
     // A story's slug is a sentence; section and tag pages have short ones.
-    const slug = u.pathname.replace(/\/$/, "").split("/").pop()!;
+    const slug = u.pathname
+      .replace(/(\/\d+)?\/?$/, "")
+      .split("/")
+      .pop()!;
     if (slug.split("-").length < 4) continue;
     if (source.keep && !source.keep.test(url)) continue;
     // A story changes after it is published, never before.

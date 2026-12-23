@@ -114,7 +114,6 @@ Only press text goes to the model. Internal documents must never use this path.
 
 ## Known gaps
 
-- Expreso, Perú21 and Willax refuse automated readers, so they are left out.
 - Gestión and Ojo Público put part of their stories behind a login or payment.
 - A day of Correo or El Comercio lists about 100 stories, one of Ojo or of a
   Trome section about 15, and one of the Ministerio Público 25. The rest of a

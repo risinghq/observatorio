@@ -97,6 +97,7 @@ export class OutletCollector {
       return;
     }
     if (s.kind === "sitemap") {
+      if (s.news) await this.page(s.news, false);
       const reply = await this.get(s.index);
       if (reply.kind !== "ok") {
         this.log(`${s.outlet}: no sitemap at ${s.index}`);
