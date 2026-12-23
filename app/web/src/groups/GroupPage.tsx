@@ -191,7 +191,7 @@ function commonPlace(places: Count[]): string {
  * the same, and which names are not a group at all; both can be undone.
  */
 function Edit({
-  profile: { group, spellings },
+  profile: { group, spellings, similar },
   onDone,
 }: {
   profile: Profile;
@@ -268,6 +268,7 @@ function Edit({
       {joining && (
         <JoinTo
           group={group}
+          similar={similar}
           onPick={(to) =>
             patch(group.id, { joined_to: to }, (id) => {
               setJoining(false);
@@ -287,15 +288,20 @@ function Edit({
 
 function JoinTo({
   group,
+  similar,
   onPick,
 }: {
   group: Profile["group"];
+  similar: number[];
   onPick: (to: number) => void;
 }) {
   const { data } = useApi<{ groups: Group[] }>("/groups");
   const [name, setName] = useState("");
-  const found = data?.groups.filter(
-    (g) => g.id !== group.id && fold(g.name).includes(fold(name)),
+  const suggested = !name.trim() && similar.length > 0;
+  const found = data?.groups.filter((g) =>
+    suggested
+      ? similar.includes(g.id)
+      : g.id !== group.id && fold(g.name).includes(fold(name)),
   );
   return (
     <div className="join">
@@ -307,6 +313,7 @@ function JoinTo({
           onChange={(e) => setName(e.target.value)}
         />
       </label>
+      {suggested && <p className="muted">Nombres parecidos</p>}
       <ul>
         {found?.slice(0, 8).map((g) => (
           <li key={g.id}>

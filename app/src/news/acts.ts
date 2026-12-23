@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import { addColumns } from "./columns.ts";
+import { groupKey } from "./group-names.ts";
 import { PEOPLE, type People } from "./incidents.ts";
 import { fold, type Places } from "./places.ts";
 
@@ -86,18 +87,6 @@ const words = (summary: string) => [
 ];
 
 const day = (iso: string) => Date.parse(iso.slice(0, 10)) / 86_400_000;
-
-/**
- * One key for every spelling of a group: case, accents, quotes, dashes and
- * articles do not tell groups apart, and "II" or "Nueva" do.
- */
-export function groupKey(name: string): string {
-  const parts = fold(name.replace(/\(.*?\)/g, " ")).split(" ");
-  const kept = parts.filter(
-    (w) => !/^(los?|las?|el|de|del|y|e|banda|organizacion|criminal)$/.test(w),
-  );
-  return (kept.length ? kept : parts).join(" ");
-}
 
 function likeness(a: Incident, b: Incident, weight: Map<string, number>) {
   const other = new Set(b.words);
@@ -258,7 +247,53 @@ export function buildActs(db: Database, places: Places): number {
   return clusters.length;
 }
 
+/**
+ * Moves the groups saved under another key rule to today's. Two rows that now
+ * share a key become the one that holds it, with what an analyst decided on
+ * either.
+ */
+function renewKeys(db: Database) {
+  type Saved = {
+    id: number;
+    key: string;
+    name: string;
+    joined_to: number | null;
+    hidden: number;
+  };
+  const byKey = db.query<Saved, [string]>("SELECT * FROM groups WHERE key = ?");
+  const byId = db.query<Saved, [number]>("SELECT * FROM groups WHERE id = ?");
+  const old = db
+    .query<Saved, []>("SELECT * FROM groups ORDER BY id")
+    .all()
+    .filter((g) => groupKey(g.name) && groupKey(g.name) !== g.key);
+  for (const { id, name } of old) {
+    const same = byKey.get(groupKey(name));
+    if (!same) {
+      db.query("UPDATE groups SET key = ? WHERE id = ?").run(
+        groupKey(name),
+        id,
+      );
+      continue;
+    }
+    const gone = byId.get(id)!;
+    const joined =
+      [same.joined_to, gone.joined_to].find(
+        (to) => to && to !== id && to !== same.id,
+      ) ?? null;
+    db.query("UPDATE groups SET joined_to = ?, hidden = ? WHERE id = ?").run(
+      joined,
+      Math.max(same.hidden, gone.hidden),
+      same.id,
+    );
+    db.query(
+      "UPDATE groups SET joined_to = ?1 WHERE joined_to IN (?2, ?3) AND id <> ?1",
+    ).run(joined ?? same.id, id, same.id);
+    db.query("DELETE FROM groups WHERE id = ?").run(id);
+  }
+}
+
 function linkGroups(db: Database) {
+  renewKeys(db);
   const named = db
     .query<{ act: number; name: string; role: string }, []>(
       `SELECT act_id act, name, role FROM incident_groups JOIN act_incidents USING (incident_id)`,
@@ -275,6 +310,7 @@ function linkGroups(db: Database) {
   );
   const links: [number, number, string][] = [];
   for (const [key, uses] of byKey) {
+    if (!key) continue;
     const { id } = add.get(key, mostUsed(uses.map((u) => u.name)))!;
     for (const u of uses) links.push([u.act, id, u.role]);
   }

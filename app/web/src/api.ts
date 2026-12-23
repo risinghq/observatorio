@@ -56,6 +56,8 @@ export type Group = {
 export type Profile = {
   group: { id: number; name: string; hidden: number };
   spellings: { id: number; name: string }[];
+  /** Groups that may be this one under another spelling. */
+  similar: number[];
   places: Count[];
   crimes: Count[];
   targets: Count[];

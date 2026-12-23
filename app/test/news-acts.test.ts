@@ -288,6 +288,47 @@ test("an analyst joins two groups, the join outlives a rebuild, and it can be un
   expect((await get("/groups")).groups).toEqual(groups);
 });
 
+test("spellings that sound alike are one group, and close names are suggested", async () => {
+  const { news, get } = site();
+  const tell = (name: string) => {
+    const id = news
+      .query<{ n: number }, []>("SELECT max(id) + 1 n FROM articles")
+      .get()!.n;
+    addStory(news, id, `2026-0${id}-01`, {
+      crime: "robo",
+      district: "Trujillo",
+      summary: `Caso ${id}`,
+      groups: [{ name, role: "autor" }],
+    });
+  };
+  for (const name of [
+    "Los Chuckys",
+    "Los Chukis",
+    "Los Chukis de Moche",
+    "Desconocidos",
+  ])
+    tell(name);
+  // A row an older rule saved, hidden and with a spelling joined to it.
+  news.exec(`INSERT INTO groups (id, key, name, hidden) VALUES (90, 'chuckys', 'Los Chuckys', 0), (91, 'chukis', 'Los Chukis', 1);
+    INSERT INTO groups (id, key, name, joined_to) VALUES (92, 'chuk rojo', 'Chuk Rojo', 91)`);
+  buildActs(news, PLACES);
+  expect(
+    news.query("SELECT id, hidden FROM groups WHERE key = 'chuki'").all(),
+  ).toEqual([{ id: 90, hidden: 1 }]);
+  expect(
+    news.query("SELECT joined_to FROM groups WHERE id = 92").get(),
+  ).toEqual({ joined_to: 90 });
+
+  news.exec("UPDATE groups SET hidden = 0");
+  const { groups } = await get("/groups");
+  const names = groups.map((g: any) => g.name);
+  expect(names).not.toContain("Desconocidos");
+  expect(groups.find((g: any) => g.id === 90).acts).toBe(2);
+  const place = groups.find((g: any) => g.name === "Los Chukis de Moche");
+  expect((await get("/groups/90")).similar).toEqual([place.id]);
+  expect((await get(`/groups/${place.id}`)).similar).toEqual([90]);
+});
+
 test("the search finds a story by its text and opens it whole", async () => {
   const { get } = site();
   const found = await get("/stories?q=granada");
