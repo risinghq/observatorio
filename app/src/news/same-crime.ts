@@ -75,6 +75,8 @@ Para cada "hecho" di en "mismo" cuáles de sus "candidatos" tratan del mismo del
 - Una captura, un allanamiento, una audiencia, una condena o una declaración sobre ese delito cuenta como el mismo delito, aunque ocurra meses después.
 - La fecha suele ser la de publicación, así que dos fechas distintas no lo descartan. Una cifra distinta de heridos o detenidos tampoco.
 - No es el mismo delito si solo coinciden el grupo, el método, el tipo de víctima o la zona, ni si es otro ataque contra la misma víctima.
+- Dos medios suelen nombrar distinto el mismo sitio: uno la calle, otro la urbanización o el puente más cercano. Si coinciden el día, el distrito o la provincia, el método y el blanco, es el mismo delito aunque el sitio se escriba de otro modo.
+- Dos operativos, dos ataques o dos incautaciones contra el mismo grupo o la misma empresa son delitos distintos si cambian el día y las cifras.
 - La muerte de otra persona en otro lugar es otro delito, aunque una nota cuente los dos juntos.
 - Si un hecho trata de una persona buscada por varios delitos o de una redada general, no lo unas a uno de esos delitos.
 - Ante la duda, no lo incluyas.
@@ -142,6 +144,13 @@ const CLOSE = 6;
 const BIG_ONES = 3;
 const LEAST_CLOSE = 0.2;
 const LEAST_BIG = 0.12;
+/**
+ * Two outlets can tell one shooting in words that hardly match, so the acts of
+ * the same days and province are candidates on much weaker likeness.
+ */
+const SAME_DAYS = 5;
+const DAYS_APART = 4;
+const LEAST_SAME_DAYS = 0.04;
 
 const stems = (text: string): Set<string> =>
   new Set(
@@ -150,6 +159,17 @@ const stems = (text: string): Set<string> =>
       .filter((w) => w.length > 3 || /^\d+$/.test(w))
       .map((w) => w.slice(0, 6)),
   );
+const DAY = 86_400_000;
+const daysApart = (a: Act, b: Act) =>
+  Math.abs(Date.parse(a.date.slice(0, 10)) - Date.parse(b.date.slice(0, 10))) /
+  DAY;
+
+/** Whether two places can be one: a story may name only the department. */
+function mayBeSamePlace(a: Act, b: Act): boolean {
+  if (!a.ubigeo || !b.ubigeo) return true;
+  const length = Math.min(a.ubigeo.length, b.ubigeo.length, 4);
+  return a.ubigeo.slice(0, length) === b.ubigeo.slice(0, length);
+}
 
 function shareOne(a: Set<number>, b: Set<number>): boolean {
   for (const v of a) if (b.has(v)) return true;
@@ -165,7 +185,7 @@ class Candidates {
   private readonly holders = new Map<string, Known[]>();
   private readonly big: Known[];
 
-  constructor(acts: Known[]) {
+  constructor(private readonly acts: Known[]) {
     const uses = new Map<string, number>();
     const tellings = acts.flatMap((a) => a.tellings);
     for (const t of tellings)
@@ -209,7 +229,15 @@ class Candidates {
           act.ubigeo.slice(0, 2) === other.ubigeo?.slice(0, 2) ||
           shareOne(act.groupIds, other.groupIds)),
     );
-    return [...close, ...ranked(near, LEAST_BIG, BIG_ONES)];
+    const found = [...close, ...ranked(near, LEAST_BIG, BIG_ONES)];
+    const sameDays = this.acts.filter(
+      (other) =>
+        other !== act &&
+        daysApart(act, other) <= DAYS_APART &&
+        mayBeSamePlace(act, other) &&
+        !found.includes(other),
+    );
+    return [...found, ...ranked(sameDays, LEAST_SAME_DAYS, SAME_DAYS)];
   }
 
   private score(a: Known, b: Known): number {
