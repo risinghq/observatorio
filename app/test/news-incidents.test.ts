@@ -153,9 +153,16 @@ test("a story read by an older version is read again and its incidents replaced"
   await reader.readNotes(reader.take(new Set()));
   expect(reader.requeue()).toBe(0);
   // Readings from before versions were kept have none.
-  db.query("UPDATE readings SET version = NULL WHERE article_id = 1").run();
+  const first = "2026-03-05T00:00:00.000Z";
+  db.query(
+    "UPDATE readings SET version = NULL, first_read = ? WHERE article_id = 1",
+  ).run(first);
   expect(reader.requeue()).toBe(1);
   await reader.readNotes(reader.take(new Set()));
+  // Read again, it is not new to an analyst.
+  expect(
+    db.query("SELECT first_read FROM readings WHERE article_id = 1").get(),
+  ).toEqual({ first_read: first });
   expect(
     db
       .query(

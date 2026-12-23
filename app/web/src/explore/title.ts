@@ -9,7 +9,11 @@ import {
 import { placeName, type Places } from "../places.ts";
 import type { Query } from "../router.ts";
 
-export const NO_FILTER = "Delitos en la prensa del Perú";
+/** The title of a search with no filter that `titleParts` tells. */
+export const plainTitle = ({ todo }: Query): string =>
+  todo
+    ? "Delitos en la prensa del Perú"
+    : "Crimen organizado en la prensa del Perú";
 
 /** The filters in words, each with the filter it names. */
 export function titleParts(

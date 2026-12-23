@@ -6,6 +6,8 @@ import { MeContext } from "./auth/me.ts";
 import type { Session, User } from "./auth/session.ts";
 import { Users } from "./auth/Users.tsx";
 import { Brief } from "./brief/Brief.tsx";
+import { DeskContext, useDesk } from "./desk/desk.ts";
+import { News } from "./desk/News.tsx";
 import { Explore } from "./explore/Explore.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
@@ -32,6 +34,7 @@ export function App({
   logout: () => void;
 }) {
   const [asked, go] = usePlace();
+  const desk = useDesk();
   const me = session.user;
   // Without a login there is one user, so nobody to manage.
   const manages = session.login && hasRole(me, "admin");
@@ -51,20 +54,33 @@ export function App({
       <PlacesContext value={places}>
         <TopBar home>
           <Search
-            // On the main screen a choice joins the filters in force.
+            // On the lists a choice joins the filters in force.
             onPick={(sets) =>
               go({
-                page: "inicio",
+                page: "explorar",
                 query:
-                  place.page === "inicio"
+                  place.page === "explorar"
                     ? withFilters({ ...place.query, ver: "" }, sets)
                     : sets,
               })
             }
           />
+          {desk.picks.length > 0 && (
+            <Link
+              to={{ page: "informe", query: { hechos: desk.picks.join() } }}
+            >
+              Informe ({desk.picks.length})
+            </Link>
+          )}
           <Menu label="Menú">
             {(close) => (
               <>
+                <Link to={{ page: "inicio" }} onFollow={close}>
+                  Novedades
+                </Link>
+                <Link to={{ page: "explorar" }} onFollow={close}>
+                  Todos los hechos
+                </Link>
                 <Link to={{ page: "mapa" }} onFollow={close}>
                   Denuncias oficiales
                 </Link>
@@ -83,8 +99,15 @@ export function App({
           </Menu>
         </TopBar>
         <main>
+          {desk.error && (
+            <p className="error" role="alert">
+              {desk.error}
+            </p>
+          )}
           <MeContext value={me}>
-            <Screen place={place} me={me} />
+            <DeskContext value={desk}>
+              <Screen place={place} me={me} />
+            </DeskContext>
           </MeContext>
         </main>
       </PlacesContext>
@@ -96,6 +119,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
   const { page, id, query = {} } = place;
   switch (page) {
     case "inicio":
+      return <News />;
+    case "explorar":
       return <Explore query={query} me={me} />;
     case "informe":
       return <Brief query={query} />;

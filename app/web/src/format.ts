@@ -21,6 +21,19 @@ const MONTH = new Intl.DateTimeFormat("es-PE", {
   timeZone: "UTC",
 });
 
+const MOMENT = new Intl.DateTimeFormat("es-PE", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "America/Lima",
+});
+
+/** The day and the time in Lima. */
+export const formatMoment = (iso: string): string =>
+  MOMENT.format(new Date(iso));
+
 export const formatCount = (n: number): string => NUMBER.format(n);
 
 export const formatDay = (iso: string): string =>

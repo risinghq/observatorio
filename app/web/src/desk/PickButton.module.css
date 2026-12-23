@@ -1,0 +1,16 @@
+/* It sits above the cover that makes a whole closed row open its act. */
+.pick {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-2);
+  border-color: var(--line);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}

@@ -6,7 +6,8 @@ import { PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import css from "./Heading.module.css";
 import { Period } from "./Period.tsx";
-import { NO_FILTER, titleParts } from "./title.ts";
+import { Scope } from "./Scope.tsx";
+import { plainTitle, titleParts } from "./title.ts";
 
 /** What the screen shows, in words. Each part of the title can be removed. */
 export function Heading({
@@ -54,7 +55,7 @@ export function Heading({
             ))}
           </h1>
         ) : (
-          <h1>{NO_FILTER}</h1>
+          <h1>{plainTitle(query)}</h1>
         )}
         {(summary || counting) && (
           <p className={css.count} aria-live="polite">
@@ -62,6 +63,9 @@ export function Heading({
               ? "Contando…"
               : countText(summary, info?.group.id)}
           </p>
+        )}
+        {!counting && summary && (
+          <Scope query={query} summary={summary} change={change} />
         )}
         {!counting && summary && summary.moved > 0 && !query.moved && (
           <p>

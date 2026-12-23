@@ -7,9 +7,16 @@ import {
   type Status,
   type Summary,
 } from "../api.ts";
+import { DeskContext } from "../desk/desk.ts";
 import { changesOf, comparable } from "../explore/changes.ts";
-import { NO_FILTER, titleParts } from "../explore/title.ts";
-import { actTitle, formatCount, formatDay, formatWhen } from "../format.ts";
+import { plainTitle, titleParts } from "../explore/title.ts";
+import {
+  actTitle,
+  formatCount,
+  formatDay,
+  formatWhen,
+  plural,
+} from "../format.ts";
 import { Link } from "../Link.tsx";
 import { dayAgo, periodRange, rangeName } from "../period.ts";
 import { placeName, PlacesContext } from "../places.ts";
@@ -20,17 +27,20 @@ import { keyFacts } from "./keyFacts.ts";
 import { Sources } from "./Sources.tsx";
 
 /**
- * Half a page for whoever decides: how much, what changed, the main acts and
- * their sources. It is made of counts and of the summaries of the acts.
+ * Half a page for whoever decides: the acts the user chose, or how much, what
+ * changed and the main acts of a search. Every act has its sources.
  */
 export function Brief({ query }: { query: Query }) {
   const places = useContext(PlacesContext);
   const go = useContext(GoContext);
+  const { picks, togglePick, clearPicks } = useContext(DeskContext);
   const article = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState("");
   const { sin = "", ...filters } = query;
-  const filter = queryString(filters);
-  const { data: summary, error } = useApi<Summary>(`/acts/summary${filter}`);
+  const { hechos } = filters;
+  const { data: summary, error } = useApi<Summary>(
+    hechos ? null : `/acts/summary${queryString(filters)}`,
+  );
   const told = useApi<{ acts: BriefAct[] }>(`/acts/brief${queryString(query)}`);
   const { data: info } = useApi<GroupInfo>(
     Number(filters.group) ? `/groups/${filters.group}` : null,
@@ -43,16 +53,18 @@ export function Brief({ query }: { query: Query }) {
         {failed}
       </p>
     );
-  if (!summary || !told.data) return <p className="empty">Cargando…</p>;
+  if ((!summary && !hechos) || !told.data)
+    return <p className="empty">Cargando…</p>;
 
   const { acts } = told.data;
-  const title =
-    titleParts(filters, info, summary, places)
-      .map((p) => p.text)
-      .join(", ") || NO_FILTER;
+  const title = hechos
+    ? plural(acts.length, "caso elegido", "casos elegidos")
+    : titleParts(filters, info, summary, places)
+        .map((p) => p.text)
+        .join(", ") || plainTitle(filters);
   const { from, to } = periodRange(filters);
   const lastDay = filters.days ? dayAgo(0) : to;
-  const { before } = summary;
+  const before = summary?.before;
   const changes =
     before && comparable(before)
       ? changesOf(summary, before, filters, places)
@@ -61,11 +73,27 @@ export function Brief({ query }: { query: Query }) {
   const address = `${location.origin}/informe${queryString(query)}`;
   const leaveOut = (ids: string) =>
     go({ page: "informe", query: { ...filters, sin: ids } });
+  const remove = (act: number) => {
+    if (!hechos) return leaveOut([sin, act].filter(Boolean).join());
+    if (picks.includes(act)) togglePick(act);
+    const left = acts.map((a) => a.id).filter((id) => id !== act);
+    go(
+      left.length
+        ? { page: "informe", query: { hechos: left.join() } }
+        : { page: "inicio" },
+    );
+  };
 
   return (
     <div className={css.page}>
       <div className={css.actions}>
-        <Link to={{ page: "inicio", query: filters }}>Volver a los hechos</Link>
+        {hechos ? (
+          <Link to={{ page: "inicio" }}>Volver a Novedades</Link>
+        ) : (
+          <Link to={{ page: "explorar", query: filters }}>
+            Volver a los hechos
+          </Link>
+        )}
         <button
           type="button"
           className="primary"
@@ -81,16 +109,30 @@ export function Brief({ query }: { query: Query }) {
             Volver a poner los hechos quitados
           </button>
         )}
+        {hechos && picks.length > 0 && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              clearPicks();
+              go({ page: "inicio" });
+            }}
+          >
+            Empezar otro informe
+          </button>
+        )}
         <output>{copied}</output>
       </div>
       <article ref={article} className={css.brief}>
         <h1>{title}</h1>
         <p className={css.period}>
-          {from || to
-            ? rangeName({ from, to: lastDay })
-            : `Desde enero de 2025${status?.latest ? ` hasta el ${formatDay(status.latest)}` : ""}`}
+          {hechos
+            ? `Preparado el ${formatDay(dayAgo(0))}`
+            : from || to
+              ? rangeName({ from, to: lastDay })
+              : `Desde enero de 2025${status?.latest ? ` hasta el ${formatDay(status.latest)}` : ""}`}
         </p>
-        <p>{keyFacts(summary, filters, places)}</p>
+        {summary && <p>{keyFacts(summary, filters, places)}</p>}
         {changes.length > 0 && before && (
           <>
             <h2>Qué cambió</h2>
@@ -111,7 +153,7 @@ export function Brief({ query }: { query: Query }) {
         )}
         {acts.length > 0 && (
           <>
-            <h2>Hechos más graves</h2>
+            {!hechos && <h2>Hechos más graves</h2>}
             <ul>
               {acts.map((a) => (
                 <li key={a.id}>
@@ -129,9 +171,7 @@ export function Brief({ query }: { query: Query }) {
                     type="button"
                     className="link"
                     aria-label={`Quitar del informe: ${a.summary}`}
-                    onClick={() =>
-                      leaveOut([sin, a.id].filter(Boolean).join(","))
-                    }
+                    onClick={() => remove(a.id)}
                   >
                     Quitar
                   </button>
@@ -145,7 +185,8 @@ export function Brief({ query }: { query: Query }) {
         <p className={css.limits}>
           Hecho con noticias, no con denuncias. Lo que dice una noticia no
           prueba la responsabilidad de nadie.
-          {status &&
+          {!hechos &&
+            status &&
             status.waiting > 0 &&
             ` Faltan analizar ${formatCount(status.waiting)} noticias, así que puede haber más hechos.`}{" "}
           Con los enlaces a cada noticia: <a href={address}>{address}</a>

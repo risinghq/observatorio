@@ -10,7 +10,7 @@ export function GroupList({ groups }: { groups: GroupRef[] }) {
     <ul className={css.groups}>
       {groups.map((g) => (
         <li key={g.id}>
-          <Link to={{ page: "inicio", query: { group: String(g.id) } }}>
+          <Link to={{ page: "explorar", query: { group: String(g.id) } }}>
             {g.name}
           </Link>{" "}
           <span className="muted">{roleText(g)}</span>

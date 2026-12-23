@@ -34,6 +34,7 @@ export function Months({
   const max = Math.max(1, ...months.map((m) => byMonth.get(m) ?? 0));
   return (
     <figure className={css.months}>
+      <h2>Cuánto lo cuenta la prensa</h2>
       <ol ref={latest}>
         {months.map((month, i) => {
           const n = byMonth.get(month) ?? 0;

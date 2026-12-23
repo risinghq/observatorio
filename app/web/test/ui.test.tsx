@@ -2,6 +2,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 
+import { followedQuery } from "../../src/desk.ts";
 import type { Act, Group, GroupInfo, Summary } from "../src/api.ts";
 import { App } from "../src/App.tsx";
 import type { Role } from "../src/auth/session.ts";
@@ -61,6 +62,7 @@ const INFO: GroupInfo = {
 
 const SUMMARY: Summary = {
   total: 1,
+  all: 41,
   around: 1,
   moved: 1,
   places: [["130102", 1]],
@@ -109,6 +111,33 @@ const SOURCE = {
 };
 const OPENED = { how: "nuevo", why: null, sure: true };
 
+const SINCE = "2026-12-20T15:00:00.000Z";
+const UNTIL = "2026-12-21T20:00:00.000Z";
+const STEP = {
+  id: 7,
+  outcome: "condena",
+  date: "2026-12-10",
+  dated: 1,
+  summary: "Le dieron 35 años.",
+};
+/** A new case and a known one that moved, all under the first search. */
+const news = (follows: string[]) => ({
+  since: SINCE,
+  until: UNTIL,
+  searches: (follows.length ? follows : [""]).map((query, i) =>
+    i
+      ? { query, total: 0, cases: [] }
+      : {
+          query,
+          total: 2,
+          cases: [
+            { act: CASE, steps: [STEP], old: true },
+            { act: ACT, steps: [], old: false },
+          ],
+        },
+  ),
+});
+
 // The outlines of the map are left out, so no test needs WebGL.
 const ANSWERS: [RegExp, unknown][] = [
   [/^\/status$/, { stories: 9, waiting: 1200, acts: 1, latest: "2026-12-21" }],
@@ -120,6 +149,28 @@ const ANSWERS: [RegExp, unknown][] = [
         { ubigeo: "1301", name: "Trujillo" },
         { ubigeo: "130102", name: "El Porvenir" },
       ],
+    },
+  ],
+  [
+    /^\/series\/sidpol\.json$/,
+    {
+      built: "2026-12-01",
+      months: [2024, 2025].flatMap((year) =>
+        Array.from(
+          { length: 12 },
+          (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`,
+        ),
+      ),
+      modalities: [{ name: "Extorsión", file: "extorsion.json", total: 400 }],
+    },
+  ],
+  [
+    /^\/series\/extorsion\.json$/,
+    {
+      rows: {
+        "130102": [...Array(12).fill(10), ...Array(12).fill(15)],
+        "150101": Array(24).fill(99),
+      },
     },
   ],
   [/^\/groups$/, { groups: GROUPS }],
@@ -217,6 +268,22 @@ const ANSWERS: [RegExp, unknown][] = [
   ],
 ];
 
+/** The server's part in what the user keeps. */
+function answerDesk(path: string, body: unknown) {
+  if (path.startsWith("/desk/new")) return news(desk.follows);
+  const { query = {}, picks } = (body ?? {}) as {
+    query?: Record<string, string>;
+    picks?: number[];
+  };
+  const asked = followedQuery(query);
+  if (path === "/desk/follow") desk.follows.push(asked);
+  if (path === "/desk/unfollow")
+    desk.follows = desk.follows.filter((f) => f !== asked);
+  if (picks) desk.picks = picks;
+  return desk;
+}
+
+let desk: { follows: string[]; picks: number[] };
 let requests: Req[];
 let root: Root;
 let el: HTMLElement;
@@ -224,15 +291,14 @@ let el: HTMLElement;
 beforeEach(async () => {
   await page.viewport(1440, 900);
   requests = [];
+  desk = { follows: [], picks: [] };
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace("/api/v1", "");
     const method = init?.method ?? "GET";
-    requests.push({
-      method,
-      url: path,
-      body: init?.body ? JSON.parse(init.body as string) : undefined,
-    });
+    const body = init?.body ? JSON.parse(init.body as string) : undefined;
+    requests.push({ method, url: path, body });
+    if (path.startsWith("/desk")) return Response.json(answerDesk(path, body));
     if (method !== "GET") return Response.json({});
     const answer = ANSWERS.find(([re]) => re.test(path))?.[1];
     return Response.json(answer ?? {}, { status: answer ? 200 : 404 });
@@ -273,10 +339,11 @@ describe("web ui", () => {
   test("a role sees the pages and actions it can use", async () => {
     // A link to a page beyond the role lands on the main screen.
     open("/usuarios");
-    await shows(heading("Delitos en la prensa del Perú"));
+    await shows(heading("Novedades"));
     await button("Menú").click();
     await shows(page.getByRole("link", { name: "Denuncias oficiales" }));
     expect(el.textContent).not.toContain("Usuarios");
+    await page.getByRole("link", { name: "Todos los hechos" }).click();
     await shows(page.getByText(/21 dic.* 2026\. Faltan analizar 1,200/));
 
     await button(/^Los Pulpos/).click();
@@ -285,6 +352,77 @@ describe("web ui", () => {
     await shows(page.getByText(/^La prensa le atribuye 9 hechos\. En 1 más/));
     await shows(page.getByText("También escrito: Pulpos de Trujillo."));
     expect(el.textContent).not.toContain("Corregir");
+  });
+
+  test("the first screen tells what is new, until it is marked as seen", async () => {
+    desk.follows = ["place=1301&crime=extorsion", "group=2"];
+    open("/");
+    await shows(page.getByText(/^2 casos desde el 20 dic.*10:00/));
+    await shows(
+      page.getByRole("link", { name: "Extorsión, Trujillo, La Libertad" }),
+    );
+    await shows(page.getByText("Sin novedades."));
+    // The known case says what it did, not only what it is.
+    await shows(page.getByText("Casos conocidos que avanzaron"));
+    await shows(page.getByText(/^Condena, 10 dic.*Le dieron 35 años\.$/));
+
+    await button("Dejar de seguir La Nueva Jauría").click();
+    await expect
+      .element(page.getByText("Sin novedades."))
+      .not.toBeInTheDocument();
+
+    const seen = () =>
+      requests.filter((r) => r.url === "/desk/seen").map((r) => r.body);
+    await button("Marcar todo como visto").click();
+    await button("Deshacer").click();
+    await until(() =>
+      expect(seen()).toEqual([{ until: UNTIL }, { until: SINCE }]),
+    );
+  });
+
+  test("a search is followed without its period", async () => {
+    open("/?place=1301&days=30");
+    await button("Seguir").click();
+    await shows(button("Dejar de seguir"));
+    await page.getByRole("link", { name: "Observatorio" }).click();
+    await page.getByRole("link", { name: "Trujillo, La Libertad" }).click();
+    await shows(button("Dejar de seguir"));
+    expect(query()).toEqual({ place: "1301" });
+  });
+
+  test("a brief is made of the cases the user chose", async () => {
+    open("/");
+    await button(`Informe: ${CASE.summary}`).click();
+    await button(`Informe: ${ACT.summary}`).click();
+    expect(desk.picks).toEqual([6, 5]);
+    await page.getByRole("link", { name: "Informe (2)" }).click();
+    await shows(heading("1 caso elegido"));
+    expect(query()).toEqual({ hechos: "6,5" });
+    expect(requests.some((r) => r.url.startsWith("/acts/summary"))).toBe(false);
+    // The only case the server tells is the last one to take out.
+    await button(`Quitar del informe: ${ACT.summary}`).click();
+    await shows(heading("Novedades"));
+    await shows(page.getByRole("link", { name: "Informe (1)" }));
+  });
+
+  test("common crimes stay out until they are asked for", async () => {
+    open("/explorar");
+    await shows(heading("Crimen organizado en la prensa del Perú"));
+    await button("Incluir 40 de delitos comunes").click();
+    await shows(heading("Delitos en la prensa del Perú"));
+    await button("Ver solo crimen organizado").click();
+    await until(() => expect(query()).toEqual({}));
+  });
+
+  test("the police figures say how much, when they count the same", async () => {
+    open("/?place=1301&crime=extorsion");
+    // 24 months: 10 reports each in the first year, 15 in the second.
+    await shows(page.getByText("180", { exact: true }));
+    await shows(page.getByText("50% más"));
+    await button(/^Transporte/).click();
+    await expect
+      .element(page.getByText("Cuánto se denuncia"))
+      .not.toBeInTheDocument();
   });
 
   test("the box finds a group, a crime in a place, or the words", async () => {
@@ -459,7 +597,7 @@ describe("web ui", () => {
 
   test("a phone shows one part at a time", async () => {
     await page.viewport(390, 844);
-    open("/");
+    open("/explorar");
     const act = button(/^Extorsión, captura/);
     await shows(act);
     await button("Lugares y grupos").click();

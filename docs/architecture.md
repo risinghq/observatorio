@@ -35,7 +35,8 @@ SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> 
 - **The pages file** (`PAGES_DB_PATH`) holds the original HTML. It is apart so
   that the news file stays small and quick to search.
 - **The accounts file** (`DB_PATH`) holds users, passkeys, sessions and invites.
-  `app/src/accounts.ts` owns it.
+  `app/src/accounts.ts` owns it. `app/src/desk.ts` keeps there what each user
+  follows, has seen and chose for a brief.
 - **The series** (`SERIES_DIR`) are static JSON files. [series.md](series.md) is
   their contract.
 
@@ -56,7 +57,13 @@ without a session. The rest need one.
 | `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes   |
 | `/stories`, `/stories/ID`            | Search, and one story's text                    |
 | `/stories/ID/page`                   | The story's original page, as a download        |
+| `/desk`                              | What the user follows and chose for a brief     |
+| `/desk/new`                          | What is new in each followed search             |
 | `/users`                             | Accounts, for an admin                          |
+
+The act routes take the same filters. They leave common crimes out
+([news.md](news.md), "Organised crime") unless the filters name a crime, a
+group, words or chosen acts (`hechos=1,2,3`), or ask for all with `todo=1`.
 
 `PATCH /groups/ID` joins or hides a group and needs the analyst role.
 
@@ -72,10 +79,23 @@ on your own machine.
 
 ## Web
 
-One screen answers who acts, where, when and in what. `explore` lays it out, and
-`search` turns what is typed into a filter. Each count of `/acts/summary` leaves
-its own filter out, so a chosen crime still shows the others beside it. A narrow
-screen shows the filters or the list.
+The first screen tells what is new. An analyst follows a place, a crime, a
+group, a kind of victim or arms, or a mix of them, and `desk` shows the cases
+that opened or moved in each since the last visit. The visit ends when the
+analyst says so, not when the page loads, so nothing is lost by closing it. An
+old crime the press returns to is told last, apart from the new cases. With
+nothing followed it shows the whole country. `app/src/news/whats-new.ts` holds
+what counts as new.
+
+A second screen answers who acts, where, when and in what. `explore` lays it
+out, and `search` turns what is typed into a filter. Each count of
+`/acts/summary` leaves its own filter out, so a chosen crime still shows the
+others beside it. A narrow screen shows the filters or the list.
+
+How much crime there is comes from the police reports of [series.md](series.md),
+because the press covers a changing share of it. The screen shows them for the
+crimes and places both sources have, and calls its own count by month what the
+press tells.
 
 `next` names the districts where more of the same is likeliest: those with most
 acts in the last 90 days, under the filters in force. `app/src/news/next.ts`
@@ -84,11 +104,12 @@ and says how many acts of the following month it would have placed. It says
 nothing of that with fewer than 30 acts. The map there only shows which
 districts lie together. A story gives a district at best, never a point.
 
-`brief` makes half a page from the filters, to print or to paste in a document.
-It holds counts, the changes and the five acts with the most stories, each with
-up to two sources. No model writes it. The writer can take an act out, and `sin`
-in the address keeps that. It shows no story's title or address, because they
-can name people: a source is its outlet and its day, linked to the story.
+`brief` makes a page to print or to paste in a document, from the acts the user
+chose or from the filters. From filters it holds counts, the changes and the
+five gravest acts. Each act has up to two sources. No model writes it. The
+writer can take an act out, and `sin` in the address keeps that. It shows no
+story's title or address, because they can name people: a source is its outlet
+and its day, linked to the story.
 
 `changes.ts` compares the period with as many days just before it, which
 `/acts/summary` returns as `before`. It names a crime, a place or a group only

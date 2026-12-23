@@ -90,7 +90,8 @@ stories read before version 4.
 `readings.version` says which version of the prompt read a story. After a change
 to the prompt or its fields, raise `READING_VERSION` and run once with
 `--reread`: the stories an older version read go back to the queue, and their
-old incidents stay until the new ones replace them.
+old incidents stay until the new ones replace them. `readings.first_read` keeps
+the first time, so a story read again is not new to an analyst.
 
 ### The answer key
 
@@ -226,6 +227,13 @@ Places, groups and counts:
   from the stored text when the page asks, and no model writes it.
 - When stories count the people of an act differently, the number most of them
   give stays, and the higher one on a tie.
+
+### Organised crime
+
+`organised.ts` says which acts the lists show by default: extortion, contract
+killing, kidnapping, armed attacks, terrorism, trafficking, illegal mining and
+logging, smuggling and laundering; a robbery or a homicide with firearms or
+explosives; and any act with a named group. The rest stays searchable.
 
 ## Running it
 

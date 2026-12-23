@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { sessionRoutes, userRoutes } from "./account-api.ts";
 import { auth, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
+import { deskRoutes } from "./desk-api.ts";
 import { actRoutes } from "./news/acts-api.ts";
 import type { PageStore } from "./news/pages.ts";
 import { seriesRoutes } from "./series.ts";
@@ -32,6 +33,7 @@ export function createApp(
   );
   if (config.siteOrigin)
     api.route("/users", userRoutes(accounts, config.siteOrigin));
+  api.route("/", deskRoutes(accounts, news));
   api.route("/", actRoutes(news, pages));
 
   api.onError((err, c) => {

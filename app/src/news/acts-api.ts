@@ -207,7 +207,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     const tally = (filter: ActQuery) => ({
       total: total(filter),
       places: counts("ubigeo", { ...filter, ...around }),
-      crimes: counts("crime", { ...filter, crime: "" }),
+      // A chosen crime shows all its acts, so its count holds them all too.
+      crimes: counts("crime", { ...filter, crime: "", todo: "1" }),
     });
     const groups = groupCounts(db, q);
     // The list of older cases that moved has no period before it.
@@ -221,6 +222,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     return c.json({
       ...tally(q),
       around: total({ ...q, ...around }),
+      all: total({ ...q, todo: "1" }),
       moved: firstDay(q) ? total({ ...q, moved: "1" }) : 0,
       months: counts(`substr(${periodColumn(q)}, 1, 7)`, {
         ...q,
