@@ -6,9 +6,10 @@ import { parseArgs } from "node:util";
 
 import { buildActs } from "../src/news/acts.ts";
 import { Budget } from "../src/news/budget.ts";
-import { claudeReader } from "../src/news/claude.ts";
+import { claude, claudeReader } from "../src/news/claude.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
+import { claudeJudge, CrimeMatcher } from "../src/news/same-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
@@ -38,10 +39,8 @@ const IDLE = 10 * 60_000;
 
 const budget = new Budget(opts.account);
 const { db } = new NewsStore(opts.db, opts.from);
-const reader = new IncidentReader(
-  db,
-  claudeReader(opts.claude, tmpdir(), budget),
-);
+const ask = claude(opts.claude, tmpdir(), budget);
+const reader = new IncidentReader(db, claudeReader(ask));
 if (opts.reread) log(`${reader.requeue()} stories to read again`);
 const held = new Set<number>();
 let left = opts.batches ? Number(opts.batches) : Infinity;
@@ -77,10 +76,29 @@ async function work() {
 }
 
 const places = opts.districts && (await loadPlaces(opts.districts));
-const build = () => places && log(`${buildActs(db, places)} acts`);
+const matcher = new CrimeMatcher(db, claudeJudge(ask), log);
 
-build();
-const rebuild = setInterval(build, IDLE);
-await Promise.all(Array.from({ length: Number(opts.parallel) }, work));
-clearInterval(rebuild);
-build();
+/** Rebuilds the acts and compares the new ones. Returns how many it compared. */
+async function follow(): Promise<number> {
+  if (!places) return 0;
+  log(`${buildActs(db, places)} acts`);
+  try {
+    const compared = await matcher.round();
+    if (compared) log(`${compared} acts compared; ${budget}`);
+    return compared;
+  } catch (e) {
+    // The rebuilds go on without quota, and the next one asks again.
+    log(`comparison stopped: ${(e as Error).message}`);
+    return 0;
+  }
+}
+
+const reading = Promise.all(
+  Array.from({ length: Number(opts.parallel) }, work),
+);
+if (opts.batches) {
+  await reading;
+  while (await follow());
+} else {
+  for (;;) if (!(await follow())) await Bun.sleep(IDLE);
+}

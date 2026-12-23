@@ -77,7 +77,12 @@ export function Where({
       />
       {REPORTED[crime] && (
         <p className={css.official}>
-          <Link to={{ page: "mapa", query: { modalidad: REPORTED[crime] } }}>
+          <Link
+            to={{
+              page: "mapa",
+              query: { modalidad: REPORTED[crime], lugar: place },
+            }}
+          >
             Comparar con las denuncias oficiales de{" "}
             {crimeName(crime).toLowerCase()}
           </Link>

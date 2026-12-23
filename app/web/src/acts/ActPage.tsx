@@ -1,7 +1,7 @@
 import { useContext } from "react";
 
 import { useApi, type Act } from "../api.ts";
-import { actTitle, formatDay } from "../format.ts";
+import { actTitle, formatWhen } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { placeName, PlacesContext } from "../places.ts";
 import { ActDetails } from "./ActDetails.tsx";
@@ -20,7 +20,7 @@ export function ActPage({ id }: { id: number }) {
       <h1>{actTitle(act)}</h1>
       <p className={css.when}>
         {act.ubigeo ? placeName(places, act.ubigeo) : "Lugar no indicado"},{" "}
-        {formatDay(act.date)}
+        {formatWhen(act)}
       </p>
       <p>{act.summary}</p>
       <GroupList groups={act.groups} />

@@ -26,7 +26,7 @@ export function Heading({
   children?: ReactNode;
 }) {
   const places = useContext(PlacesContext);
-  const { group, crime, target, place, q } = query;
+  const { group, crime, target, place, q, moved } = query;
   const parts = [
     group && {
       filter: "group",
@@ -36,6 +36,7 @@ export function Heading({
     target && { filter: "target", text: `Contra ${targetName(target)}` },
     place && { filter: "place", text: placeName(places, place) },
     q && { filter: "q", text: `«${q}»` },
+    moved && { filter: "moved", text: "Casos anteriores con novedades" },
   ].filter((p) => !!p);
 
   return (
@@ -65,6 +66,18 @@ export function Heading({
         {summary && (
           <p className={css.count} aria-live="polite">
             {countText(summary, info?.group.id)}
+          </p>
+        )}
+        {summary && summary.moved > 0 && !moved && (
+          <p>
+            <button
+              type="button"
+              className="link"
+              onClick={() => change({ moved: "1" })}
+            >
+              {plural(summary.moved, "caso anterior", "casos anteriores")} con
+              capturas, incautaciones o condenas en este periodo
+            </button>
           </p>
         )}
         {info && (info.spellings.length > 0 || onEdit) && (

@@ -4,9 +4,9 @@ import { TopBar } from "../TopBar.tsx";
 
 const MapPage = lazy(() => import("./MapPage.tsx"));
 
-/** /mapa: the map without a session. `?modalidad=` picks the first modality. */
+/** /mapa without a session. `?modalidad=` and `?lugar=` pick what opens. */
 export function PublicMap({ search }: { search: string }) {
-  const initial = new URLSearchParams(search).get("modalidad") ?? undefined;
+  const { modalidad, lugar } = Object.fromEntries(new URLSearchParams(search));
   return (
     <>
       <TopBar>
@@ -14,7 +14,7 @@ export function PublicMap({ search }: { search: string }) {
       </TopBar>
       <main>
         <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
-          <MapPage initial={initial} />
+          <MapPage initial={modalidad} place={lugar} />
         </Suspense>
       </main>
     </>

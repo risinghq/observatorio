@@ -9,6 +9,7 @@ import {
   actFilter,
   firstDay,
   matchQuery,
+  periodColumn,
   withGroups,
   type ActQuery,
   type ActRow,
@@ -125,7 +126,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     const { where, args } = actFilter(q);
     const offset = Math.max(0, Number(q.page ?? 0) || 0) * PAGE;
     const acts = all<ActRow>(
-      `SELECT * FROM acts WHERE ${where} ORDER BY date DESC, stories DESC, id LIMIT ${PAGE} OFFSET ${offset}`,
+      `SELECT * FROM acts WHERE ${where} ORDER BY ${periodColumn(q)} DESC, stories DESC, id LIMIT ${PAGE} OFFSET ${offset}`,
       ...args,
     );
     return c.json({ acts: withGroups(db, acts), page: PAGE });
@@ -188,9 +189,14 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     return c.json({
       total: total(actFilter(q)),
       around: total(actFilter({ ...q, ...around })),
+      moved: firstDay(q) ? total(actFilter({ ...q, moved: "1" })) : 0,
       places: known(counts("ubigeo", around)),
       months: known(
-        counts("substr(date, 1, 7)", { from: "", to: "", days: "" }),
+        counts(`substr(${periodColumn(q)}, 1, 7)`, {
+          from: "",
+          to: "",
+          days: "",
+        }),
       ).sort(),
       crimes: known(counts("crime", { crime: "" })),
       targets: known(counts("target", { target: "" })),
@@ -212,7 +218,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       ),
     );
     const sources = all<{ text: string; named: string }>(
-      `SELECT a.id, a.url, a.outlet, a.title, a.published, i.summary, i.method, a.text,
+      `SELECT a.id, step_id step, a.url, a.outlet, a.title, a.published, i.summary, i.method, a.text,
        (SELECT json_group_array(name) FROM incident_groups g WHERE g.incident_id = i.id) named
        FROM act_incidents JOIN incidents i ON i.id = incident_id JOIN articles a ON a.id = i.article_id
        WHERE act_id = ? ORDER BY a.published, a.id`,
@@ -227,7 +233,12 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         ),
       ],
     }));
-    return c.json({ act: withGroups(db, [act])[0], sources });
+    const steps = all(
+      `SELECT id, outcome, date, dated, summary, stories FROM act_steps
+       WHERE act_id = ? ORDER BY date, id`,
+      act.id,
+    );
+    return c.json({ act: withGroups(db, [act])[0], steps, sources });
   });
 
   api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));

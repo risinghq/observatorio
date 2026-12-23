@@ -61,13 +61,15 @@ export function Explore({ query, me }: { query: Query; me: User }) {
   };
   const shows = (v: View) => wide || view === v;
   const stories = ver === "noticias" && filters.q;
+  const { days = "", from = "", to = "" } = filters;
 
   return (
     <>
       <Heading
-        query={filters}
-        info={info.data}
-        summary={data}
+        // The news search obeys the words and the period alone.
+        query={stories ? { q: stories, days, from, to } : filters}
+        info={stories ? null : info.data}
+        summary={stories ? null : data}
         change={change}
         onEdit={
           group && hasRole(me, "analyst")

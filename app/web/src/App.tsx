@@ -8,7 +8,7 @@ import { Explore } from "./explore/Explore.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
 import { PlacesContext } from "./places.ts";
-import { GoContext, usePlace, type Place } from "./router.ts";
+import { GoContext, queryString, usePlace, type Place } from "./router.ts";
 import { Search } from "./search/Search.tsx";
 import { StoryPage } from "./stories/StoryPage.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -93,7 +93,11 @@ function Screen({ place, me }: { place: Place; me: User }) {
     case "mapa":
       return (
         <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
-          <MapPage key={query.modalidad} initial={query.modalidad} />
+          <MapPage
+            key={queryString(query)}
+            initial={query.modalidad}
+            place={query.lugar}
+          />
         </Suspense>
       );
     case "usuarios":

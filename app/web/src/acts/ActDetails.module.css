@@ -25,20 +25,3 @@
 .facts dd {
   margin: 0;
 }
-
-.sources {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.sources > li > a {
-  display: inline-block;
-  padding-block: 3px;
-  font-weight: 600;
-}
-
-.sources blockquote {
-  margin-top: var(--space-1);
-  padding-inline-start: var(--space-3);
-  border-inline-start: 1px solid var(--line-strong);
-}

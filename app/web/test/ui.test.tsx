@@ -23,7 +23,19 @@ const ACT: Act = {
   spot: "Mercado Modelo",
   people: { detenidos: 2, cabecillas: 1 },
   stories: 2,
+  moved: null,
   groups: [{ id: 1, name: "Los Pulpos", role: "autor" }],
+};
+/** A crime from 2024 with its arrest and its sentence. */
+const CASE: Act = {
+  ...ACT,
+  id: 6,
+  crime: "homicidio",
+  outcome: "condena",
+  date: "2024-05-01",
+  dated: 2,
+  summary: "Mataron a un comerciante.",
+  moved: "2026-12-10",
 };
 
 const group = (id: number, name: string): Group => ({
@@ -47,6 +59,7 @@ const INFO: GroupInfo = {
 const SUMMARY: Summary = {
   total: 1,
   around: 1,
+  moved: 1,
   places: [["130102", 1]],
   months: [["2026-11", 1]],
   crimes: [["extorsion", 1]],
@@ -82,9 +95,35 @@ const ANSWERS: [RegExp, unknown][] = [
     /^\/acts\/5$/,
     {
       act: ACT,
-      sources: [{ ...SOURCE, quotes: ["Serían de la banda «Los Pulpos»."] }],
+      steps: [{ ...ACT, id: 5 }],
+      sources: [
+        { ...SOURCE, step: 5, quotes: ["Serían de la banda «Los Pulpos»."] },
+      ],
     },
   ],
+  [
+    /^\/acts\/6$/,
+    {
+      act: CASE,
+      steps: [
+        { ...CASE, outcome: "ataque" },
+        {
+          ...CASE,
+          id: 7,
+          outcome: "condena",
+          date: "2026-12-10",
+          dated: 1,
+          summary: "Le dieron 35 años.",
+          stories: 1,
+        },
+      ],
+      sources: [
+        { ...SOURCE, step: 6, quotes: [] },
+        { ...SOURCE, id: 9, title: "Condenan al autor", step: 7, quotes: [] },
+      ],
+    },
+  ],
+  [/^\/acts\?.*moved=1/, { acts: [CASE], page: 50 }],
   [/^\/acts/, { acts: [ACT], page: 50 }],
   [
     /^\/stories\?/,
@@ -243,6 +282,21 @@ describe("web ui", () => {
       .element(page.getByRole("link", { name: "Ver en el medio" }))
       .toHaveAttribute("href", SOURCE.url);
     expect(query()).toEqual({ place: "1301" });
+  });
+
+  test("an older crime that moved opens as a timeline", async () => {
+    open("/?from=2026-12-01&to=2026-12-31");
+    await button(/^1 caso anterior con capturas/).click();
+    await shows(heading("Casos anteriores con novedades"));
+    // It is under the day of the sentence, and its row gives the crime's date.
+    await shows(page.getByRole("heading", { level: 2, name: /10 dic/ }));
+    await button(/^Homicidio, condena.*mayo de 2024/).click();
+    await shows(page.getByText("Le dieron 35 años."));
+    await shows(page.getByText("Las noticias solo dicen el mes"));
+    const story = page.getByRole("link", { name: "Condenan al autor" });
+    await expect.element(story).not.toBeInTheDocument();
+    await page.getByText("1 noticia", { exact: true }).click();
+    await shows(story);
   });
 
   test("a phone shows one part at a time", async () => {
