@@ -41,8 +41,13 @@ export type Step = Pick<
 export type ActSources = {
   act: Act;
   steps: Step[];
-  sources: (Source & { step: number })[];
+  sources: ActSource[];
+  /** The acts an analyst says are not this one, though they looked like it. */
+  separated: Act[];
 };
+
+/** What two acts have in common, beyond the crime, the province and the time. */
+export type { Shared } from "../../src/news/similar.ts";
 
 export type Source = {
   id: number;
@@ -52,6 +57,14 @@ export type Source = {
   published: string;
   /** The sentences that name the act's groups. */
   quotes: string[];
+};
+
+/** What a story tells of one act: a story may tell of several. */
+export type ActSource = Source & {
+  incident: number;
+  step: number;
+  /** An analyst took it out, and the next rebuild will too. */
+  leaving: boolean;
 };
 
 /** A group within some acts. */
@@ -81,6 +94,8 @@ export type Summary = {
   months: Count[];
   crimes: Count[];
   targets: Count[];
+  /** "abierto", "captura" or "condena": how far the press says each case got. */
+  states: Count[];
   groups: Group[];
   /** The same counts over as many days just before the period. */
   before:

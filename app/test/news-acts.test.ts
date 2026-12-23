@@ -294,6 +294,84 @@ test("two tellings of one day are one step, and give the day a later story omits
   ]);
 });
 
+test("an analyst's word on what is one case outlives the rebuilds", async () => {
+  const { news, app, get } = site();
+  const post = async (path: string, body: object) =>
+    (
+      await app.request(`/api/v1${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    ).status;
+  const acts = async () =>
+    (await get("/acts")).acts.map((a: any) => [a.id, a.stories]);
+  const leaving = async () =>
+    (await get("/acts/1")).sources.map((s: any) => s.leaving);
+  // The case holds stories 1 and 2, and something must stay in it.
+  expect(await post("/acts/1/take-out", { incidents: [1, 2] })).toBe(422);
+  expect(await post("/acts/1/take-out", { incidents: [3] })).toBe(422);
+  expect(await post("/acts/1/take-out", { incidents: [2] })).toBe(200);
+  expect(await leaving()).toEqual([false, true]);
+  expect(await post("/acts/1/join", { act: 1 })).toBe(200);
+  expect(await leaving()).toEqual([false, false]);
+
+  await post("/acts/1/take-out", { incidents: [2] });
+  // A new story like both, and the model, would each bring them together.
+  addStory(news, 5, "2026-03-05", {
+    district: "El Porvenir",
+    summary:
+      "Capturan a dos por el ataque armado contra una vivienda que dejó cuatro muertos en Río Seco.",
+  });
+  news.exec("INSERT INTO crime_links VALUES (1, 2)");
+  buildActs(news, PLACES);
+  const apart = await acts();
+  expect(apart).toHaveLength(4);
+  const { act, separated } = await get("/acts/2");
+  expect(act.id).toBe(2);
+  expect(separated.map((a: any) => a.id)).toEqual([1]);
+
+  expect(await post("/acts/2/join", { act: 1 })).toBe(200);
+  expect(await post("/acts/1/join", { act: 3 })).toBe(200);
+  buildActs(news, PLACES);
+  expect(await acts()).toEqual([
+    [4, 1],
+    [1, 4],
+  ]);
+});
+
+test("cases near in time and place that share something rare are suggested", async () => {
+  const { news, get } = site();
+  const like = (id: number, day: string, told: Partial<Incident>) =>
+    addStory(news, id, day, {
+      crime: "extorsion",
+      summary: `Hecho ${id}: ${["bodega", "colegio", "paradero", "obra", "grifo", "chifa"][id - 5]}`,
+      ...told,
+    });
+  const bomb = { weapon: "dinamita", district: "El Porvenir" };
+  like(5, "2026-08-01", bomb);
+  like(6, "2026-08-20", { ...bomb, weapon: "Granada de guerra" });
+  // Only the explosives, only the district, or too long before.
+  like(7, "2026-08-22", { weapon: "dinamita", district: null });
+  like(8, "2026-08-12", { district: "El Porvenir" });
+  like(9, "2026-05-01", bomb);
+  buildActs(news, PLACES);
+  const { similar } = await get("/acts/5/similar");
+  expect(similar.map((s: any) => [s.act.id, s.shared])).toEqual([
+    [6, ["explosivos", "distrito"]],
+  ]);
+});
+
+test("the state of a case is a count and a filter", async () => {
+  const { get } = site();
+  expect((await get("/acts/summary?state=captura")).states).toEqual([
+    ["abierto", 2],
+    ["captura", 1],
+  ]);
+  const { acts } = await get("/acts?state=abierto");
+  expect(acts.map((a: any) => a.id)).toEqual([4, 3]);
+});
+
 test("a spent quota leaves the acts waiting for the comparison", async () => {
   const { news } = site();
   let spent = true;

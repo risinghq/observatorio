@@ -2,6 +2,7 @@ import {
   CRIME_NAMES,
   OUTCOME_NAMES,
   ROLE_NAMES,
+  STATE_NAMES,
   TARGET_NAMES,
 } from "../../src/news/labels.ts";
 import type { Act, Count } from "./api.ts";
@@ -41,8 +42,11 @@ export const crimeName = (code: string): string => named(CRIME_NAMES, code);
 export const roleName = (code: string): string => named(ROLE_NAMES, code);
 export const targetName = (code: string): string => named(TARGET_NAMES, code);
 export const outcomeName = (code: string): string => named(OUTCOME_NAMES, code);
+/** Takes a state or an act's outcome: one that is not a state leaves it open. */
+export const stateName = (code: string): string =>
+  (STATE_NAMES as Record<string, string>)[code] ?? STATE_NAMES.abierto;
 
-/** "Extorsión, captura": the crime, then what the story reports about it. */
+/** "Extorsión, captura":the crime, then what the story reports about it. */
 export const actTitle = (act: Act): string =>
   act.outcome === "otro"
     ? crimeName(act.crime)

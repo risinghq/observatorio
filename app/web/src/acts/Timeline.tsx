@@ -9,7 +9,14 @@ import css from "./Timeline.module.css";
 const MAIN = 8;
 
 /** How a crime went on, each moment with the stories that tell it. */
-export function Timeline({ steps, sources }: Omit<ActSources, "act">) {
+export function Timeline({
+  steps,
+  sources,
+  onTakeOut,
+}: Pick<ActSources, "steps" | "sources"> & {
+  /** Takes stories out of the case. Absent when the reader may not. */
+  onTakeOut?: (incidents: number[]) => void;
+}) {
   const [all, setAll] = useState(false);
   const shown = all ? steps : mainSteps(steps);
   return (
@@ -27,7 +34,10 @@ export function Timeline({ steps, sources }: Omit<ActSources, "act">) {
             <p>{step.summary}</p>
             <details>
               <summary>{plural(step.stories, "noticia", "noticias")}</summary>
-              <SourceList sources={sources.filter((s) => s.step === step.id)} />
+              <SourceList
+                sources={sources.filter((s) => s.step === step.id)}
+                onTakeOut={onTakeOut}
+              />
             </details>
           </li>
         ))}

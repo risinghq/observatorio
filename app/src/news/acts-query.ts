@@ -52,6 +52,10 @@ export const firstDay = ({ days, from }: ActQuery): string | undefined =>
 export const periodColumn = (q: ActQuery) =>
   q.moved ? "acts.moved" : "acts.date";
 
+/** How far the press says a case got. `outcome` holds the furthest step. */
+export const STATE =
+  "CASE WHEN acts.outcome IN ('captura', 'condena') THEN acts.outcome ELSE 'abierto' END";
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -61,6 +65,7 @@ export function actFilter(q: ActQuery): Filter {
   };
   if (q.crime) add("acts.crime = ?", q.crime);
   if (q.target) add("acts.target = ?", q.target);
+  if (q.state) add(`${STATE} = ?`, q.state);
   if (q.place && /^\d+$/.test(q.place))
     add("acts.ubigeo GLOB ?", `${q.place}*`);
   const from = firstDay(q);

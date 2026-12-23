@@ -10,13 +10,16 @@ import {
   firstDay,
   matchQuery,
   periodColumn,
+  STATE,
   withGroups,
   type ActQuery,
   type ActRow,
 } from "./acts-query.ts";
+import { putTogether, takeOut } from "./apart.ts";
 import { groupChanges, storiesRead, twoPeriods } from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
+import { similarActs } from "./similar.ts";
 
 const PAGE = 50;
 const SUMMARY_GROUPS = 100;
@@ -206,6 +209,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         days: "",
       }).sort(),
       targets: counts("target", { ...q, target: "" }),
+      states: counts(STATE, { ...q, state: "" }),
       groups: groups.slice(0, SUMMARY_GROUPS),
       before: earlier && {
         ...periods.before,
@@ -216,27 +220,33 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     });
   });
 
-  api.get("/acts/:id{[0-9]+}", (c) => {
-    // A rebuild can fold an act into an older one; its first incident leads there.
-    const act = all<ActRow>(
+  /** A rebuild can fold an act into an older one; its first incident leads there. */
+  const actOf = (id: number) =>
+    all<ActRow>(
       `SELECT * FROM acts WHERE id = coalesce(
          (SELECT act_id FROM act_incidents WHERE incident_id = ?1), ?1)`,
-      Number(c.req.param("id")),
+      id,
     )[0];
+
+  api.get("/acts/:id{[0-9]+}", (c) => {
+    const act = actOf(Number(c.req.param("id")));
     if (!act) return c.json({ error: "not_found" }, 404);
     const shown = new Set(
       all<{ key: string }>("SELECT key FROM groups WHERE NOT hidden").map(
         (g) => g.key,
       ),
     );
-    const sources = all<{ text: string; named: string }>(
-      `SELECT a.id, step_id step, a.url, a.outlet, a.title, a.published, i.summary, i.method, a.text,
-       (SELECT json_group_array(name) FROM incident_groups g WHERE g.incident_id = i.id) named
-       FROM act_incidents JOIN incidents i ON i.id = incident_id JOIN articles a ON a.id = i.article_id
+    const sources = all<{ text: string; named: string; leaving: number }>(
+      `SELECT a.id, i.id incident, step_id step, a.url, a.outlet, a.title, a.published, i.summary, i.method, a.text,
+       (SELECT json_group_array(name) FROM incident_groups g WHERE g.incident_id = i.id) named,
+       EXISTS (SELECT 1 FROM apart JOIN act_incidents o ON o.incident_id = other_id
+         WHERE apart.incident_id = i.id AND o.act_id = m.act_id) leaving
+       FROM act_incidents m JOIN incidents i ON i.id = m.incident_id JOIN articles a ON a.id = i.article_id
        WHERE act_id = ? ORDER BY a.published, a.id`,
       act.id,
-    ).map(({ text, named, ...source }) => ({
+    ).map(({ text, named, leaving, ...source }) => ({
       ...source,
+      leaving: !!leaving,
       quotes: [
         ...new Set(
           (JSON.parse(named) as string[])
@@ -250,7 +260,58 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
        WHERE act_id = ? ORDER BY date, id`,
       act.id,
     );
-    return c.json({ act: withGroups(db, [act])[0], steps, sources });
+    const separated = all<ActRow>(
+      `SELECT * FROM acts WHERE id <> ?1 AND id IN (
+         SELECT theirs.act_id FROM act_incidents mine
+         JOIN apart ON mine.incident_id IN (apart.incident_id, other_id)
+         JOIN act_incidents theirs ON theirs.incident_id IN (apart.incident_id, other_id)
+         WHERE mine.act_id = ?1)`,
+      act.id,
+    );
+    return c.json({
+      act: withGroups(db, [act])[0],
+      steps,
+      sources,
+      separated: withGroups(db, separated),
+    });
+  });
+
+  api.get("/acts/:id{[0-9]+}/similar", (c) => {
+    const act = actOf(Number(c.req.param("id")));
+    if (!act) return c.json({ error: "not_found" }, 404);
+    const similar = similarActs(db, act.id);
+    const acts = withGroups(
+      db,
+      similar.map((s) => s.act),
+    );
+    return c.json({
+      similar: similar.map(({ shared }, at) => ({ act: acts[at], shared })),
+    });
+  });
+
+  // The next rebuild shows what these two decide.
+  api.post("/acts/:id{[0-9]+}/take-out", requireRole("analyst"), async (c) => {
+    const act = actOf(Number(c.req.param("id")));
+    if (!act) return c.json({ error: "not_found" }, 404);
+    const body = z
+      .object({ incidents: z.array(z.number().int()).min(1) })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    return takeOut(db, act.id, body.data.incidents)
+      ? c.json({ ok: true })
+      : c.json({ error: "not_in_act" }, 422);
+  });
+
+  api.post("/acts/:id{[0-9]+}/join", requireRole("analyst"), async (c) => {
+    const act = actOf(Number(c.req.param("id")));
+    const body = z
+      .object({ act: z.number().int() })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "invalid_body" }, 400);
+    const other = actOf(body.data.act);
+    return act && other && putTogether(db, act.id, other.id)
+      ? c.json({ ok: true })
+      : c.json({ error: "not_found" }, 404);
   });
 
   api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));

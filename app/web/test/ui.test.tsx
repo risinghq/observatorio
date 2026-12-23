@@ -38,6 +38,8 @@ const CASE: Act = {
   moved: "2026-12-10",
 };
 
+const ALIKE: Act = { ...ACT, id: 12, summary: "Balean un bus." };
+
 const group = (id: number, name: string): Group => ({
   id,
   name,
@@ -64,6 +66,7 @@ const SUMMARY: Summary = {
   months: [["2026-11", 1]],
   crimes: [["extorsion", 1]],
   targets: [["transporte", 1]],
+  states: [["captura", 1]],
   groups: GROUPS,
   before: null,
 };
@@ -124,10 +127,17 @@ const ANSWERS: [RegExp, unknown][] = [
       act: ACT,
       steps: [{ ...ACT, id: 5 }],
       sources: [
-        { ...SOURCE, step: 5, quotes: ["Serían de la banda «Los Pulpos»."] },
+        {
+          ...SOURCE,
+          incident: 5,
+          step: 5,
+          quotes: ["Serían de la banda «Los Pulpos»."],
+        },
       ],
+      separated: [],
     },
   ],
+  [/^\/acts\/\d+\/similar$/, { similar: [{ act: ALIKE, shared: ["grupo"] }] }],
   [
     /^\/acts\/6$/,
     {
@@ -145,9 +155,17 @@ const ANSWERS: [RegExp, unknown][] = [
         },
       ],
       sources: [
-        { ...SOURCE, step: 6, quotes: [] },
-        { ...SOURCE, id: 9, title: "Condenan al autor", step: 7, quotes: [] },
+        { ...SOURCE, incident: 6, step: 6, quotes: [] },
+        {
+          ...SOURCE,
+          id: 9,
+          incident: 7,
+          title: "Condenan al autor",
+          step: 7,
+          quotes: [],
+        },
       ],
+      separated: [ALIKE],
     },
   ],
   [/^\/acts\?.*moved=1/, { acts: [CASE], page: 50 }],
@@ -358,6 +376,30 @@ describe("web ui", () => {
     await expect.element(act).not.toBeInTheDocument();
     await button("Mapa").click();
     await until(() => expect(outlines()).toBe(true));
+  });
+
+  test("a reader sees the cases like one, and an analyst corrects it", async () => {
+    open("/hechos/6");
+    await page.getByText("1 caso parecido").click();
+    await shows(page.getByText("Balean un bus."));
+    await shows(page.getByText(/mismo grupo/));
+    await shows(page.getByText(/^Con condena\. Última noticia: 20 nov/));
+    expect(el.textContent).not.toMatch(/mismo caso|Volver a unir|No es de/);
+  });
+
+  test("an analyst takes a story out and joins a case", async () => {
+    open("/hechos/6", "analyst");
+    await page.getByText("1 noticia", { exact: true }).click();
+    await button("No es de este caso: Condenan al autor").click();
+    await button("Volver a unir").click();
+    await page.getByText("1 caso parecido").click();
+    await button("Es el mismo caso").click();
+    await shows(page.getByText(/serán uno en unos 10 minutos/));
+    expect(requests.filter((r) => r.method === "POST")).toEqual([
+      { method: "POST", url: "/acts/6/take-out", body: { incidents: [7] } },
+      { method: "POST", url: "/acts/6/join", body: { act: 12 } },
+      { method: "POST", url: "/acts/6/join", body: { act: 12 } },
+    ]);
   });
 
   test("an analyst separates, joins and hides a group", async () => {

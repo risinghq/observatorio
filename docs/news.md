@@ -113,6 +113,20 @@ What the act says of itself comes from `crime.ts`:
   than seven days after the crime. The main screen lists these older cases apart
   from the crimes of the period.
 
+The state of a case is `captura` or `condena` when `outcome` is, and `abierto`
+otherwise. `abierto` means the press told of no arrest, not that there was none.
+
+An analyst corrects what is one case. Taking a story out writes the pairs it
+must not share an act with to `apart`, and those outrank both the words and the
+model. Joining two acts removes their pairs and adds a row to `crime_links`. The
+change shows at the next rebuild. A story read again loses these corrections,
+because its incidents are new.
+
+`similar.ts` suggests other cases with the same crime and province, at most 60
+days away. They share a group, a named place, or two of these: the kind of
+victim, explosives and the district. It is computed when the page asks and
+stored nowhere. It says nothing of who did it.
+
 The rest of the rebuild:
 
 - `places.ts` turns the place names into a ubigeo, at the finest level that is

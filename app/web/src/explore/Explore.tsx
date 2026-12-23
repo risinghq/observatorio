@@ -9,7 +9,7 @@ import {
   type Summary,
 } from "../api.ts";
 import type { User } from "../auth/session.ts";
-import { crimeName, targetName } from "../format.ts";
+import { crimeName, stateName, targetName } from "../format.ts";
 import { GroupEdit } from "../groups/GroupEdit.tsx";
 import { placeName, PlacesContext, type Places } from "../places.ts";
 import { GoContext, queryString, type Query } from "../router.ts";
@@ -133,6 +133,16 @@ export function Explore({ query, me }: { query: Query; me: User }) {
               }))}
               chosen={filters.crime}
               onPick={(crime) => narrow({ crime })}
+            />
+            <Facet
+              title="Estado del caso"
+              rows={data.states.map(([value, count]) => ({
+                value,
+                label: stateName(value),
+                count,
+              }))}
+              chosen={filters.state}
+              onPick={(state) => narrow({ state })}
             />
             <Facet
               title="Víctimas"
