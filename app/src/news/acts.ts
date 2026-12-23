@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import { addColumns } from "./columns.ts";
-import { groupKey } from "./group-names.ts";
+import { calledGroup, groupKey } from "./group-names.ts";
 import { PEOPLE, type People } from "./incidents.ts";
 import { fold, type Places } from "./places.ts";
 
@@ -295,10 +295,26 @@ function renewKeys(db: Database) {
 function linkGroups(db: Database) {
   renewKeys(db);
   const named = db
-    .query<{ act: number; name: string; role: string }, []>(
-      `SELECT act_id act, name, role FROM incident_groups JOIN act_incidents USING (incident_id)`,
+    .query<{ act: number; name: string; role: string; article: number }, []>(
+      `SELECT act_id act, name, role, article_id article FROM incident_groups
+       JOIN act_incidents USING (incident_id) JOIN incidents ON incidents.id = incident_id`,
     )
     .all();
+  const story = db.query<{ told: string }, [number]>(
+    "SELECT title || char(10) || coalesce(text, '') told FROM articles WHERE id = ?",
+  );
+  const joined = new Set(
+    db
+      .query<{ key: string }, []>(
+        "SELECT key FROM groups WHERE joined_to IS NOT NULL",
+      )
+      .all()
+      .map((g) => g.key),
+  );
+  const drop = db.query(
+    `DELETE FROM groups WHERE key = ? AND NOT hidden
+     AND id NOT IN (SELECT joined_to FROM groups WHERE joined_to IS NOT NULL)`,
+  );
   const byKey = Map.groupBy(named, (n) => groupKey(n.name));
   const add = db.query<{ id: number }, [string, string]>(
     `INSERT INTO groups (key, name) VALUES (?, ?)
@@ -311,6 +327,13 @@ function linkGroups(db: Database) {
   const links: [number, number, string][] = [];
   for (const [key, uses] of byKey) {
     if (!key) continue;
+    if (
+      !joined.has(key) &&
+      !uses.some((u) => calledGroup(u.name, story.get(u.article)!.told))
+    ) {
+      drop.run(key);
+      continue;
+    }
     const { id } = add.get(key, mostUsed(uses.map((u) => u.name)))!;
     for (const u of uses) links.push([u.act, id, u.role]);
   }

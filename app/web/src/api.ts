@@ -33,6 +33,8 @@ export type Source = {
   outlet: string;
   title: string;
   published: string;
+  /** The sentences that name the act's groups. */
+  quotes: string[];
 };
 
 export type Summary = {

@@ -99,6 +99,11 @@ minutes. The pages read acts, never incidents.
   and "Los Chukis". "II" and "Nueva" keep groups apart. A name one typing slip
   or one word away, in the same department, is only suggested. An analyst joins
   or hides a group by hand, and a rebuild keeps that.
+- The reader sometimes takes a victim, a police officer or a company for a
+  group. A name with no article makes a group only when some story puts it in
+  quotes or after a word such as "banda".
+- Each source of an act shows the sentence that first names its group. It is cut
+  from the stored text when the page asks, and no model writes it.
 - When stories count the people of an act differently, the number most of them
   give stays, and the higher one on a tie.
 - An act keeps the id of its first incident, so a link to it stays valid.

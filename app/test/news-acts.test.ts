@@ -122,7 +122,10 @@ function addStory(
     .run(id, `https://diario.test/${id}`, `Nota ${id}`, published);
   news
     .query("UPDATE articles SET text = ?, status = 'stored' WHERE id = ?")
-    .run(i.summary, id);
+    .run(
+      [i.summary, ...i.groups.map((g) => `La banda ${g.name}.`)].join(" "),
+      id,
+    );
   news
     .query(
       "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -150,7 +153,14 @@ function addStory(
 }
 
 test("stories about one act become one act, and a later look-alike stays apart", async () => {
-  const { get } = site();
+  const { news, get } = site();
+  const write = news.query("UPDATE articles SET text = ? WHERE id = ?");
+  write.run(
+    "Hubo un ataque. Sería obra de (“Los Ejemplos” del Norte). Nadie habló.",
+    1,
+  );
+  const filler = "según dijo la Policía ".repeat(30);
+  write.run(`${filler}cayeron Los Ejemplos del Norte ${filler}.`, 2);
   const { acts } = await get("/acts");
   expect(
     acts.map((a: any) => [a.id, a.date, a.dated, a.ubigeo, a.stories]),
@@ -180,6 +190,14 @@ test("stories about one act become one act, and a later look-alike stays apart",
     "https://diario.test/1",
     "https://diario.test/2",
   ]);
+  const [whole, cut] = sources.map((s: any) => s.quotes);
+  expect(whole).toEqual(["Sería obra de (“Los Ejemplos” del Norte)."]);
+  expect(cut).toEqual([
+    expect.stringMatching(
+      /^… .*Policía cayeron Los Ejemplos del Norte según .* …$/,
+    ),
+  ]);
+  expect(cut[0].length).toBeLessThan(400);
 });
 
 test("the ZIP holds the filtered acts and their original pages, linked", async () => {
@@ -288,6 +306,26 @@ test("an analyst joins two groups, the join outlives a rebuild, and it can be un
   expect((await get("/groups")).groups).toEqual(groups);
 });
 
+test("a person the reader took for a group makes none, and a quoted name does", async () => {
+  const { news, get } = site();
+  const names = async () =>
+    (await get("/groups")).groups.map((g: any) => g.name);
+  const name = "Juan Ejemplo Prueba";
+  addStory(news, 5, "2026-06-01", { groups: [{ name, role: "autor" }] });
+  buildActs(news, PLACES);
+  expect(await names()).toContain(name);
+
+  const write = news.query("UPDATE articles SET text = ? WHERE id = 5");
+  write.run(`La víctima fue identificada como ${name}.`);
+  buildActs(news, PLACES);
+  expect(await names()).not.toContain(name);
+  expect((await get("/acts/5")).sources[0].quotes).toEqual([]);
+
+  write.run(`Firmaron la carta como “${name}”.`);
+  buildActs(news, PLACES);
+  expect(await names()).toContain(name);
+});
+
 test("spellings that sound alike are one group, and close names are suggested", async () => {
   const { news, get } = site();
   const tell = (name: string) => {
@@ -335,7 +373,9 @@ test("the search finds a story by its text and opens it whole", async () => {
   expect(found.total).toBe(1);
   expect(found.stories[0].snippet).toContain("\u0002granada\u0003");
   const { story, acts } = await get(`/stories/${found.stories[0].id}`);
-  expect(story.text).toBe(STORIES[2]![1].summary);
+  expect(story.text).toBe(
+    `${STORIES[2]![1].summary} La banda Ejemplos Norte II.`,
+  );
   expect(acts.map((a: any) => a.id)).toEqual([3]);
   expect((await get('/stories?q="*')).total).toBe(0);
 });
