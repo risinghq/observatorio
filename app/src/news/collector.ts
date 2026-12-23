@@ -9,8 +9,8 @@ import {
 import type { Source } from "./sources.ts";
 import type { NewsStore, Story } from "./store.ts";
 
-const USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+/** Not a browser's name: Cloudflare blocks a program that claims to be one. */
+const USER_AGENT = "news-reader/1.0";
 const DELAY = 1000;
 const MAX_BACKOFF = 10 * 60_000;
 /** Refusals of one page after which the outlet rests until the next pass. */
