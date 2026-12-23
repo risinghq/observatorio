@@ -157,6 +157,13 @@ journalctl --user -u observatorio-incidents -f
 The prompt forbids names of people, ID numbers, plates and addresses. A role
 such as `presunto_autor` is what the press reported, not a finding of guilt.
 
+The reader still writes some names. `person-names.ts` finds the people a story
+introduces by role, age or "identificado como", and puts `[nombre omitido]`
+where the summary, method or spot repeats one. Aliases go too. Streets, schools
+and gangs that carry a person's name stay. It runs on every story read, and on
+all stored incidents when the service starts. A name the story never introduces
+that way can slip through.
+
 Only press text goes to the model. Internal documents must never use this path.
 
 ## Known gaps

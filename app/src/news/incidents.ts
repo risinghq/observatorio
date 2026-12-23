@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import { addColumns } from "./columns.ts";
+import { nameless } from "./person-names.ts";
 
 export const CRIMES = [
   "homicidio",
@@ -287,6 +288,11 @@ const clean = (v: string | null | undefined) => v?.trim() || null;
 const day = (v: string | null) =>
   v && /^20\d\d-\d\d-\d\d$/.test(v) ? v : null;
 
+type NamedRow = Pick<
+  Incident,
+  "summary" | "method" | "spot" | "department" | "province" | "district"
+> & { id: number; title: string; text: string | null; groups: string };
+
 /** Turns the corpus's crime stories into incidents, a batch at a time. */
 export class IncidentReader {
   constructor(
@@ -370,6 +376,7 @@ export class IncidentReader {
         if (!reading) continue;
         this.forget(id);
         for (const incident of reading.incidents) this.keep(id, incident);
+        this.dropNames(id);
         found += reading.incidents.length;
         this.db
           .query(
@@ -379,6 +386,39 @@ export class IncidentReader {
       }
     })();
     return found;
+  }
+
+  /** Takes people's names out of one story's incidents, or out of all of them. */
+  dropNames(article: number | null = null): number {
+    const rows = this.db
+      .query<NamedRow, [number | null]>(
+        `SELECT i.id, i.summary, i.method, i.spot, i.department, i.province, i.district,
+           a.title, a.text,
+           (SELECT json_group_array(name) FROM incident_groups WHERE incident_id = i.id) groups
+         FROM incidents i JOIN articles a ON a.id = i.article_id
+         WHERE ?1 IS NULL OR i.article_id = ?1`,
+      )
+      .all(article);
+    let changed = 0;
+    this.db.transaction(() => {
+      for (const r of rows) {
+        const places = [r.department, r.province, r.district];
+        const drop = nameless(`${r.title}\n${r.text ?? ""}`, [
+          ...(JSON.parse(r.groups) as string[]),
+          ...places.filter((p) => p !== null),
+        ]);
+        const fields = [r.summary, r.method, r.spot];
+        const written = fields.map((f) => f && drop(f));
+        if (written.every((w, n) => w === fields[n])) continue;
+        this.db
+          .query(
+            "UPDATE incidents SET summary = ?, method = ?, spot = ? WHERE id = ?",
+          )
+          .run(...written, r.id);
+        changed += 1;
+      }
+    })();
+    return changed;
   }
 
   private forget(article: number) {
