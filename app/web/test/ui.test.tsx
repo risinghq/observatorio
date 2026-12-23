@@ -38,6 +38,7 @@ const group = (id: number, name: string, last: string): Group => ({
 const PROFILE: Profile = {
   group: { id: 1, name: "Los Pulpos", hidden: 0 },
   spellings: [{ id: 3, name: "Pulpos de Trujillo" }],
+  similar: [2],
   places: [["130102", 1]],
   crimes: [["extorsion", 1]],
   targets: [["transporte", 1]],
@@ -250,6 +251,7 @@ describe("web ui", () => {
     click("button", "No es un grupo");
     click("button", "Unir con otro grupo");
     await until(() => expect(texts(".join li button")).toHaveLength(1));
+    expect(texts(".join p")).toEqual(["Nombres parecidos"]);
     el.querySelector<HTMLButtonElement>(".join li button")!.click();
     await until(() =>
       expect(patches()).toEqual([

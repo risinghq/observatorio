@@ -11,6 +11,7 @@ import {
   withGroups,
   type ActRow,
 } from "./acts-query.ts";
+import { alike } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
 
 const PAGE = 50;
@@ -20,6 +21,31 @@ const count = <T extends string>(values: T[]): [T, number][] => {
   for (const v of values) seen.set(v, (seen.get(v) ?? 0) + 1);
   return [...seen].sort((a, b) => b[1] - a[1]);
 };
+
+/** Groups whose name is close to this one's and that act in its departments. */
+function similarGroups(db: Database, id: number): number[] {
+  const rows = db
+    .query<{ id: number; key: string; department: string | null }, []>(
+      `SELECT groups.id, key, substr(ubigeo, 1, 2) department
+       FROM act_groups JOIN groups ON groups.id = group_id JOIN acts ON acts.id = act_id
+       WHERE NOT hidden`,
+    )
+    .all();
+  const groups = Map.groupBy(rows, (r) => r.id);
+  const mine = groups.get(id);
+  if (!mine) return [];
+  const where = new Set(mine.flatMap((r) => r.department ?? []));
+  return [...groups.values()]
+    .filter(
+      ([first, ...rest]) =>
+        first!.id !== id &&
+        alike(first!.key, mine[0]!.key) &&
+        [first!, ...rest].some((r) => r.department && where.has(r.department)),
+    )
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 5)
+    .map((uses) => uses[0]!.id);
+}
 
 /** The groups, acts and stories the three pages read. */
 export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
@@ -186,6 +212,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         "SELECT id, name FROM groups WHERE joined_to = ? ORDER BY name",
         group.id,
       ),
+      similar: similarGroups(db, group.id),
       places: count(acted.flatMap((a) => a.ubigeo ?? [])),
       crimes: count(acted.map((a) => a.crime)),
       targets: count(acted.flatMap((a) => a.target ?? [])),

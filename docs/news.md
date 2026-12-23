@@ -94,9 +94,11 @@ minutes. The pages read acts, never incidents.
   certain. It reads the map's `districts.geojson` ([series.md](series.md)).
 - More than half of the incidents have no date, because the story never says the
   day. Their act takes the publication date and has `dated = 0`.
-- Spellings that differ in case, accents, quotes or articles are one group. "II"
-  and "Nueva" keep groups apart. An analyst joins or hides a group by hand, and
-  a rebuild keeps that.
+- `group-names.ts` makes one group of the spellings that differ in case,
+  accents, quotes, articles, plurals or letters that sound alike: "Los Chuckys"
+  and "Los Chukis". "II" and "Nueva" keep groups apart. A name one typing slip
+  or one word away, in the same department, is only suggested. An analyst joins
+  or hides a group by hand, and a rebuild keeps that.
 - When stories count the people of an act differently, the number most of them
   give stays, and the higher one on a tie.
 - An act keeps the id of its first incident, so a link to it stays valid.
