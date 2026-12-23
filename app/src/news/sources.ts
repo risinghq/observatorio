@@ -50,9 +50,12 @@ const gob = (outlet: string, institution: string): Source => ({
   delay: 4000,
 });
 
+/** For the two outlets with the longest history. */
+const LARGE_SITE = 500;
+
 export const SOURCES: Source[] = [
   arc("El Comercio", "elcomercio.pe"),
-  arc("Correo", "diariocorreo.pe"),
+  { ...arc("Correo", "diariocorreo.pe"), delay: LARGE_SITE },
   // Each archive page stops at 15 stories, so the crime sections go apart.
   arc("Trome", "trome.com", [
     "actualidad",
@@ -71,6 +74,7 @@ export const SOURCES: Source[] = [
   },
   {
     outlet: "Infobae Perú",
+    delay: LARGE_SITE,
     kind: "day",
     pages: (day) => [
       `https://www.infobae.com/arc/outboundfeeds/sitemap/${day}/`,
