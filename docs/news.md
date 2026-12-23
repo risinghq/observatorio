@@ -63,11 +63,12 @@ wait in `readings`, and Claude reads them in batches of ten, newest first.
 `--batches` ends the run after that many batches. `--since` leaves the stories
 published before a day waiting.
 
-Two models share the work. A story with a gang word ("banda", "cabecilla") or a
-quoted name such as “Los Ejemplos” goes to Sonnet 5.6. The rest go to Haiku 5.5,
-which costs far less and reads a simple story about as well. `readings.model`
-says which one read a story. It is null for the stories read before the split,
-all by Sonnet 5.6.
+Two models share the work. A story goes to Sonnet 5.6 when it has a gang word
+("banda", "cabecilla") or a quoted name, and also holds what looks like a gang's
+name: “Los Ejemplos” in capitals, or one from a short list. The rest go to Haiku
+5.5, which costs far less and reads a simple story about as well.
+`readings.model` says which one read a story. It is null for the stories read
+before the split, all by Sonnet 5.6.
 
 A row of `incidents` is one act or police operation in one story: crime,
 outcome, date, place, summary, method, weapon, the victim's line of work

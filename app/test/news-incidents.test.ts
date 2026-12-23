@@ -242,6 +242,9 @@ test("a story that may name a gang goes to the stronger model", async () => {
   db.query("UPDATE articles SET text = text || ? WHERE id = 3").run(
     " Serían de “Los Ejemplos”.",
   );
+  db.query("UPDATE articles SET text = text || ? WHERE id = 1").run(
+    " Serían de una banda.",
+  );
   await reader.readNotes(reader.take(new Set()));
   await reader.readNotes(reader.take(new Set()));
   expect(asked).toEqual([
