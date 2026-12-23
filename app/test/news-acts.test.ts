@@ -264,6 +264,30 @@ test("a trial months later joins its crime, which keeps its date and place", asy
   buildActs(news, PLACES);
   expect((await get("/acts/1")).act).toMatchObject({ stories: 2, moved: null });
 });
+test("two tellings of one attack in other words are compared, one of other days is not", async () => {
+  const { news } = site();
+  const blast = (id: number, published: string, summary: string) =>
+    addStory(news, id, published, { summary } as never);
+  const chicago =
+    "Desconocidos detonaron dinamita frente a una boutique en la urbanización Chicago, con daños materiales.";
+  const galvez =
+    "Vecinos de la calle José Gálvez despertaron de madrugada por una explosión que rompió vidrios de varios locales y una boutique.";
+  blast(5, "2026-12-18", chicago);
+  blast(6, "2026-12-19", galvez);
+  blast(7, "2026-10-02", galvez.replace("José Gálvez", "Unión"));
+  buildActs(news, PLACES);
+  const offered = new Map<number, number[]>();
+  await new CrimeMatcher(news, async (questions) => {
+    for (const { hecho, candidatos } of questions)
+      offered.set(
+        hecho.id,
+        candidatos.map((c) => c.id),
+      );
+    return [];
+  }).round();
+  expect(offered.get(5)).toContain(6);
+  expect(offered.get(5)).not.toContain(7);
+});
 
 test("a crime takes its motive from the one story that gives it", async () => {
   const { news, get } = site();
