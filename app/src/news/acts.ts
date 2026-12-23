@@ -5,6 +5,7 @@ import { createApartTable, readApart } from "./apart.ts";
 import { addColumns } from "./columns.ts";
 import { describeCrime, mostUsed, type Telling } from "./crime.ts";
 import { calledGroup, groupKey } from "./group-names.ts";
+import { joinSteps } from "./join-steps.ts";
 import { fold, type Places } from "./places.ts";
 import { createLinkTables, readCompared } from "./same-crime.ts";
 import { Sets } from "./sets.ts";
@@ -148,18 +149,6 @@ function cluster(
   return [...Map.groupBy(incidents, (i) => sets.root(i.id)).values()];
 }
 
-/** Puts the steps of one crime together, as the comparison linked them. */
-function joinSteps(
-  steps: Incident[][],
-  links: [number, number][],
-  apart: [number, number][],
-) {
-  const sets = new Sets(apart);
-  for (const step of steps) for (const i of step) sets.join(step[0]!.id, i.id);
-  for (const [a, b] of links) sets.join(a, b);
-  return [...Map.groupBy(steps, ([first]) => sets.root(first!.id)).values()];
-}
-
 export function createActTables(db: Database) {
   db.exec(SCHEMA);
   addColumns(db, "acts", {
@@ -205,7 +194,7 @@ export function buildActs(db: Database, places: Places): number {
   }));
   const { links, happened } = readCompared(db);
   const apart = readApart(db);
-  const crimes = joinSteps(cluster(incidents, apart), links, apart);
+  const crimes = joinSteps(cluster(incidents, apart), links, apart, happened);
   db.transaction(() => {
     db.exec(
       "DELETE FROM acts; DELETE FROM act_steps; DELETE FROM act_incidents; DELETE FROM act_groups;",

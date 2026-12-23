@@ -98,7 +98,12 @@ every ten minutes. The pages read acts, never incidents.
    deaths, and asks Haiku 5.5 which do. It can only choose among those. Its
    answers are in `crime_links`, and `compared` holds the incidents asked about,
    so an act is asked about once. A story read again loses both. The steps of
-   one crime with the same day and outcome then become one.
+   one crime with the same day and outcome then become one. `join-steps.ts`
+   follows the strongest links first and never joins crimes the press puts more
+   than a year apart, because one arrest can belong to two crimes of the same
+   people. A step's year is the one its stories give for the crime, when at
+   least a tenth of them do. An analyst's link (`sure`) comes before all others
+   and joins whatever the years.
 
 What the act says of itself comes from `crime.ts`:
 

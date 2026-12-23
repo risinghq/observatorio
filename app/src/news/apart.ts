@@ -65,10 +65,10 @@ export function putTogether(db: Database, act: number, other: number) {
        OR (incident_id IN (SELECT value FROM json_each(?2)) AND other_id IN (SELECT value FROM json_each(?1)))`,
     ).run(JSON.stringify(mine), JSON.stringify(theirs));
     if (act !== other)
-      db.query("INSERT OR IGNORE INTO crime_links VALUES (?, ?)").run(
-        mine[0]!,
-        theirs[0]!,
-      );
+      db.query(
+        `INSERT INTO crime_links (incident_id, other_id, sure) VALUES (?, ?, 1)
+         ON CONFLICT DO UPDATE SET sure = 1`,
+      ).run(mine[0]!, theirs[0]!);
   })();
   return true;
 }
