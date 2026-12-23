@@ -65,12 +65,25 @@ function ldArticles(document: Document): Ld[] {
 }
 
 /**
+ * Some stories embed whole documents. A browser ignores their html and body
+ * tags; linkedom ends the page at the first closing one.
+ */
+function oneBody(html: string): string {
+  let opened = false;
+  return html.replace(/<(\/?)(?:html|body)\b[^>]*>/gi, (tag, closing) => {
+    if (closing || opened) return "";
+    opened = /^<body/i.test(tag);
+    return tag;
+  });
+}
+
+/**
  * The story of a page. Most outlets publish the whole body in their own
  * JSON-LD, which carries no related links or captions; the rest is read from
  * the HTML. JSON-LD that holds only a summary loses to the HTML body.
  */
 export function readPage(html: string): Page {
-  const { document } = parseHTML(html);
+  const { document } = parseHTML(oneBody(html));
   const meta = (key: string) =>
     document
       .querySelector(`meta[property="${key}"], meta[name="${key}"]`)

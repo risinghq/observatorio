@@ -129,6 +129,24 @@ describe("the news collector", () => {
     ).toHaveLength(2);
   });
 
+  test("a story keeps the text that follows a document embedded in it", async () => {
+    const url = "https://diario.test/policiales/minuto-a-minuto-del-caso/";
+    const part = (n: number) => `Parte ${n}: ${BODY}`;
+    const o = outlet(daily, {
+      "https://diario.test/archivo/2026-03-02/": `<a href="${url}">a</a>`,
+      [url]: `<html><body><article>
+        <div><p>${part(1)}</p><p><html><body></body></html></p></div>
+        <div><p>${part(2)}</p><p>${part(3)}</p></div>
+        </article></body></html>`,
+    });
+    await o.pass();
+    expect(o.rows()[0]!.text.match(/Parte \d/g)).toEqual([
+      "Parte 1",
+      "Parte 2",
+      "Parte 3",
+    ]);
+  });
+
   test("a second pass asks only for the days that can still change", async () => {
     const site = Object.fromEntries(
       ["01", "02", "03", "04"].map((d) => [

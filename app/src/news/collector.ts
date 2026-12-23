@@ -185,7 +185,12 @@ export class OutletCollector {
       const { url } = story;
       const reply = await this.get(url);
       if (reply.kind === "ok") {
-        if (this.store.save(url, readPage(reply.body)))
+        const page = this.readable(url, reply.body);
+        if (!page) {
+          this.store.failed(url);
+          continue;
+        }
+        if (this.store.save(url, page))
           this.pages.keep(story, reply.bytes, reply.type);
         stored += 1;
       } else if (reply.kind === "missing") this.store.gone(url);
@@ -195,6 +200,18 @@ export class OutletCollector {
       this.store.pending(outlet, 1).length > 0 ||
       this.pages.wanted(outlet, 1).length > 0;
     return { stored, more };
+  }
+
+  /** A page that breaks the parser must not hold back the rest of the outlet. */
+  private readable(url: string, body: string) {
+    try {
+      return readPage(body);
+    } catch (e) {
+      this.log(
+        `${this.source.outlet}: unreadable story ${url}: ${(e as Error).message}`,
+      );
+      return null;
+    }
   }
 
   /** Asks again after a growing wait while the outlet refuses. */
