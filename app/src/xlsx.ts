@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 
-export type Cell = string | number | null | undefined;
+export type Link = { text: string; href: string };
+export type Cell = string | number | Link | null | undefined;
 
 export type Sheet = {
   name: string;
@@ -26,7 +27,12 @@ export function workbook(sheets: Sheet[]): Uint8Array {
     "xl/styles.xml": strToU8(STYLES),
   };
   sheets.forEach((sheet, i) => {
-    files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml(sheet));
+    const links = linksOf(sheet);
+    files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml(sheet, links));
+    if (links.length)
+      files[`xl/worksheets/_rels/sheet${i + 1}.xml.rels`] = strToU8(
+        linkRels(links),
+      );
   });
   return zipSync(files);
 }
@@ -35,9 +41,9 @@ const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const REL =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-// Style 1 is the bold header; style 0 is the default.
+// Style 1 is the bold header, 2 a link and 0 the default.
 const STYLES = xml(
-  `<styleSheet xmlns="${MAIN}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+  `<styleSheet xmlns="${MAIN}"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
 );
 
 function xml(body: string): string {
@@ -81,7 +87,25 @@ function workbookRels(count: number): string {
   );
 }
 
-function sheetXml(sheet: Sheet): string {
+/** The address of each link, by its cell. */
+const linksOf = (sheet: Sheet): [ref: string, href: string][] =>
+  sheet.rows.flatMap((cells, y) =>
+    cells.flatMap((v, x): [string, string][] =>
+      v && typeof v === "object" ? [[`${column(x)}${y + 2}`, v.href]] : [],
+    ),
+  );
+
+const linkRels = (links: [string, string][]): string =>
+  xml(
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${links
+      .map(
+        ([, href], i) =>
+          `<Relationship Id="rId${i + 1}" Type="${REL}/hyperlink" Target="${escape(href)}" TargetMode="External"/>`,
+      )
+      .join("")}</Relationships>`,
+  );
+
+function sheetXml(sheet: Sheet, links: [string, string][]): string {
   const rows = [
     row(1, sheet.header, 1),
     ...sheet.rows.map((r, i) => row(i + 2, r, 0)),
@@ -94,8 +118,11 @@ function sheetXml(sheet: Sheet): string {
         )
         .join("")}</cols>`
     : "";
+  const anchors = links.length
+    ? `<hyperlinks>${links.map(([ref], i) => `<hyperlink ref="${ref}" r:id="rId${i + 1}"/>`).join("")}</hyperlinks>`
+    : "";
   return xml(
-    `<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData></worksheet>`,
+    `<worksheet xmlns="${MAIN}" xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData>${anchors}</worksheet>`,
   );
 }
 
@@ -108,7 +135,9 @@ function row(n: number, cells: Cell[], style: number): string {
       if (typeof v === "number" && Number.isFinite(v)) {
         return `<c r="${ref}"${s}><v>${v}</v></c>`;
       }
-      return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${escape(String(v))}</t></is></c>`;
+      const text = typeof v === "object" ? v.text : String(v);
+      const look = typeof v === "object" ? ' s="2"' : s;
+      return `<c r="${ref}"${look} t="inlineStr"><is><t xml:space="preserve">${escape(text)}</t></is></c>`;
     })
     .join("");
   return `<row r="${n}">${body}</row>`;

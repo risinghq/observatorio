@@ -8,6 +8,7 @@ Environment=SITE_ORIGIN=https://observatorio.rising.sh
 Environment=PORT=8790
 Environment=DB_PATH=%h/.local/share/observatorio/accounts.db
 Environment=NEWS_DB_PATH=%h/.local/share/observatorio/news.db
+Environment=PAGES_DB_PATH=%h/.local/share/observatorio/pages.db
 Environment=SERIES_DIR=%h/.local/share/observatorio/series
 ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun src/server.ts
 Restart=always

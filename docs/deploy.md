@@ -21,7 +21,7 @@ journalctl --user -u observatorio-deploy -n 50
 ```
 
 Everything lives in `~/.local/share/observatorio`: the clone in `repo`, the
-files `news.db` and `accounts.db`, and the folder `series`.
+files `news.db`, `pages.db` and `accounts.db`, and the folder `series`.
 
 ## Set up a host
 
@@ -52,6 +52,9 @@ The Drive folder `observatorio-backups` keeps:
 - `accounts` and `readings`, daily, for seven days. `readings` holds the
   incidents, the groups and which story each reading came from.
 - `news`, the whole file, from the last two Sundays.
+
+`pages.db` has no backup, because of its size. The collector can fetch the pages
+again, except those an outlet removed.
 
 ```sh
 cd ~/.local/share/observatorio

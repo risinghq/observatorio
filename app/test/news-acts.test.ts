@@ -7,7 +7,7 @@ import { createApp } from "../src/api.ts";
 import { buildActs } from "../src/news/acts.ts";
 import type { Incident } from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
-import { accountsDb, newsDb, testConfig } from "./helpers.ts";
+import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const district = (ubigeo: string, nombre: string, provincia: string) => ({
   ubigeo,
@@ -34,6 +34,7 @@ const base: Incident = {
   target: null,
   spot: null,
   groups: [],
+  people: {},
 };
 
 /** Stories by id: the day each came out and the incident it tells. */
@@ -48,6 +49,7 @@ const STORIES: [string, Partial<Incident>][] = [
       summary:
         "Un ataque armado contra una vivienda de Río Seco dejó cuatro muertos y un herido.",
       groups: [{ name: "Los Ejemplos del Norte", role: "mencionado" }],
+      people: { muertos: 4, heridos: 1 },
     },
   ],
   [
@@ -61,6 +63,7 @@ const STORIES: [string, Partial<Incident>][] = [
       summary:
         "Capturan a dos presuntos autores del ataque armado que dejó cuatro muertos en Río Seco.",
       groups: [{ name: "«Los Ejemplos» del Norte", role: "presunto_autor" }],
+      people: { muertos: 5, detenidos: 2 },
     },
   ],
   [
@@ -89,10 +92,11 @@ function site() {
     addStory(news, at + 1, published, told),
   );
   buildActs(news, PLACES);
-  const app = createApp(accountsDb(), news, testConfig());
+  const pages = pageStore();
+  const app = createApp(accountsDb(), news, pages, testConfig());
   const get = async (path: string) =>
     (await app.request(`/api/v1${path}`)).json() as Promise<any>;
-  return { news, app, get };
+  return { news, pages, app, get };
 }
 
 function addStory(
@@ -112,7 +116,7 @@ function addStory(
     .run(i.summary, id);
   news
     .query(
-      "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .run(
       id,
@@ -128,6 +132,7 @@ function addStory(
       i.weapon,
       i.target,
       i.spot,
+      JSON.stringify(i.people),
     );
   for (const g of i.groups)
     news
@@ -152,6 +157,8 @@ test("stories about one act become one act, and a later look-alike stays apart",
     weapon: "pistola",
     target: "transporte",
     spot: "Asentamiento Río Seco",
+    // Two stories, two counts of the dead: the higher one stays.
+    people: { muertos: 5, heridos: 1, detenidos: 2 },
   });
   expect(act.groups).toEqual([
     {
@@ -164,6 +171,43 @@ test("stories about one act become one act, and a later look-alike stays apart",
     "https://diario.test/1",
     "https://diario.test/2",
   ]);
+});
+
+test("the ZIP holds the filtered acts and their original pages, linked", async () => {
+  const { app, pages, get } = site();
+  // Not UTF-8: the copy must keep the outlet's bytes.
+  const original = Uint8Array.from([0x3c, 0x70, 0x3e, 0xf1, 0x00, 0xff]);
+  for (const id of [1, 3])
+    pages.keep(
+      {
+        id,
+        outlet: "Diario",
+        url: `https://diario.test/${id}`,
+        published: null,
+      },
+      original,
+      "text/html",
+    );
+  const res = await app.request("/api/v1/acts.zip?place=1301&to=2026-04-01");
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+  // Story 2 has no page yet, and story 3 is outside the filter.
+  expect(Object.keys(files)).toEqual(["hechos.xlsx", "noticias/1.html"]);
+  expect(files["noticias/1.html"]).toEqual(original);
+  const book = unzipSync(files["hechos.xlsx"]!);
+  expect(strFromU8(book["xl/worksheets/_rels/sheet2.xml.rels"]!)).toContain(
+    'Target="noticias/1.html"',
+  );
+  expect(strFromU8(book["xl/worksheets/sheet1.xml"]!)).toContain(
+    "5 muertos, 1 herido, 2 detenidos",
+  );
+  expect(strFromU8(book["xl/worksheets/sheet2.xml"]!)).toContain("No incluida");
+
+  const page = await app.request("/api/v1/stories/1/page");
+  expect(page.headers.get("content-disposition")).toStartWith("attachment");
+  expect(new Uint8Array(await page.arrayBuffer())).toEqual(original);
+  expect((await app.request("/api/v1/stories/2/page")).status).toBe(404);
+  expect((await get("/stories/1")).story.page).toBeString();
+  expect((await get("/stories/2")).story.page).toBeNull();
 });
 
 test("the filters narrow the list and its summary alike", async () => {

@@ -74,9 +74,16 @@ export function ActsPage({ query }: { query: Query }) {
                   {plural(summary.total, "hecho", "hechos")}
                 </h2>
                 {summary.total > 0 && (
-                  <a href={`/api/v1/acts.xlsx${filter}`} download>
-                    Descargar en Excel
-                  </a>
+                  <span>
+                    Descargar{" "}
+                    <a href={`/api/v1/acts.xlsx${filter}`} download>
+                      Excel
+                    </a>{" "}
+                    o{" "}
+                    <a href={`/api/v1/acts.zip${filter}`} download>
+                      Excel con las noticias originales (ZIP)
+                    </a>
+                  </span>
                 )}
               </div>
               {summary.total > 0 ? (

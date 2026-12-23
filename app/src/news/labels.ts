@@ -1,4 +1,11 @@
-import type { CRIMES, OUTCOMES, ROLES, TARGETS } from "./incidents.ts";
+import type {
+  CRIMES,
+  OUTCOMES,
+  People,
+  PEOPLE,
+  ROLES,
+  TARGETS,
+} from "./incidents.ts";
 
 export const TARGET_NAMES: Record<(typeof TARGETS)[number], string> = {
   transporte: "Transporte",
@@ -48,3 +55,22 @@ export const ROLE_NAMES: Record<(typeof ROLES)[number], string> = {
   rival: "rival",
   mencionado: "mencionado",
 };
+
+const PEOPLE_NAMES: Record<(typeof PEOPLE)[number], [string, string]> = {
+  muertos: ["muerto", "muertos"],
+  heridos: ["herido", "heridos"],
+  detenidos: ["detenido", "detenidos"],
+  cabecillas: ["presunto cabecilla", "presuntos cabecillas"],
+  profugos: ["prófugo", "prófugos"],
+  menores: ["menor de edad señalado", "menores de edad señalados"],
+  agentes: ["agente del Estado señalado", "agentes del Estado señalados"],
+};
+
+/** "3 detenidos, 1 presunto cabecilla" */
+export const peopleText = (people: People): string =>
+  (Object.keys(PEOPLE_NAMES) as (keyof typeof PEOPLE_NAMES)[])
+    .flatMap((p) => {
+      const n = people[p];
+      return n ? `${n} ${PEOPLE_NAMES[p][n === 1 ? 0 : 1]}` : [];
+    })
+    .join(", ");

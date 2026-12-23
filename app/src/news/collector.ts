@@ -6,6 +6,7 @@ import {
   sitemapEntries,
   wordpressStories,
 } from "./listing.ts";
+import type { PageStore } from "./pages.ts";
 import type { Source } from "./sources.ts";
 import type { NewsStore, Story } from "./store.ts";
 
@@ -17,9 +18,11 @@ const MAX_BACKOFF = 10 * 60_000;
 const PATIENCE = 6;
 /** Stories one pass asks for, so the newest are listed again meanwhile. */
 const PASS_STORIES = 1000;
+/** Pages one pass asks for again, of crime stories that have only their text. */
+const PASS_PAGES = 250;
 
 type Answer =
-  | { kind: "ok"; body: string }
+  | { kind: "ok"; body: string; bytes: Uint8Array; type: string | null }
   | { kind: "missing" }
   | { kind: "broken" };
 type Reply = Answer | { kind: "refused"; reason: string };
@@ -54,6 +57,7 @@ export class OutletCollector {
   constructor(
     private readonly source: Source,
     private readonly store: NewsStore,
+    private readonly pages: PageStore,
     private readonly from: string,
     private readonly log: (line: string) => void,
     private readonly fetcher: Fetch = politeFetch,
@@ -61,7 +65,8 @@ export class OutletCollector {
   ) {}
 
   /**
-   * Lists what is new or was never listed, then fetches what is pending. `more`
+   * Lists what is new or was never listed, then fetches the pages that analysts
+   * miss and the stories that are pending. `more`
    * says that the pass ended with stories left to fetch.
    */
   async pass(today: string): Promise<{ stored: number; more: boolean }> {
@@ -72,6 +77,7 @@ export class OutletCollector {
       this.log(`${this.source.outlet}: listing stopped, ${e.message}`);
     }
     try {
+      await this.fetchPages();
       return await this.fetchPending();
     } catch (e) {
       if (!(e instanceof Refused)) throw e;
@@ -163,18 +169,32 @@ export class OutletCollector {
     this.store.addListing(outlet, key, dated, final);
   }
 
+  private async fetchPages() {
+    for (const story of this.pages.wanted(this.source.outlet, PASS_PAGES)) {
+      const reply = await this.get(story.url);
+      if (reply.kind === "ok") this.pages.keep(story, reply.bytes, reply.type);
+      else if (reply.kind === "missing") this.pages.gone(story.id);
+      else this.pages.failed(story.id);
+    }
+  }
+
   private async fetchPending() {
     const { outlet } = this.source;
     let stored = 0;
-    for (const url of this.store.pending(outlet, PASS_STORIES)) {
+    for (const story of this.store.pending(outlet, PASS_STORIES)) {
+      const { url } = story;
       const reply = await this.get(url);
       if (reply.kind === "ok") {
-        this.store.save(url, readPage(reply.body));
+        if (this.store.save(url, readPage(reply.body)))
+          this.pages.keep(story, reply.bytes, reply.type);
         stored += 1;
       } else if (reply.kind === "missing") this.store.gone(url);
       else if (reply.kind === "broken") this.store.failed(url);
     }
-    return { stored, more: this.store.pending(outlet, 1).length > 0 };
+    const more =
+      this.store.pending(outlet, 1).length > 0 ||
+      this.pages.wanted(outlet, 1).length > 0;
+    return { stored, more };
   }
 
   /** Asks again after a growing wait while the outlet refuses. */
@@ -195,8 +215,17 @@ export class OutletCollector {
     try {
       const res = await this.fetcher(url);
       if (res.ok) {
+        // Some outlets send a removed story to their front page.
+        if (res.redirected && new URL(res.url).pathname === "/")
+          return { kind: "missing" };
         const type = res.headers.get("content-type");
-        return { kind: "ok", body: decodeBody(await res.arrayBuffer(), type) };
+        const buffer = await res.arrayBuffer();
+        return {
+          kind: "ok",
+          body: decodeBody(buffer, type),
+          bytes: new Uint8Array(buffer),
+          type,
+        };
       }
       if (res.status === 404 || res.status === 410) return { kind: "missing" };
       if (res.status === 429 || res.status === 403) {

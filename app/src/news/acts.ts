@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import { addColumns } from "./columns.ts";
+import { PEOPLE, type People } from "./incidents.ts";
 import { fold, type Places } from "./places.ts";
 
 const SCHEMA = `
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS acts (
   weapon TEXT,
   target TEXT,
   spot TEXT,
+  people TEXT,
   stories INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS acts_date ON acts (date);
@@ -60,6 +62,7 @@ type Row = {
   weapon: string | null;
   target: string | null;
   spot: string | null;
+  people: string | null;
 };
 type Incident = Row & { ubigeo: string | null; day: number; words: string[] };
 
@@ -162,6 +165,17 @@ function mostUsed<T>(values: T[]): T {
   return [...counts].sort((a, b) => b[1] - a[1])[0]![0];
 }
 
+/** Stories disagree on a count: most of them win, and the higher on a tie. */
+function countPeople(incidents: Incident[]): People {
+  const told = incidents.map((i) => JSON.parse(i.people ?? "{}") as People);
+  return Object.fromEntries(
+    PEOPLE.flatMap((part) => {
+      const counts = told.flatMap((p) => p[part] ?? []).sort((a, b) => b - a);
+      return counts.length ? [[part, mostUsed(counts)]] : [];
+    }),
+  );
+}
+
 function describe(incidents: Incident[]) {
   const facts = (i: Incident) =>
     [i.date, i.method, i.weapon, i.district].filter(Boolean).length;
@@ -191,13 +205,14 @@ function describe(incidents: Incident[]) {
     // One story may say "un hombre" where another says "un transportista".
     target: targets.length ? mostUsed(lines.length ? lines : targets) : null,
     spot: best.spot ?? incidents.find((i) => i.spot)?.spot ?? null,
+    people: JSON.stringify(countPeople(incidents)),
     stories: new Set(incidents.map((i) => i.article_id)).size,
   };
 }
 
 export function createActTables(db: Database) {
   db.exec(SCHEMA);
-  addColumns(db, "acts", { target: "TEXT", spot: "TEXT" });
+  addColumns(db, "acts", { target: "TEXT", spot: "TEXT", people: "TEXT" });
 }
 
 /**
@@ -225,8 +240,8 @@ export function buildActs(db: Database, places: Places): number {
       "DELETE FROM acts; DELETE FROM act_incidents; DELETE FROM act_groups;",
     );
     const addAct = db.query(
-      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, target, spot, stories)
-       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $target, $spot, $stories)`,
+      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, target, spot, people, stories)
+       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $target, $spot, $people, $stories)`,
     );
     const link = db.query("INSERT INTO act_incidents VALUES (?, ?)");
     for (const told of clusters) {

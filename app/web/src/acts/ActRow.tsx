@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 
+import { peopleText } from "../../../src/news/labels.ts";
 import { useApi, type Act, type Source } from "../api.ts";
 import {
   actTitle,
@@ -29,6 +30,7 @@ export function ActRow({
 }) {
   const places = useContext(PlacesContext);
   const [shown, setShown] = useState(open);
+  const people = peopleText(act.people);
   return (
     <article className="act">
       <div className="act-date">
@@ -47,6 +49,11 @@ export function ActRow({
         {act.target && (
           <p className="act-method">
             <b>Víctima:</b> {targetName(act.target)}
+          </p>
+        )}
+        {people && (
+          <p className="act-method">
+            <b>Personas:</b> {people}
           </p>
         )}
         {act.method && (

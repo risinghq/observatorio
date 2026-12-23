@@ -1,14 +1,16 @@
-import type { Cell } from "../xlsx.ts";
+import type { Cell, Sheet } from "../xlsx.ts";
 import { workbook } from "../xlsx.ts";
 import type { Act, GroupRef } from "./acts-api.ts";
 import {
   CRIME_NAMES,
   OUTCOME_NAMES,
+  peopleText,
   ROLE_NAMES,
   TARGET_NAMES,
 } from "./labels.ts";
 
 const COLUMNS: [string, number][] = [
+  ["N.º de hecho", 12],
   ["Fecha", 12],
   ["Fecha exacta", 12],
   ["Delito", 20],
@@ -19,6 +21,7 @@ const COLUMNS: [string, number][] = [
   ["Lugar", 28],
   ["Ubigeo", 9],
   ["Víctima", 20],
+  ["Personas", 40],
   ["Grupos", 40],
   ["Resumen", 90],
   ["Modalidad", 60],
@@ -27,12 +30,36 @@ const COLUMNS: [string, number][] = [
   ["Fuentes", 80],
 ];
 
+const STORY_COLUMNS: [string, number][] = [
+  ["N.º de hecho", 12],
+  ["Medio", 20],
+  ["Publicada", 12],
+  ["Titular", 80],
+  ["Copia sin internet", 24],
+  ["Dirección", 80],
+  ["Copia tomada (UTC)", 22],
+  ["SHA-256 de la copia", 68],
+];
+
+/** A story of an act, and its page when the download holds it. */
+export type SheetStory = {
+  act: number;
+  outlet: string;
+  published: string;
+  title: string;
+  url: string;
+  file: string | null;
+  fetched_at: string | null;
+  sha256: string | null;
+};
+
 export type SheetAct = Act & { groups: GroupRef[]; urls: string };
 
 /** The filtered acts as a workbook, for a report made outside the app. */
 export function actsWorkbook(
   acts: SheetAct[],
   places: Map<string, string>,
+  stories?: SheetStory[],
 ): Uint8Array {
   const place = (ubigeo: string | null, digits: number) =>
     ubigeo && ubigeo.length >= digits
@@ -46,6 +73,7 @@ export function actsWorkbook(
       header: COLUMNS.map(([title]) => title),
       widths: COLUMNS.map(([, width]) => width),
       rows: acts.map((a): Cell[] => [
+        a.id,
         a.date,
         a.dated ? "Sí" : "No, es la de publicación",
         name(CRIME_NAMES, a.crime),
@@ -56,6 +84,7 @@ export function actsWorkbook(
         a.spot,
         a.ubigeo,
         a.target && name(TARGET_NAMES, a.target),
+        peopleText(a.people),
         a.groups
           .map((g) => `${g.name} (${name(ROLE_NAMES, g.role)})`)
           .join("; "),
@@ -66,5 +95,22 @@ export function actsWorkbook(
         a.urls,
       ]),
     },
+    ...(stories ? [storySheet(stories)] : []),
   ]);
 }
+
+const storySheet = (stories: SheetStory[]): Sheet => ({
+  name: "Noticias",
+  header: STORY_COLUMNS.map(([title]) => title),
+  widths: STORY_COLUMNS.map(([, width]) => width),
+  rows: stories.map((s) => [
+    s.act,
+    s.outlet,
+    s.published,
+    s.title,
+    s.file ? { text: s.file, href: s.file } : "No incluida",
+    s.url,
+    s.fetched_at?.slice(0, 19).replace("T", " "),
+    s.sha256,
+  ]),
+});

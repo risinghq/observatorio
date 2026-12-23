@@ -13,6 +13,7 @@ SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> 
 1. `app/scripts/collect.ts` lists each outlet's stories and stores their text in
    `articles`. `app/src/news/collector.ts` runs it, `app/src/news/sources.ts`
    describes the outlets and `app/src/news/store.ts` owns the table.
+   `app/src/news/pages.ts` keeps each page as the outlet served it.
 2. `app/scripts/incidents.ts` sends the crime stories to Claude.
    `app/src/news/incidents.ts` owns the incident tables.
 3. `app/src/news/acts.ts` joins the incidents of one act, resolves its place
@@ -26,6 +27,8 @@ SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> 
 ## Data
 
 - **The news file** (`NEWS_DB_PATH`) holds stories, incidents, acts and groups.
+- **The pages file** (`PAGES_DB_PATH`) holds the original HTML. It is apart so
+  that the news file stays small and quick to search.
 - **The accounts file** (`DB_PATH`) holds users, passkeys, sessions and invites.
   `app/src/accounts.ts` owns it.
 - **The series** (`SERIES_DIR`) are static JSON files. [series.md](series.md) is
@@ -43,8 +46,10 @@ without a session. The rest need one.
 | `/places`                            | Names of departments, provinces and districts    |
 | `/acts`, `/acts/summary`, `/acts/ID` | Acts, their counts, and one act with its sources |
 | `/acts.xlsx`                         | The filtered acts as a workbook                  |
+| `/acts.zip`                          | That workbook with its stories' original pages   |
 | `/groups`, `/groups/ID`              | Groups, and one group's profile                  |
 | `/stories`, `/stories/ID`            | Search, and one story's text                     |
+| `/stories/ID/page`                   | The story's original page, as a download         |
 | `/users`                             | Accounts, for an admin                           |
 
 `PATCH /groups/ID` joins or hides a group and needs the analyst role.
