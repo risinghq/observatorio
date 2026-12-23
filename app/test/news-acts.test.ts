@@ -31,6 +31,8 @@ const base: Incident = {
   summary: "",
   method: null,
   weapon: null,
+  target: null,
+  spot: null,
   groups: [],
 };
 
@@ -41,6 +43,8 @@ const STORIES: [string, Partial<Incident>][] = [
     {
       date: "2026-03-02",
       district: "El Porvenir",
+      target: "particular",
+      spot: "Asentamiento Río Seco",
       summary:
         "Un ataque armado contra una vivienda de Río Seco dejó cuatro muertos y un herido.",
       groups: [{ name: "Los Ejemplos del Norte", role: "mencionado" }],
@@ -53,6 +57,7 @@ const STORIES: [string, Partial<Incident>][] = [
       crime: "sicariato",
       district: "El Porvenir",
       weapon: "pistola",
+      target: "transporte",
       summary:
         "Capturan a dos presuntos autores del ataque armado que dejó cuatro muertos en Río Seco.",
       groups: [{ name: "«Los Ejemplos» del Norte", role: "presunto_autor" }],
@@ -106,7 +111,9 @@ function addStory(
     .query("UPDATE articles SET text = ?, status = 'stored' WHERE id = ?")
     .run(i.summary, id);
   news
-    .query("INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .query(
+      "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
     .run(
       id,
       id,
@@ -119,6 +126,8 @@ function addStory(
       i.summary,
       i.method,
       i.weapon,
+      i.target,
+      i.spot,
     );
   for (const g of i.groups)
     news
@@ -137,7 +146,13 @@ test("stories about one act become one act, and a later look-alike stays apart",
     [1, "2026-03-02", 1, "130102", 2],
   ]);
   const { act, sources } = await get("/acts/2");
-  expect(act).toMatchObject({ id: 1, outcome: "captura", weapon: "pistola" });
+  expect(act).toMatchObject({
+    id: 1,
+    outcome: "captura",
+    weapon: "pistola",
+    target: "transporte",
+    spot: "Asentamiento Río Seco",
+  });
   expect(act.groups).toEqual([
     {
       id: expect.any(Number),
@@ -158,6 +173,7 @@ test("the filters narrow the list and its summary alike", async () => {
     ["place=1312&crime=extorsion", [3]],
     ["from=2026-03-03&to=2026-03-31", [3]],
     ["group=any", [3, 1]],
+    ["target=transporte", [1]],
     ["q=rio seco viv", [4, 1]],
     ["crime=robo", []],
   ] as const) {

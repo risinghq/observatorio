@@ -1,4 +1,17 @@
-import type { CRIMES, OUTCOMES, ROLES } from "./incidents.ts";
+import type { CRIMES, OUTCOMES, ROLES, TARGETS } from "./incidents.ts";
+
+export const TARGET_NAMES: Record<(typeof TARGETS)[number], string> = {
+  transporte: "Transporte",
+  comercio: "Comercio",
+  construccion: "Construcción",
+  mineria: "Minería",
+  educacion: "Educación",
+  espectaculos: "Espectáculos",
+  autoridad: "Autoridades",
+  policia: "Policía",
+  particular: "Particulares",
+  otro: "Otro rubro",
+};
 
 export const CRIME_NAMES: Record<(typeof CRIMES)[number], string> = {
   extorsion: "Extorsión",

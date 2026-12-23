@@ -17,6 +17,8 @@ export type Act = {
   summary: string;
   method: string | null;
   weapon: string | null;
+  target: string | null;
+  spot: string | null;
   stories: number;
 };
 export type GroupRef = { id: number; name: string; role: string };
@@ -40,6 +42,7 @@ function actFilter(q: Record<string, string | undefined>): Filter {
     args.push(...values);
   };
   if (q.crime) add("acts.crime = ?", q.crime);
+  if (q.target) add("acts.target = ?", q.target);
   if (q.place && /^\d+$/.test(q.place))
     add("acts.ubigeo GLOB ?", `${q.place}*`);
   if (q.from) add("acts.date >= ?", q.from);
@@ -250,6 +253,7 @@ export function actRoutes(db: Database): Hono<AppEnv> {
       ),
       places: count(acted.flatMap((a) => a.ubigeo ?? [])),
       crimes: count(acted.map((a) => a.crime)),
+      targets: count(acted.flatMap((a) => a.target ?? [])),
       months: count(acted.map((a) => a.date.slice(0, 7))).sort(),
       weapons: count(acted.flatMap((a) => a.weapon?.toLowerCase() ?? [])).slice(
         0,

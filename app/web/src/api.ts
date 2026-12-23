@@ -18,6 +18,9 @@ export type Act = {
   summary: string;
   method: string | null;
   weapon: string | null;
+  target: string | null;
+  /** A named public place, such as a market or a prison. */
+  spot: string | null;
   stories: number;
   groups: GroupRef[];
 };
@@ -53,6 +56,7 @@ export type Profile = {
   spellings: { id: number; name: string }[];
   places: Count[];
   crimes: Count[];
+  targets: Count[];
   months: Count[];
   related: { id: number; name: string; acts: number; rival: number }[];
   acts: (Act & { role: string })[];

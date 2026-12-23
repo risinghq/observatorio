@@ -2,6 +2,7 @@ import {
   CRIME_NAMES,
   OUTCOME_NAMES,
   ROLE_NAMES,
+  TARGET_NAMES,
 } from "../../src/news/labels.ts";
 import type { Act, Count } from "./api.ts";
 
@@ -25,6 +26,7 @@ const named = (names: Record<string, string>, code: string) =>
   names[code] ?? code;
 export const crimeName = (code: string): string => named(CRIME_NAMES, code);
 export const roleName = (code: string): string => named(ROLE_NAMES, code);
+export const targetName = (code: string): string => named(TARGET_NAMES, code);
 
 /** "Extorsión, captura": the crime, then what the story reports about it. */
 export const actTitle = (act: Act): string =>

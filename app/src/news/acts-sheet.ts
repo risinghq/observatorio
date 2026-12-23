@@ -1,7 +1,12 @@
 import type { Cell } from "../xlsx.ts";
 import { workbook } from "../xlsx.ts";
 import type { Act, GroupRef } from "./acts-api.ts";
-import { CRIME_NAMES, OUTCOME_NAMES, ROLE_NAMES } from "./labels.ts";
+import {
+  CRIME_NAMES,
+  OUTCOME_NAMES,
+  ROLE_NAMES,
+  TARGET_NAMES,
+} from "./labels.ts";
 
 const COLUMNS: [string, number][] = [
   ["Fecha", 12],
@@ -11,7 +16,9 @@ const COLUMNS: [string, number][] = [
   ["Departamento", 16],
   ["Provincia", 18],
   ["Distrito", 20],
+  ["Lugar", 28],
   ["Ubigeo", 9],
+  ["Víctima", 20],
   ["Grupos", 40],
   ["Resumen", 90],
   ["Modalidad", 60],
@@ -46,7 +53,9 @@ export function actsWorkbook(
         place(a.ubigeo, 2),
         place(a.ubigeo, 4),
         place(a.ubigeo, 6),
+        a.spot,
         a.ubigeo,
+        a.target && name(TARGET_NAMES, a.target),
         a.groups
           .map((g) => `${g.name} (${name(ROLE_NAMES, g.role)})`)
           .join("; "),
