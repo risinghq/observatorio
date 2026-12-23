@@ -47,8 +47,11 @@ DB_PATH=~/.local/share/observatorio/accounts.db \
 
 ## Restore a backup
 
-The backup keeps seven days of `accounts` and `news` in the Drive folder
-`observatorio-backups`.
+The Drive folder `observatorio-backups` keeps:
+
+- `accounts` and `readings`, daily, for seven days. `readings` holds the
+  incidents, the groups and which story each reading came from.
+- `news`, the whole file, from the last two Sundays.
 
 ```sh
 cd ~/.local/share/observatorio
@@ -59,4 +62,5 @@ zstd -d --force accounts-20261222.db.zst -o accounts.db
 systemctl --user start observatorio-web
 ```
 
-For `news`, stop `observatorio-news` and `observatorio-incidents` too.
+For `news`, stop `observatorio-news` and `observatorio-incidents` too. Then copy
+the tables of a newer `readings` file over its own.

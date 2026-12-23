@@ -1,7 +1,8 @@
 #!/bin/sh
-# Copies the accounts and the news to Drive and keeps the last seven days
-# there. The news file holds the readings, which cost money to repeat, and the
-# corrections an analyst made to the groups.
+# Copies the accounts and the readings to Drive every day, and the whole news
+# file on Sundays: that copy keeps the disk busy for minutes, and the outlets
+# still have the stories. The readings cost quota to repeat, and they come with
+# the corrections an analyst made to the groups.
 set -eu
 
 data=$HOME/.local/share/observatorio
@@ -9,12 +10,19 @@ remote=gdrive-me:observatorio-backups
 day=$(date +%Y%m%d)
 work=$(mktemp -d "$data/backup.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+trap 'exit 1' INT TERM
 
-for name in accounts news; do
+whole() {
   bun -e 'new (require("bun:sqlite").Database)(process.argv[1]).run("VACUUM INTO ?", [process.argv[2]])' \
-    "$data/$name.db" "$work/$name-$day.db"
-  zstd -q -T2 --rm "$work/$name-$day.db"
-done
+    "$data/$1.db" "$work/$1-$day.db"
+}
+
+whole accounts
+bun "$(dirname "$0")/backup-readings.ts" "$data/news.db" "$work/readings-$day.db"
+[ "$(date +%u)" = 7 ] && whole news
+for file in "$work"/*.db; do zstd -q -T2 --rm "$file"; done
+
 rclone copy "$work" "$remote"
-rclone delete "$remote" --min-age 8d
+rclone delete "$remote" --min-age 8d --exclude 'news-*'
+rclone delete "$remote" --min-age 15d
 echo "backed up $day"
