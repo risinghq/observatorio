@@ -48,8 +48,14 @@ export class Budget {
     if (usage.week.used >= 1) this.refused(account, now);
   }
 
+  /** Rests the account, but not past the reset of a five hours it has spent. */
   refused(account: string, now = Date.now()) {
-    this.resting.set(account, now + REST);
+    const { used = 0, resets = 0 } = this.usage.get(account)?.fiveHour ?? {};
+    const known = used >= 1 && resets > now;
+    this.resting.set(
+      account,
+      known ? Math.min(now + REST, resets) : now + REST,
+    );
   }
 
   /** The windows of each account, for the log. */

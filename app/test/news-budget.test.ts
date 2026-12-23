@@ -23,6 +23,17 @@ test("work goes to the emptier account, then to the one still free", () => {
   expect(budget.pick(NOW + 2 * HOUR)).toBe("b");
 });
 
+test("a refused account works again once its five hours reset", () => {
+  const budget = new Budget(["a"]);
+  budget.report("a", usage(1.01, 0.5, 72), NOW);
+  const late = NOW + 2 * HOUR - 60_000;
+  budget.refused("a", late);
+  expect(budget.nextFree(late)).toBe(NOW + 2 * HOUR);
+  // A refusal right after the reset names no time, so the full rest applies.
+  budget.refused("a", NOW + 2 * HOUR);
+  expect(budget.pick(NOW + 2 * HOUR)).toBeNull();
+});
+
 test("a week keeps a reserve until its last day", () => {
   const budget = new Budget(["a"]);
   budget.report("a", usage(0, 0.85, 72));
