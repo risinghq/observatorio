@@ -75,7 +75,7 @@ export function Heading({
               onClick={() => change({ moved: "1" })}
             >
               {plural(summary.moved, "caso anterior", "casos anteriores")} con
-              capturas, incautaciones o condenas en este periodo
+              novedades en este periodo
             </button>
           </p>
         )}

@@ -129,6 +129,31 @@ const cardOf = (i: Told): Card => ({
 
 const PER_CALL = 10;
 
+/** A question, and the act its story is in now. */
+type Open = Question & { own: number | null };
+
+const offers = (q: Open, act: number | null) =>
+  q.candidatos.some((c) => c.id === act);
+
+/**
+ * Splits questions into calls. When a story's own case is a candidate of
+ * another question in its call, the model answers with it, and that says
+ * nothing about the story's candidates. So the two never share a call.
+ */
+function calls(questions: Open[]): Open[][] {
+  const batches: Open[][] = [];
+  for (const q of questions) {
+    const free = batches.find(
+      (batch) =>
+        batch.length < PER_CALL &&
+        !batch.some((o) => offers(q, o.own) || offers(o, q.own)),
+    );
+    if (free) free.push(q);
+    else batches.push([q]);
+  }
+  return batches;
+}
+
 /**
  * Asks a model which act a new incident belongs to. Words alone cannot say: a
  * trial months later shares few with the attack, and two attacks share many.
@@ -145,29 +170,33 @@ export class CrimeMatcher {
    * Finds the acts of the newest incidents that wait, and returns how many it
    * settled. A story read by an older prompt waits for its new reading.
    */
-  async round(calls = 20, parallel = 8): Promise<number> {
+  async round(most = 20, parallel = 8): Promise<number> {
     const waiting = this.db
       .query<Told, [number, number]>(
         `${TOLD} JOIN readings r ON r.article_id = i.article_id
          WHERE NOT asked AND r.status = 'read' AND r.version >= ?
          ORDER BY a.published DESC, i.id LIMIT ?`,
       )
-      .all(READING_VERSION, calls * PER_CALL);
+      .all(READING_VERSION, most * PER_CALL);
     if (!waiting.length) return 0;
     const candidates = new Candidates(this.db);
-    const questions: Question[] = [];
+    const questions: Open[] = [];
     let done = 0;
     for (const i of waiting) {
       const candidatos = candidates.of(i).flatMap((act) => this.card(act));
-      if (candidatos.length) questions.push({ noticia: cardOf(i), candidatos });
+      if (candidatos.length)
+        questions.push({ noticia: cardOf(i), candidatos, own: i.act_id });
       else done += this.settle(i.id);
     }
+    const batches = calls(questions);
     let spent: OutOfQuota | null = null;
     const work = async () => {
-      while (!spent && questions.length) {
-        const batch = questions.splice(0, PER_CALL);
+      while (!spent && batches.length) {
+        const batch = batches.shift()!;
         try {
-          const verdicts = await this.judge(batch);
+          const verdicts = await this.judge(
+            batch.map(({ noticia, candidatos }) => ({ noticia, candidatos })),
+          );
           done += this.keep(batch, verdicts);
         } catch (e) {
           if (e instanceof OutOfQuota) spent = e;
@@ -220,17 +249,21 @@ export class CrimeMatcher {
       .run(incident).changes;
   }
 
-  /** An incident the model skipped is asked about again. */
-  private keep(batch: Question[], verdicts: Verdict[]): number {
+  /**
+   * An incident is asked about again when the model skipped it or named an act
+   * it was not offered.
+   */
+  private keep(batch: Open[], verdicts: Verdict[]): number {
     const asked = new Map(batch.map((q) => [q.noticia.id, q]));
     let kept = 0;
     for (const { id, por_que, caso, seguro } of verdicts) {
       const question = asked.get(id);
+      if (!question || (caso !== null && !offers(question, caso))) continue;
       // The reader may have replaced the incident while the model thought.
-      if (!question || !this.settle(id)) continue;
+      if (!this.settle(id)) continue;
       kept += 1;
-      if (!question.candidatos.some((c) => c.id === caso)) continue;
-      const other = currentAct(this.db, caso!);
+      if (caso === null) continue;
+      const other = currentAct(this.db, caso);
       if (!this.mayJoin(id, other, seguro)) continue;
       const why = this.withoutNames(por_que, question.noticia);
       const reason = { how: "modelo", why, sure: seguro } as const;

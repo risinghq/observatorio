@@ -582,7 +582,7 @@ describe("web ui", () => {
 
   test("an older crime that moved opens as a timeline", async () => {
     open("/?from=2026-12-01&to=2026-12-31");
-    await button(/^1 caso anterior con capturas/).click();
+    await button(/^1 caso anterior con novedades/).click();
     await shows(heading("Casos anteriores con novedades"));
     // It is under the day of the sentence, and its row gives the crime's date.
     await shows(page.getByRole("heading", { level: 2, name: /10 dic/ }));
