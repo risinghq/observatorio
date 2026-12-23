@@ -105,6 +105,9 @@ What the act says of itself comes from `crime.ts`:
 - The date, place and summary come from the attack when a story tells it, never
   from a later arrest elsewhere. `outcome` is the furthest the case got: a
   sentence, then an arrest.
+- `crime` is the one most stories give. `ataque_armado`, shots or explosives
+  with no death and no known motive, counts only when no story says more, and
+  `otro` comes last.
 - `dated` says how much of the date the press gives: 1 the day, 2 the month, 3
   the year. More than half of the incidents have no date, because the story
   never says the day. An act with nothing better takes the publication date and

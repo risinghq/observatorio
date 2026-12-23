@@ -23,6 +23,8 @@ const DAY = 86_400_000;
 /** The furthest a crime got, first. */
 const SOLVED = ["condena", "captura"];
 const POLICE_STEPS = [...SOLVED, "incautacion"];
+/** What a story says before anyone knows why; any other crime goes first. */
+const UNEXPLAINED = ["ataque_armado", "otro"];
 /** An arrest this soon is part of the crime's own news. */
 const FRESH_DAYS = 7;
 
@@ -165,7 +167,8 @@ export function describeCrime(
       .map((from) => from.flatMap((i) => i.ubigeo ?? []))
       .find((found) => found.length) ?? [];
   const finest = Math.max(0, ...places.map((p) => p.length));
-  const named = all.map((i) => i.crime).filter((c) => c !== "otro");
+  const crimes = all.map((i) => i.crime);
+  const named = crimes.filter((c) => !UNEXPLAINED.includes(c));
   const targets = all.flatMap((i) => i.target ?? []);
   const lines = targets.filter((t) => t !== "otro" && t !== "particular");
   const when = crimeDate(
@@ -177,7 +180,9 @@ export function describeCrime(
   const weapon = best.weapon ?? all.find((i) => i.weapon)?.weapon ?? null;
   const act = {
     id: Math.min(...all.map((i) => i.id)),
-    crime: named.length ? mostUsed(named) : "otro",
+    crime: named.length
+      ? mostUsed(named)
+      : UNEXPLAINED.find((c) => crimes.includes(c))!,
     outcome:
       SOLVED.find((o) => steps.some((s) => s.outcome === o)) ??
       mostUsed(all.map((i) => i.outcome)),
