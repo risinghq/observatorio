@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS articles (
 );
 CREATE INDEX IF NOT EXISTS articles_pending ON articles (outlet, id) WHERE status = 'listed';
 CREATE INDEX IF NOT EXISTS articles_published ON articles (published);
+-- Every page asks how many stories are stored, and a scan reads the whole file.
+CREATE INDEX IF NOT EXISTS articles_stored ON articles (published) WHERE status = 'stored';
 CREATE TABLE IF NOT EXISTS listings (
   outlet TEXT NOT NULL,
   page TEXT NOT NULL,
@@ -56,10 +58,13 @@ export class NewsStore {
     readonly from: string,
   ) {
     this.db = new Database(path);
+    // The wait comes first: the next pragma already needs the lock, and three
+    // services open the file at once. A new index holds it for minutes.
     this.db.exec(
-      "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 10000;",
+      "PRAGMA busy_timeout = 300000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;",
     );
     this.db.exec(SCHEMA);
+    this.db.exec("PRAGMA busy_timeout = 10000;");
   }
 
   hasListing(outlet: string, page: string): boolean {

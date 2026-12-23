@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS challenges (
 export function openAccounts(path: string): Database {
   const db = new Database(path);
   db.exec(
-    "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 10000; PRAGMA foreign_keys = ON;",
+    "PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;",
   );
   db.exec(SCHEMA);
   return db;
