@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import type { Ask } from "./claude.ts";
+import { addColumns } from "./columns.ts";
 import { OutOfQuota } from "./incidents.ts";
 import { fold } from "./places.ts";
 
@@ -21,24 +22,28 @@ END;
 CREATE INDEX IF NOT EXISTS crime_links_other ON crime_links (other_id);
 `;
 
+/** Two incidents of one crime. An analyst's word is sure, a model's is not. */
+export type Link = { a: number; b: number; sure: boolean };
+
 /** What the comparison knows, for the rebuild of the acts. */
 export type Compared = {
-  links: [number, number][];
+  links: Link[];
   /** When an incident's crime happened, if its story tells of an older one. */
   happened: Map<number, string>;
 };
 
 export function createLinkTables(db: Database) {
   db.exec(SCHEMA);
+  addColumns(db, "crime_links", { sure: "INTEGER" });
 }
 
 export const readCompared = (db: Database): Compared => ({
   links: db
-    .query<{ incident_id: number; other_id: number }, []>(
-      "SELECT * FROM crime_links",
+    .query<{ a: number; b: number; sure: number | null }, []>(
+      "SELECT incident_id a, other_id b, sure FROM crime_links",
     )
     .all()
-    .map((l) => [l.incident_id, l.other_id]),
+    .map((l) => ({ ...l, sure: l.sure === 1 })),
   happened: new Map(
     db
       .query<{ incident_id: number; happened: string }, []>(
@@ -331,7 +336,7 @@ export class CrimeMatcher {
     const asked = new Map(batch.map((q) => [q.hecho.id, q]));
     // The reader may have replaced an incident while the model thought.
     const link = this.db.query(
-      `INSERT OR IGNORE INTO crime_links SELECT ?1, ?2
+      `INSERT OR IGNORE INTO crime_links (incident_id, other_id) SELECT ?1, ?2
        WHERE (SELECT count(*) FROM incidents WHERE id IN (?1, ?2)) = 2`,
     );
     const mark = this.db.query(

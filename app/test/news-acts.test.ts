@@ -318,6 +318,42 @@ test("two tellings of one day are one step, and give the day a later story omits
   ]);
 });
 
+test("an arrest for two crimes of different years does not make them one", async () => {
+  const { news, app, get } = site();
+  addStory(news, 5, "2026-10-02", {
+    outcome: "condena",
+    date: null,
+    summary: "Condenan al cabecilla por matar a una comerciante en un mercado.",
+  });
+  addStory(news, 6, "2026-09-01", {
+    outcome: "captura",
+    date: "2026-09-01",
+    summary: "Detienen en Bolivia al jefe de la banda, con dos procesos.",
+  });
+  news.exec("INSERT INTO compared VALUES (5, '2020-03')");
+  // The model saw the arrest in both crimes, and more often in the attack.
+  news.exec(
+    "INSERT INTO crime_links (incident_id, other_id) VALUES (5, 6), (1, 6), (2, 6)",
+  );
+  buildActs(news, PLACES);
+  const attack = (await get("/acts/1")).act;
+  expect([attack.stories, attack.outcome]).toEqual([3, "captura"]);
+  expect((await get("/acts/5")).act).toMatchObject({
+    id: 5,
+    date: "2020-03-01",
+    outcome: "condena",
+  });
+
+  // An analyst may know better.
+  await app.request("/api/v1/acts/1/join", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ act: 5 }),
+  });
+  buildActs(news, PLACES);
+  expect((await get("/acts/5")).act).toMatchObject({ id: 1, stories: 4 });
+});
+
 test("an analyst's word on what is one case outlives the rebuilds", async () => {
   const { news, app, get } = site();
   const post = async (path: string, body: object) =>
@@ -347,7 +383,7 @@ test("an analyst's word on what is one case outlives the rebuilds", async () => 
     summary:
       "Capturan a dos por el ataque armado contra una vivienda que dejó cuatro muertos en Río Seco.",
   });
-  news.exec("INSERT INTO crime_links VALUES (1, 2)");
+  news.exec("INSERT INTO crime_links (incident_id, other_id) VALUES (1, 2)");
   buildActs(news, PLACES);
   const apart = await acts();
   expect(apart).toHaveLength(4);
