@@ -6,6 +6,7 @@ const NUMERALS: Record<string, string> = {
   two: "ii",
   "3": "iii",
   tres: "iii",
+  ochenta: "80",
 };
 const FILLER =
   /^(los?|las?|el|the|de|del|y|e|banda|organizacion|criminal|desconocid[oa]s?)$/;
@@ -22,10 +23,14 @@ const sound = (word: string) =>
 /**
  * One key for every spelling of a group. Case, accents, quotes, articles,
  * plurals and letters that sound alike do not tell groups apart; "II" and
- * "Nueva" do. A name that says nothing gives "".
+ * "Nueva" do. A name that says nothing gives "", and so does a person the
+ * reader took for a group: "hombre de 24 años".
  */
 export function groupKey(name: string): string {
-  return fold(name.replace(/\(.*?\)/g, " "))
+  const plain = fold(name.replace(/\(.*?\)/g, " "));
+  if (/ de \d+ anos\b/.test(plain)) return "";
+  return plain
+    .replace(/\b0+(?=[1-9])/g, "")
     .replace(/\bnueva generacion\b/g, "ng")
     .replace(/\bmovimiento revolucionario tupac amaru\b/g, "mrta")
     .split(" ")
