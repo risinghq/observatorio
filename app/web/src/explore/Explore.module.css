@@ -22,10 +22,6 @@
   min-width: 0;
 }
 
-.where {
-  min-width: 0;
-}
-
 .caution {
   margin-top: var(--space-8);
   padding-top: var(--space-4);
@@ -36,11 +32,6 @@
 
 @media (min-width: 72rem) {
   .columns {
-    grid-template-columns: 16rem minmax(0, 1fr) 23rem;
-  }
-
-  .where {
-    position: sticky;
-    top: var(--space-4);
+    grid-template-columns: 15rem 15rem minmax(0, 1fr);
   }
 }

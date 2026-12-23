@@ -538,6 +538,38 @@ test("a period can be the last days", async () => {
   expect((await get("/acts/summary?days=7")).total).toBe(1);
 });
 
+test("the next places are those with most acts, tried on the months before", async () => {
+  const { news, get } = site();
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - 5 * 3_600_000 - days * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+  const add = news.query(
+    `INSERT INTO acts (crime, outcome, date, dated, ubigeo, summary, stories)
+     VALUES ('robo', 'ataque', ?, 1, ?, '', 1)`,
+  );
+  const acts = (n: number, ubigeo: string | null, from: number) => {
+    for (let i = 0; i < n; i++) add.run(daysAgo(from + (i % 20)), ubigeo);
+  };
+  // El Porvenir holds steady for six months, and Trujillo rises in the last.
+  for (const month of [5, 35, 65, 95, 125, 155]) acts(12, "130102", month);
+  acts(20, "130101", 5);
+  acts(4, "1301", 5);
+
+  const next = await get("/acts/next?crime=robo&days=7");
+  expect(next.places).toMatchObject([
+    { ubigeo: "130102", acts: 36, recent: 12, crime: { name: "robo" } },
+    { ubigeo: "130101", acts: 20, recent: 20, group: null },
+  ]);
+  expect(next.unplaced).toBe(4);
+  // Nothing pointed at Trujillo before its rise.
+  expect(next.check).toEqual({ found: 36, acts: 56, named: 1 });
+  expect(next.districts).toBe(3);
+
+  const viru = await get("/acts/next?crime=robo&place=1312");
+  expect(viru).toEqual({ places: [], unplaced: 0, districts: 1, check: null });
+});
+
 test("a period is counted beside as many days just before it", async () => {
   const { news, get } = site();
   // A date after the story came out is the reader's mistake.

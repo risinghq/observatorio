@@ -1,10 +1,9 @@
 import { Fragment, useContext } from "react";
 
 import type { Count } from "../api.ts";
-import { crimeName } from "../format.ts";
+import { crimeName, plural } from "../format.ts";
 import { Link } from "../Link.tsx";
-import { CountMap } from "../map/CountMap.tsx";
-import { areaCounts, PlacesContext } from "../places.ts";
+import { areaCounts, areaName, PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import { Facet } from "./Facet.tsx";
 import css from "./Where.module.css";
@@ -16,25 +15,31 @@ const REPORTED: Record<string, string> = {
   secuestro: "Secuestro",
   estafa: "Estafa",
 };
-const TITLES: Record<number, string> = {
-  0: "Departamentos",
-  2: "Provincias",
-  4: "Distritos",
+/** What the list holds, by the digits of the place in view. */
+const LEVELS: Record<number, { title: string; one: string }> = {
+  0: { title: "Departamentos", one: "el departamento" },
+  2: { title: "Provincias", one: "la provincia" },
+  4: { title: "Distritos", one: "el distrito" },
 };
 
-/** Where: a map and the same counts as a list, one level below the place. */
+/** Where: the acts in each part of the place. */
 export function Where({
   counts,
   total,
-  query: { place = "", crime = "" },
+  query,
   onPick,
 }: {
-  counts: Count[] | null;
+  counts: Count[];
+  /** The acts behind `counts`, with those whose place nobody states. */
   total: number;
   query: Query;
   onPick: (place: string) => void;
 }) {
   const places = useContext(PlacesContext);
+  const { place = "", crime = "" } = query;
+  const level = LEVELS[Math.min(place.length, 4)]!;
+  const areas = areaCounts(counts, place);
+  const unplaced = total - areas.reduce((sum, [, n]) => sum + n, 0);
   const above = [2, 4]
     .filter((digits) => digits < place.length)
     .map((digits) => place.slice(0, digits));
@@ -63,20 +68,28 @@ export function Where({
           </>
         )}
       </nav>
-      <CountMap counts={counts} total={total} place={place} onPick={onPick} />
       <Facet
-        title={TITLES[Math.min(place.length, 4)]!}
-        rows={areaCounts(counts ?? [], place).map(([code, count]) => ({
+        title={level.title}
+        rows={areas.map(([code, count]) => ({
           value: code,
-          label: places.get(code) ?? code,
+          label: areaName(places, code),
           count,
         }))}
         chosen={place}
         // Letting a district go leaves its province, not the country.
         onPick={(code) => onPick(code || place.slice(0, 4))}
       />
+      {unplaced > 0 && (
+        <p className={css.aside}>
+          {plural(unplaced, "hecho", "hechos")} sin contar aquí: la noticia no
+          dice {level.one}.
+        </p>
+      )}
+      <p className={css.aside}>
+        <Link to={{ page: "donde", query }}>Dónde puede repetirse</Link>
+      </p>
       {REPORTED[crime] && (
-        <p className={css.official}>
+        <p className={css.aside}>
           <Link
             to={{
               page: "mapa",

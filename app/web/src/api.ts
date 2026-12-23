@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import type { GroupRef } from "../../src/news/acts-query.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
 import type { People } from "../../src/news/incidents.ts";
+import type { Next } from "../../src/news/next.ts";
 import type { Relation } from "../../src/news/relations.ts";
 import { request, type Role, type User } from "./auth/session.ts";
 
 /** A value and how many acts hold it, most first. */
 export type Count = [value: string, acts: number];
 
-export type { GroupRef };
+export type { GroupRef, Next };
 
 export type Act = {
   id: number;
