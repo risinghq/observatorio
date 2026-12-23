@@ -22,6 +22,9 @@ if (!config.siteOrigin)
 const news = new NewsStore(config.newsDbPath, "2025-01-01").db;
 createIncidentTables(news);
 createActTables(news);
+// The collector and the reader wait minutes for a lock. Here a wait stops every
+// page, so an analyst's change fails sooner.
+news.exec("PRAGMA busy_timeout = 10000");
 
 // The web build is read once, so a deploy that rewrites it cannot take a file
 // from under a page this process already served.
