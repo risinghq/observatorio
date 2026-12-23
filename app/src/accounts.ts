@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 
+import { createDeskTables } from "./desk.ts";
 import type { Credential } from "./passkeys.ts";
 import { newToken, tokenHash } from "./secrets.ts";
 
@@ -59,6 +60,7 @@ export function openAccounts(path: string): Database {
     "PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;",
   );
   db.exec(SCHEMA);
+  createDeskTables(db);
   return db;
 }
 

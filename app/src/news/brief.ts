@@ -2,6 +2,7 @@ import type { Database, SQLQueryBindings } from "bun:sqlite";
 
 import {
   actFilter,
+  idList,
   withGroups,
   type ActQuery,
   type ActRow,
@@ -9,9 +10,10 @@ import {
 import { OFFICIAL } from "./sources.ts";
 
 const ACTS = 5;
+const CHOSEN = 100;
 const SOURCES_EACH = 2;
 /** Deaths, then kidnappings, then attacks, whatever the press made of them. */
-const GRAVITY = `CASE
+export const GRAVITY = `CASE
   WHEN crime IN ('homicidio', 'sicariato') OR json_extract(people, '$.muertos') > 0 THEN 0
   WHEN crime = 'secuestro' THEN 1
   WHEN outcome = 'ataque' AND crime IN ('ataque_armado', 'extorsion', 'terrorismo') THEN 2
@@ -21,17 +23,17 @@ export type BriefSource = { outlet: string; url: string; published: string };
 
 /**
  * The acts a brief tells, the gravest first and then the most reported, with
- * the stories that back them. `sin` lists the acts its writer left out.
+ * the stories that back them. `sin` lists the acts its writer left out. With
+ * `hechos` the writer chose the acts, so it tells them all.
  */
 export function briefActs(db: Database, q: ActQuery) {
   const { where, args } = actFilter(q);
-  const out = (q.sin ?? "").split(",").map(Number).filter(Boolean);
   const acts = db
     .query<ActRow, SQLQueryBindings[]>(
       `SELECT * FROM acts WHERE ${where} AND id NOT IN (SELECT value FROM json_each(?))
-       ORDER BY ${GRAVITY}, stories DESC, date DESC, id LIMIT ${ACTS}`,
+       ORDER BY ${GRAVITY}, stories DESC, date DESC, id LIMIT ?`,
     )
-    .all(...args, JSON.stringify(out));
+    .all(...args, JSON.stringify(idList(q.sin)), q.hechos ? CHOSEN : ACTS);
   return withGroups(db, acts).map((act) => ({
     ...act,
     sources: mainSources(db, act.id),

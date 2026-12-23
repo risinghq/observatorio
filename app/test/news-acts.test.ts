@@ -92,6 +92,7 @@ const STORIES: [string, Partial<Incident>][] = [
     "2026-05-20",
     {
       district: "El Porvenir",
+      weapon: "fusil",
       summary:
         "Un ataque armado contra una vivienda de Río Seco dejó cuatro muertos y un herido.",
     },
@@ -787,7 +788,7 @@ test("the next places are those with most acts, tried on the months before", asy
 test("a period is counted beside as many days just before it", async () => {
   const { news, get } = site();
   // A date after the story came out is the reader's mistake.
-  addStory(news, 5, "2026-03-01", { date: "2027-03-01", crime: "robo" });
+  addStory(news, 5, "2026-03-01", { date: "2027-03-01", crime: "trata" });
   buildActs(news, PLACES);
   news.exec(
     `DELETE FROM readings;
@@ -804,7 +805,7 @@ test("a period is counted beside as many days just before it", async () => {
     read: [2, 0],
     compared: [0, 50],
   });
-  expect(before.crimes.map(([crime]: any) => crime)).toContain("robo");
+  expect(before.crimes.map(([crime]: any) => crime)).toContain("trata");
   expect(before.groups).toContainEqual({
     id: expect.any(Number),
     name: "Los Ejemplos del Norte",
@@ -821,11 +822,11 @@ test("a period is counted beside as many days just before it", async () => {
 test("the days before count only what the press had told by then", async () => {
   const { news, get } = site();
   // With days=2 the period is three days long, and the one before ends 3 days ago.
-  addStory(news, 5, dayAgo(4), { date: dayAgo(4), crime: "robo" });
+  addStory(news, 5, dayAgo(4), { date: dayAgo(4), crime: "trata" });
   addStory(news, 6, dayAgo(1), { date: dayAgo(4), crime: "secuestro" });
   buildActs(news, PLACES);
   const { before } = await get("/acts/summary?days=2");
-  expect(before.crimes).toEqual([["robo", 1]]);
+  expect(before.crimes).toEqual([["trata", 1]]);
 
   // A period that ended three days ago has had that much later news itself.
   const past = `from=${dayAgo(3)}&to=${dayAgo(3)}`;

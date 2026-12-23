@@ -275,7 +275,19 @@ CREATE INDEX IF NOT EXISTS incident_groups_name ON incident_groups (name);
 
 export function createIncidentTables(db: Database) {
   db.exec(SCHEMA);
-  addColumns(db, "readings", { model: "TEXT", version: "INTEGER" });
+  addColumns(db, "readings", {
+    model: "TEXT",
+    version: "INTEGER",
+    // A later version reads the story again, and that is no news to anyone.
+    first_read: "TEXT",
+  });
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS readings_first ON readings (first_read) WHERE first_read IS NOT NULL",
+  );
+  // The check spares every later start the write lock.
+  const undated = "WHERE first_read IS NULL AND version IS NOT NULL";
+  if (db.query(`SELECT 1 FROM readings ${undated} LIMIT 1`).get())
+    db.exec(`UPDATE readings SET first_read = read_at ${undated}`);
   addColumns(db, "incidents", {
     target: "TEXT",
     spot: "TEXT",
@@ -442,7 +454,8 @@ export class IncidentReader {
         found += reading.incidents.length;
         this.db
           .query(
-            "UPDATE readings SET status = 'read', read_at = ?, model = ?, version = ? WHERE article_id = ?",
+            `UPDATE readings SET status = 'read', read_at = ?1, model = ?2, version = ?3,
+             first_read = coalesce(first_read, ?1) WHERE article_id = ?4`,
           )
           .run(new Date().toISOString(), model, READING_VERSION, id);
       }

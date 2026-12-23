@@ -2,6 +2,7 @@ import type { Database, SQLQueryBindings } from "bun:sqlite";
 
 import type { Arms } from "./arms.ts";
 import type { People } from "./incidents.ts";
+import { ORGANISED } from "./organised.ts";
 
 export type Act = {
   id: number;
@@ -45,6 +46,10 @@ export function matchQuery(q: string): string | null {
 export type ActQuery = Record<string, string | undefined>;
 type Filter = { where: string; args: SQLQueryBindings[] };
 
+/** The acts an address lists: "12,40". */
+export const idList = (ids = ""): number[] =>
+  ids.split(",").map(Number).filter(Number.isSafeInteger).filter(Boolean);
+
 /** Peru keeps UTC-5 all year. */
 const LIMA = 5 * 3_600_000;
 
@@ -82,6 +87,13 @@ export const RELATION = `CASE
   WHEN 'victima' IN (mine.role, other.role) THEN 'rival'
   ELSE 'junto' END`;
 
+/**
+ * Whether the acts outside organised crime stay out. A reader who names a
+ * crime, a group, words or the acts themselves gets all that match.
+ */
+const organisedOnly = (q: ActQuery) =>
+  !(q.todo || q.crime || q.group || q.q || q.hechos);
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -89,6 +101,14 @@ export function actFilter(q: ActQuery): Filter {
     conds.push(cond);
     args.push(...values);
   };
+  if (organisedOnly(q)) add(ORGANISED);
+  // An act joined to another since it was chosen is found there.
+  if (q.hechos)
+    add(
+      `acts.id IN (SELECT coalesce(into_id, id) FROM act_ids
+       WHERE id IN (SELECT value FROM json_each(?)))`,
+      JSON.stringify(idList(q.hechos)),
+    );
   if (q.crime) add("acts.crime = ?", q.crime);
   if (q.target) add("acts.target = ?", q.target);
   if (q.state) add(`${STATE} = ?`, q.state);
