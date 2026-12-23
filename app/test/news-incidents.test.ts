@@ -12,6 +12,9 @@ const PAD = " El caso sigue en curso.".repeat(12);
 const incident: Incident = {
   crime: "extorsion",
   outcome: "captura",
+  evidence: "a fines de febrero",
+  happened: "2026-02",
+  news: "paso",
   date: "2026-03-02",
   department: "La Libertad",
   province: "Trujillo",
@@ -63,13 +66,16 @@ test("crime stories become incidents, and a skipped story is asked again", async
   expect(
     db
       .query(
-        "SELECT article_id, crime, date, province, district, people, name, role FROM incidents JOIN incident_groups ON incident_id = id",
+        "SELECT article_id, crime, happened, evidence, news, date, province, district, people, name, role FROM incidents JOIN incident_groups ON incident_id = id",
       )
       .all(),
   ).toEqual([
     {
       article_id: 1,
       crime: "extorsion",
+      happened: "2026-02",
+      evidence: "a fines de febrero",
+      news: "paso",
       date: "2026-03-02",
       province: "Trujillo",
       district: null,

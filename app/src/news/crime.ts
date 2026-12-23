@@ -18,6 +18,9 @@ export type Telling = {
   target: string | null;
   spot: string | null;
   people: string | null;
+  /** What the reader answers since its fourth version; null before it. */
+  happened: string | null;
+  news: string | null;
 };
 
 const DAY = 86_400_000;
@@ -68,6 +71,8 @@ function fullest(told: Telling[]): Telling {
  * an old arrest.
  */
 function isFresh(told: Telling[]): boolean {
+  const answered = told.filter((i) => i.news);
+  if (answered.length) return answered.some((i) => i.news !== "recuerdo");
   const old = told.filter((i) => namedYear(i.summary, i.published));
   return old.length * 5 >= told.length
     ? old.some((i) => !recallsStep(i.summary))

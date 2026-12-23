@@ -1,0 +1,5413 @@
+[
+  {
+    "id": 278781,
+    "published": "2025-06-06",
+    "facts": [
+      {
+        "what": "Prisión preventiva de 18 meses para acusado de extorsionar a mujeres periodistas con mensajes sexuales",
+        "main": true,
+        "crimes": ["extorsion", "violencia_sexual", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 307877,
+    "published": "2025-01-22",
+    "facts": [
+      {
+        "what": "Capturan a cinco presuntos implicados en atentado contra sede del Ministerio Público en Trujillo",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 260967,
+    "published": "2025-05-30",
+    "facts": [
+      {
+        "what": "Hombre estrangula a su expareja en su vivienda e intenta quemar el cuerpo",
+        "main": true,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "nuevo",
+        "happened": "2025-05-25",
+        "department": "Arequipa",
+        "province": "Arequipa",
+        "district": "La Joya",
+        "groups": []
+      },
+      {
+        "what": "Maltratos previos del agresor a su expareja, denunciados 15 veces ante la policía",
+        "main": false,
+        "crimes": ["violencia_familiar"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 267035,
+    "published": "2025-05-06",
+    "facts": [
+      {
+        "what": "Secuestro y asesinato de 13 mineros en Pataz",
+        "main": false,
+        "crimes": ["homicidio", "secuestro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 270773,
+    "published": "2025-04-16",
+    "facts": [
+      {
+        "what": "Cadena perpetua para feminicida y 35 años para su sobrino por asesinato en Sauce",
+        "main": true,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "paso",
+        "happened": "2023-04-25",
+        "department": "San Martín",
+        "province": "San Martín",
+        "district": "Sauce",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 203763,
+    "published": "2025-10-24",
+    "facts": [
+      {
+        "what": "Artista urbano muerto por disparo policial y otro herido durante protesta en Lima",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2025-10-15",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 513693,
+    "published": "2025-02-11",
+    "facts": [
+      {
+        "what": "Asesinato a manos de sicarios de un excongresista y un acompañante; una mujer herida",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-02",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Unas 50 personas invadieron terreno de una concesión minera en Carabayllo",
+        "main": false,
+        "crimes": ["otro"],
+        "news": "recuerdo",
+        "happened": "2020-11-23",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Carabayllo",
+        "groups": []
+      },
+      {
+        "what": "Denuncia por daños materiales en el mismo predio minero de Carabayllo",
+        "main": false,
+        "crimes": ["otro"],
+        "news": "recuerdo",
+        "happened": "2021",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Carabayllo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 205073,
+    "published": "2025-10-16",
+    "facts": [
+      {
+        "what": "Disparo contra un manifestante en marcha del Cercado de Lima; habrían identificado al autor",
+        "main": true,
+        "crimes": ["ataque_armado", "homicidio"],
+        "news": "paso",
+        "happened": "2025-10-15",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Actos vandálicos y agresiones a unos 80 policías durante la protesta en Lima",
+        "main": false,
+        "crimes": ["otro"],
+        "news": "nuevo",
+        "happened": "2025-10-15",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 461909,
+    "published": "2025-08-14",
+    "facts": [
+      {
+        "what": "Doble crimen de un expolicía y su sobrino en San Jacinto; hay un detenido",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "paso",
+        "happened": "2025-08-12",
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Nepeña",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 251953,
+    "published": "2025-09-23",
+    "facts": [
+      {
+        "what": "Sicarios asesinan a balazos a conductor de colectivo frente a pasajeros en el Callao",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-09-22",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 396319,
+    "published": "2025-08-14",
+    "facts": [
+      {
+        "what": "Capturan a sospechoso de asesinar a suboficial de policía durante persecución en Los Olivos",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": "2025-08",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Los Olivos",
+        "groups": []
+      },
+      {
+        "what": "Suboficial abatido al intentar frustrar robo de camión de abarrotes en La Victoria",
+        "main": false,
+        "crimes": ["homicidio", "robo"],
+        "news": "recuerdo",
+        "happened": "2025-08",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "La Victoria",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 96567,
+    "published": "2025-05-07",
+    "facts": [
+      {
+        "what": "Trece mineros hallados asesinados a balazos en Pataz",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2025-05",
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 513713, "published": "2025-02-11", "facts": [] },
+  {
+    "id": 245155,
+    "published": "2025-09-13",
+    "facts": [
+      {
+        "what": "Confirman 35 años de prisión a coautor del asesinato a tiros de un obrero",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": "2024-01-26",
+        "department": "Piura",
+        "province": "Sullana",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 510665,
+    "published": "2025-03-28",
+    "facts": [
+      {
+        "what": "Extorsionan a grupo musical en vivo por radio y amenazan a otros artistas",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-03",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Cantante relata extorsión y explosivos en un evento, por lo que dejó de trabajar",
+        "main": false,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 203383,
+    "published": "2025-12-24",
+    "facts": [
+      {
+        "what": "Detienen a policía por liberar irregularmente a un detenido que debía seguir bajo custodia",
+        "main": true,
+        "crimes": ["otro", "corrupcion"],
+        "news": "nuevo",
+        "happened": "2025-12",
+        "department": "Piura",
+        "province": "Sullana",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Intervienen a dos jóvenes con marihuana, pasta básica, municiones y cartuchos de dinamita",
+        "main": false,
+        "crimes": ["trafico_drogas", "trafico_armas"],
+        "news": "recuerdo",
+        "happened": "2025-12-20",
+        "department": "Piura",
+        "province": "Sullana",
+        "district": "Querecotillo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 268943,
+    "published": "2025-04-26",
+    "facts": [
+      {
+        "what": "Incautan inmueble vinculado a trata de personas y favorecimiento a la prostitución",
+        "main": true,
+        "crimes": ["trata"],
+        "news": "paso",
+        "happened": "2022-08",
+        "department": "Puno",
+        "province": "Puno",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 463775,
+    "published": "2025-05-13",
+    "facts": [
+      {
+        "what": "Disparos en enfrentamiento frente a terminal; hallan arma de fuego y detienen a dos",
+        "main": true,
+        "crimes": ["ataque_armado", "trafico_armas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Áncash",
+        "province": "Yungay",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 506977,
+    "published": "2025-07-24",
+    "facts": [
+      {
+        "what": "Operativo contra minería ilegal en Palpa incauta explosivos y maquinaria por S/144 millones",
+        "main": true,
+        "crimes": ["mineria_ilegal"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Ica",
+        "province": "Palpa",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 199755,
+    "published": "2025-11-04",
+    "facts": [
+      {
+        "what": "Feminicidio de universitaria de 22 años; dictan prisión preventiva contra su expareja prófuga",
+        "main": true,
+        "crimes": ["homicidio", "violencia_familiar", "secuestro"],
+        "news": "paso",
+        "happened": "2025-04-12",
+        "department": "Ayacucho",
+        "province": "Huamanga",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Expareja amenazó con arma a la joven e intentó llevársela de su vivienda",
+        "main": false,
+        "crimes": ["secuestro", "violencia_familiar"],
+        "news": "recuerdo",
+        "happened": "2024-10",
+        "department": "Junín",
+        "province": "Chupaca",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Expareja volvió a atacar a la joven, que logró escapar",
+        "main": false,
+        "crimes": ["violencia_familiar"],
+        "news": "recuerdo",
+        "happened": "2024-12",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 297437,
+    "published": "2025-02-09",
+    "facts": [
+      {
+        "what": "Joven violada y estrangulada en botica de Cerro Colorado; sospechoso capturado en Juliaca confiesa",
+        "main": true,
+        "crimes": ["homicidio", "violencia_sexual"],
+        "news": "paso",
+        "happened": "2025-02-05",
+        "department": "Arequipa",
+        "province": "Arequipa",
+        "district": "Cerro Colorado",
+        "groups": []
+      },
+      {
+        "what": "Detienen en Juliaca a sospechoso de feminicidio con 80 gramos de marihuana",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": "2025-02-06",
+        "department": "Puno",
+        "province": "San Román",
+        "district": "Juliaca",
+        "groups": []
+      },
+      {
+        "what": "Estudiante de la UNSA acuchillada dentro del campus por su pareja",
+        "main": false,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "recuerdo",
+        "happened": "2023",
+        "department": "Arequipa",
+        "province": "Arequipa",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 323281,
+    "published": "2025-04-02",
+    "facts": [
+      {
+        "what": "Asesinato de un hombre en Chimbote por presunto ajuste de cuentas",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Chimbote",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 38331,
+    "published": "2025-11-17",
+    "facts": [
+      {
+        "what": "Adolescente de 17 años hallada muerta en descampado de Ancón; tres detenidos",
+        "main": true,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "nuevo",
+        "happened": "2025-11",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Ancón",
+        "groups": []
+      },
+      {
+        "what": "Incautan un kilo de marihuana a tres detenidos por presunto feminicidio",
+        "main": false,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": "2025-11",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 39913,
+    "published": "2025-10-28",
+    "facts": [
+      {
+        "what": "Extorsionadores matan a balazos a conductor de combi en la avenida Gambetta",
+        "main": false,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "nuevo",
+        "happened": "2025-10-27",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 265949, "published": "2025-04-28", "facts": [] },
+  {
+    "id": 263133,
+    "published": "2025-11-02",
+    "facts": [
+      {
+        "what": "Matan a balazos a dos amigos en el malecón de Puerto Malabrigo",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "nuevo",
+        "happened": "2025-10-31",
+        "department": "La Libertad",
+        "province": "Ascope",
+        "district": "Rázuri",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 75631,
+    "published": "2025-12-27",
+    "facts": [
+      {
+        "what": "Capturan a sospechoso de robar el arma de reglamento de un suboficial abatido",
+        "main": true,
+        "crimes": ["robo", "otro"],
+        "news": "paso",
+        "happened": "2025-08-03",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "La Victoria",
+        "groups": []
+      },
+      {
+        "what": "Suboficial muere de un disparo en la cabeza durante enfrentamiento con delincuentes",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2025-08-03",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "La Victoria",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 291717,
+    "published": "2025-08-07",
+    "facts": [
+      {
+        "what": "Fiscalía investiga presunta colusión en adjudicación del Hospital Arakaki e incauta documentos",
+        "main": true,
+        "crimes": ["corrupcion"],
+        "news": "paso",
+        "happened": null,
+        "department": "Junín",
+        "province": "Huancayo",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Denuncias por licitaciones irregulares a empresas vinculadas siguen sin avances en La Libertad",
+        "main": true,
+        "crimes": ["corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 218007,
+    "published": "2025-10-20",
+    "facts": [
+      {
+        "what": "Hallan muertos a hombre, mujer y niña en departamento; ella sería la autora",
+        "main": true,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "nuevo",
+        "happened": "2025-10",
+        "department": "Tacna",
+        "province": "Tacna",
+        "district": "Coronel Gregorio Albarracín Lanchipa",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 502599, "published": "2025-11-08", "facts": [] },
+  { "id": 515983, "published": "2025-01-22", "facts": [] },
+  { "id": 81559, "published": "2025-10-15", "facts": [] },
+  {
+    "id": 220069,
+    "published": "2025-12-16",
+    "facts": [
+      {
+        "what": "Asesinan de 14 balazos a imitador de televisión cuando ingresaba a su vivienda",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2025-12-15",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Puente Piedra",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 463073,
+    "published": "2025-06-17",
+    "facts": [
+      {
+        "what": "Sujetos armados atacan a militares y policías en operativo con incautación; un policía herido",
+        "main": true,
+        "crimes": ["ataque_armado", "trafico_armas", "mineria_ilegal"],
+        "news": "nuevo",
+        "happened": "2025-06",
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Hallan dinamita, fusiles de guerra, miniuzi y municiones en socavones y viviendas de Pataz",
+        "main": false,
+        "crimes": ["trafico_armas", "mineria_ilegal", "ataque_armado"],
+        "news": "recuerdo",
+        "happened": "2025-06",
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Detienen a siete presuntos integrantes de banda criminal implicados en un presunto secuestro",
+        "main": false,
+        "crimes": ["secuestro", "mineria_ilegal", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": null,
+        "groups": ["Los Pulpos"]
+      }
+    ]
+  },
+  {
+    "id": 330071,
+    "published": "2025-03-20",
+    "facts": [
+      {
+        "what": "Capturan a cuatro integrantes de banda de extorsionadores con armas, dinamita y marihuana",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas", "trafico_drogas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Los Mexicanos"]
+      }
+    ]
+  },
+  {
+    "id": 262687,
+    "published": "2025-08-26",
+    "facts": [
+      {
+        "what": "Extorsionadores exigen 18 mil soles a colegio y amenazan a alumnos y profesores",
+        "main": true,
+        "crimes": ["extorsion"],
+        "news": "nuevo",
+        "happened": "2025-08",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Juan de Lurigancho",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 485797,
+    "published": "2025-09-24",
+    "facts": [
+      {
+        "what": "Capturan en Paraguay al presunto cabecilla de banda dedicada a extorsión, secuestro y sicariato",
+        "main": true,
+        "crimes": [
+          "extorsion",
+          "sicariato",
+          "secuestro",
+          "homicidio",
+          "trafico_drogas"
+        ],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos del Cono Norte"]
+      }
+    ]
+  },
+  {
+    "id": 273939,
+    "published": "2025-09-30",
+    "facts": [
+      {
+        "what": "Megaoperativo captura a 16 presuntos integrantes de organización de extorsión y sicariato, incluidos dos policías",
+        "main": true,
+        "crimes": ["extorsion", "sicariato", "trafico_armas", "corrupcion"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": ["Los Letales del Norte"]
+      }
+    ]
+  },
+  {
+    "id": 218107,
+    "published": "2025-10-11",
+    "facts": [
+      {
+        "what": "Requisa simultánea en cuatro penales halla celulares usados para extorsionar, armas punzocortantes y droga",
+        "main": true,
+        "crimes": ["extorsion", "trafico_drogas", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 285195,
+    "published": "2025-06-08",
+    "facts": [
+      {
+        "what": "Capturan en Bolivia y trasladan al Perú a pareja de cabecilla de red extorsiva",
+        "main": true,
+        "crimes": ["extorsion", "sicariato", "lavado"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos del Cono Norte"]
+      }
+    ]
+  },
+  {
+    "id": 241925,
+    "published": "2025-06-30",
+    "facts": [
+      {
+        "what": "Fiscalía investiga red que estafó unos 200 millones de dólares a banco con empresas fantasma",
+        "main": true,
+        "crimes": ["estafa", "lavado", "corrupcion", "otro"],
+        "news": "paso",
+        "happened": "2018",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Prófugo del fraude bancario amenaza por WhatsApp a la fiscal del caso",
+        "main": true,
+        "crimes": ["otro", "extorsion"],
+        "news": "nuevo",
+        "happened": "2025-06",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 284281,
+    "published": "2025-03-21",
+    "facts": [
+      {
+        "what": "Muerte de cantante de agrupación de cumbia que motivó marchas contra la inseguridad",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 310849,
+    "published": "2025-06-01",
+    "facts": [
+      {
+        "what": "Capturan en flagrancia a dos sujetos que robaban a cuatro adolescentes en Huanchaco",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2025-06-01",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": "Huanchaco",
+        "groups": ["Los Secos del Mal"]
+      }
+    ]
+  },
+  { "id": 271729, "published": "2025-05-12", "facts": [] },
+  { "id": 277481, "published": "2025-04-10", "facts": [] },
+  {
+    "id": 416765,
+    "published": "2025-04-06",
+    "facts": [
+      {
+        "what": "Dos sicarios asesinan a balazos a conductor de bus en ruta en Los Olivos",
+        "main": false,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-04-04",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Los Olivos",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 243403,
+    "published": "2025-07-09",
+    "facts": [
+      {
+        "what": "Mujer fue víctima de tortura y violación sexual cometidas por policías",
+        "main": false,
+        "crimes": ["violencia_sexual", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 287079,
+    "published": "2025-08-21",
+    "facts": [
+      {
+        "what": "Trabajador y su perro frustran asalto armado de dos delincuentes en un grifo",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2025-08-20",
+        "department": "San Martín",
+        "province": "Bellavista",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 251199,
+    "published": "2025-08-06",
+    "facts": [
+      {
+        "what": "Pistoleros matan a balazos a una joven madre en una fiesta y hieren a dos",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-08-05",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": "La Esperanza",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 316695,
+    "published": "2025-05-08",
+    "facts": [
+      {
+        "what": "Sicarios asesinan a un padre de familia en un pueblo joven de Chiclayo",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lambayeque",
+        "province": "Chiclayo",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "La víctima había sido detenida dos semanas antes, acusada de microcomercializar droga",
+        "main": false,
+        "crimes": ["trafico_drogas"],
+        "news": "recuerdo",
+        "happened": "2025-04",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 209095,
+    "published": "2025-12-11",
+    "facts": [
+      {
+        "what": "Fuga de un reo del penal de Piura (ex Río Seco)",
+        "main": false,
+        "crimes": ["otro", "corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Piura",
+        "province": "Piura",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Dos internos del penal de Piura salieron a un banco acompañados por agentes del INPE",
+        "main": false,
+        "crimes": ["corrupcion", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Piura",
+        "province": "Piura",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 254439,
+    "published": "2025-06-17",
+    "facts": [
+      {
+        "what": "Dirigentes de Juliaca piden justicia a un año del asesinato de una dirigente",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2024-06-17",
+        "department": "Puno",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Denuncian que alumnos de escuela policial pagan obras para evitar castigos",
+        "main": false,
+        "crimes": ["corrupcion", "otro"],
+        "news": "paso",
+        "happened": "2025-03",
+        "department": "Junín",
+        "province": "Huancayo",
+        "district": "Pilcomayo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 268257,
+    "published": "2025-04-28",
+    "facts": [
+      {
+        "what": "Prisión preventiva para cinco policías acusados de exigir S/ 50 mil a comerciantes con contrabando",
+        "main": true,
+        "crimes": ["extorsion", "corrupcion"],
+        "news": "paso",
+        "happened": "2025-04-25",
+        "department": "Puno",
+        "province": "Lampa",
+        "district": "Santa Lucía",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 251735,
+    "published": "2025-08-28",
+    "facts": [
+      {
+        "what": "Sospechoso del asesinato de una peruana en EE.UU. se entrega y es detenido en Surco",
+        "main": true,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Denuncia por violencia contra el padre de los menores, con medidas de protección para ellos",
+        "main": false,
+        "crimes": ["violencia_familiar"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 58235, "published": "2025-02-24", "facts": [] },
+  { "id": 506109, "published": "2025-08-28", "facts": [] },
+  {
+    "id": 279451,
+    "published": "2025-04-29",
+    "facts": [
+      {
+        "what": "Tres hombres armados asaltan un grifo en la carretera Piura-Paita y roban una camioneta",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2025-04-28",
+        "department": "Piura",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 334997, "published": "2025-02-18", "facts": [] },
+  {
+    "id": 246977,
+    "published": "2025-09-08",
+    "facts": [
+      {
+        "what": "Dictan cadena perpetua a hombre por violación sexual de una menor de 12 años",
+        "main": true,
+        "crimes": ["violencia_sexual"],
+        "news": "paso",
+        "happened": "2020-08",
+        "department": "Piura",
+        "province": "Sullana",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 239471,
+    "published": "2025-07-31",
+    "facts": [
+      {
+        "what": "Delincuentes llegados de Lima asaltan una joyería en Cusco durante el feriado patrio",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2025-07",
+        "department": "Cusco",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Contraloría investiga millonarios contratos de obras del Gobierno Regional",
+        "main": false,
+        "crimes": ["corrupcion"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 35001,
+    "published": "2025-12-02",
+    "facts": [
+      {
+        "what": "Asaltan a militantes de un partido que iban en vehículo partidario en un grifo",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 501983,
+    "published": "2025-12-17",
+    "facts": [
+      {
+        "what": "Suboficial de la PNP balea en el abdomen a joven barbero durante persecución",
+        "main": true,
+        "crimes": ["ataque_armado", "homicidio", "otro"],
+        "news": "paso",
+        "happened": "2025-12-10",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Presunto robo del teléfono celular de un suboficial de la PNP",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": "2025-12-10",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 245353,
+    "published": "2025-07-13",
+    "facts": [
+      {
+        "what": "Decenas de muertes en protestas, investigadas como presunta represión policial y militar",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2022-12",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 99873,
+    "published": "2025-04-11",
+    "facts": [
+      {
+        "what": "Balean a conductor de camioneta de transporte público horas antes del paro",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-04",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 293491,
+    "published": "2025-02-21",
+    "facts": [
+      {
+        "what": "Hallan y destruyen avioneta siniestrada presuntamente vinculada al narcotráfico junto a pista clandestina",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": "2025-02-20",
+        "department": "Huánuco",
+        "province": "Leoncio Prado",
+        "district": "José Crespo y Castillo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 301359,
+    "published": "2025-07-08",
+    "facts": [
+      {
+        "what": "Detienen a dos policías y otra persona con 90 kilos de marihuana en vehículo",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Áncash",
+        "province": "Huaraz",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 246359,
+    "published": "2025-12-19",
+    "facts": [
+      {
+        "what": "Policía detiene a mujer con 14 kilos de marihuana en vivienda-bodega de Trujillo",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 410693,
+    "published": "2025-05-16",
+    "facts": [
+      {
+        "what": "Capturan a dos presuntos extorsionadores de colegios, clínicas y comercios en San Juan de Lurigancho",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Juan de Lurigancho",
+        "groups": ["Las hienas del 10"]
+      }
+    ]
+  },
+  {
+    "id": 290285,
+    "published": "2025-08-11",
+    "facts": [
+      {
+        "what": "Detonan explosivo frente a restaurante y dejan carta extorsiva en Víctor Larco",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": "2025-08-11",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": "Víctor Larco Herrera",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 519161,
+    "published": "2025-01-17",
+    "facts": [
+      {
+        "what": "Asesinato de extrabajadora del Congreso que viajaba en un taxi",
+        "main": false,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 55015,
+    "published": "2025-03-25",
+    "facts": [
+      {
+        "what": "Encapuchado mata a tiros a mujer durante misa familiar en su vivienda de Ancón",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2025-03-22",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Ancón",
+        "groups": []
+      },
+      {
+        "what": "Asesinato del esposo de la víctima, trabajador de construcción civil, en Ventanilla",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2024-03",
+        "department": "Callao",
+        "province": "Callao",
+        "district": "Ventanilla",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 331663,
+    "published": "2025-03-10",
+    "facts": [
+      {
+        "what": "Extorsionadores amenazan de muerte a colegio de Comas, que pasa a clases virtuales",
+        "main": true,
+        "crimes": ["extorsion"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 40659, "published": "2025-10-24", "facts": [] },
+  { "id": 298193, "published": "2025-01-27", "facts": [] },
+  {
+    "id": 229497,
+    "published": "2025-08-18",
+    "facts": [
+      {
+        "what": "Corte Suprema confirma condena a conductora de TV por violar la intimidad de exfutbolista",
+        "main": true,
+        "crimes": ["otro"],
+        "news": "paso",
+        "happened": "2019",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Miraflores",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 268009,
+    "published": "2025-04-30",
+    "facts": [
+      {
+        "what": "Masacres durante las protestas contra el gobierno recién asumido",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2022-12",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Caso Rolex que involucra a la presidenta, revelado por la prensa",
+        "main": false,
+        "crimes": ["corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Corrupción de constructoras brasileñas como Odebrecht (caso Lava Jato)",
+        "main": false,
+        "crimes": ["corrupcion", "lavado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 277361,
+    "published": "2025-03-24",
+    "facts": [
+      {
+        "what": "Policía incauta 107 kg de cocaína en camión y detiene a dos personas",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": "2025-03",
+        "department": "Huánuco",
+        "province": "Leoncio Prado",
+        "district": "Rupa-Rupa",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 264195,
+    "published": "2025-12-19",
+    "facts": [
+      {
+        "what": "Dictan ocho meses de prisión preventiva a dos acusados de extorsionar a una discoteca",
+        "main": true,
+        "crimes": ["extorsion"],
+        "news": "paso",
+        "happened": "2025-11",
+        "department": "Arequipa",
+        "province": "Arequipa",
+        "district": "Yanahuara",
+        "groups": ["Los Dandys de la Extorsión"]
+      }
+    ]
+  },
+  {
+    "id": 220913,
+    "published": "2025-10-01",
+    "facts": [
+      {
+        "what": "Disparan contra combi de transporte público en el Callao; muere cobrador y dos quedan heridos",
+        "main": true,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Callao",
+        "province": "Callao",
+        "district": "Carmen de la Legua Reynoso",
+        "groups": []
+      },
+      {
+        "what": "Tres bandas extorsionan a empresa de transporte exigiendo pagos diarios bajo amenazas de muerte",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 503989,
+    "published": "2025-10-20",
+    "facts": [
+      {
+        "what": "Marina destruye 19 dragas y tres campamentos de minería ilegal en el río Nanay",
+        "main": true,
+        "crimes": ["mineria_ilegal"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Loreto",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 330613,
+    "published": "2025-03-16",
+    "facts": [
+      {
+        "what": "Asesinan a cantante de agrupación musical en ataque al bus que la trasladaba",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-03-16",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Juan de Lurigancho",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 246093,
+    "published": "2025-08-12",
+    "facts": [
+      {
+        "what": "Policía detiene a tres presuntos microcomercializadores con marihuana y hongos alucinógenos en Tacna",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Tacna",
+        "province": "Tacna",
+        "district": null,
+        "groups": ["Los Pitufos"]
+      }
+    ]
+  },
+  {
+    "id": 202529,
+    "published": "2025-10-23",
+    "facts": [
+      {
+        "what": "Liberan a suboficial investigado por muerte de rapero en protesta; Fiscalía pide impedimento de salida",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": "2025-10",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 314463,
+    "published": "2025-03-29",
+    "facts": [
+      {
+        "what": "Lanzan bomba lacrimógena y disparan al aire en concierto en Casma, dejando heridos",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-03-24",
+        "department": "Áncash",
+        "province": "Casma",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 297361,
+    "published": "2025-01-30",
+    "facts": [
+      {
+        "what": "Suboficial y cómplice detenidos al exigir S/700 a joven por devolverle su celular robado",
+        "main": true,
+        "crimes": ["extorsion", "corrupcion", "robo"],
+        "news": "nuevo",
+        "happened": "2025-01-27",
+        "department": "Lima",
+        "province": "Huaura",
+        "district": "Huacho",
+        "groups": []
+      },
+      {
+        "what": "Robo del iPhone 13 de una joven en la calle Salaverry",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": "2025-01-26",
+        "department": "Lima",
+        "province": "Huaura",
+        "district": "Huacho",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 428263, "published": "2025-01-25", "facts": [] },
+  {
+    "id": 394229,
+    "published": "2025-08-27",
+    "facts": [
+      {
+        "what": "Allanan casa del hermano de la presidenta y otros inmuebles por presunta organización criminal",
+        "main": true,
+        "crimes": ["corrupcion", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Investigación al hermano de la presidenta por presunta red que copaba prefecturas y subprefecturas",
+        "main": false,
+        "crimes": ["corrupcion", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Waykis en la Sombra"]
+      }
+    ]
+  },
+  {
+    "id": 277477,
+    "published": "2025-04-10",
+    "facts": [
+      {
+        "what": "Informe final del Congreso recomienda archivar denuncia por cohecho contra la presidenta por relojes Rolex",
+        "main": true,
+        "crimes": ["corrupcion"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 428499,
+    "published": "2025-01-23",
+    "facts": [
+      {
+        "what": "Dos sujetos balean y hieren a conductor de bus en servicio en Chorrillos",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "nuevo",
+        "happened": "2025-01",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": []
+      },
+      {
+        "what": "Extorsionadores amenazaron a empresa de transportes exigiendo 50 000 soles para seguir operando",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": "2024-12",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 512001,
+    "published": "2025-06-19",
+    "facts": [
+      {
+        "what": "Identifican a joven venezolana hallada descuartizada en la planta La Atarjea",
+        "main": true,
+        "crimes": ["homicidio", "trata"],
+        "news": "paso",
+        "happened": "2025-06",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de una trabajadora sexual trans en 2023 en circunstancias similares",
+        "main": false,
+        "crimes": ["homicidio", "trata"],
+        "news": "recuerdo",
+        "happened": "2023",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 215209,
+    "published": "2025-12-29",
+    "facts": [
+      {
+        "what": "Menor de 14 años secuestrada en Navidad escapa tras tres días; capturan al presunto agresor",
+        "main": true,
+        "crimes": ["secuestro"],
+        "news": "nuevo",
+        "happened": "2025-12-25",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "La Victoria",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 211777, "published": "2025-11-06", "facts": [] },
+  { "id": 397815, "published": "2025-10-30", "facts": [] },
+  {
+    "id": 462159,
+    "published": "2025-08-01",
+    "facts": [
+      {
+        "what": "Condenan a hermanos gemelos por hurto de extintores en grifos y placa vehicular falsificada",
+        "main": true,
+        "crimes": ["robo", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Nuevo Chimbote",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 203769, "published": "2025-10-24", "facts": [] },
+  {
+    "id": 194223,
+    "published": "2025-12-07",
+    "facts": [
+      {
+        "what": "Sicarios asesinan a periodista en motocicleta y dejan grave a su hermano en Guadalupe",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-12-06",
+        "department": "La Libertad",
+        "province": "Pacasmayo",
+        "district": "Guadalupe",
+        "groups": []
+      },
+      {
+        "what": "Asesinato de un periodista en Ica durante 2025",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2025",
+        "department": "Ica",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de un periodista en Iquitos durante 2025",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2025",
+        "department": "Loreto",
+        "province": "Maynas",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 245115,
+    "published": "2025-12-23",
+    "facts": [
+      {
+        "what": "Alcalde de Chicama denuncia mensajes con amenazas de muerte y pide garantías personales",
+        "main": true,
+        "crimes": ["otro", "extorsion"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Ascope",
+        "district": "Chicama",
+        "groups": []
+      },
+      {
+        "what": "Asesinan a balazos a regidora de Chicama durante actividad social en Sausal",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Ascope",
+        "district": "Chicama",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 517741,
+    "published": "2025-06-28",
+    "facts": [
+      {
+        "what": "Juez declara improcedente pedido fiscal de seis meses de prisión preventiva contra expresidente",
+        "main": true,
+        "crimes": ["corrupcion"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Sendero Luminoso y el MRTA asesinaron a personas homosexuales por serlo",
+        "main": false,
+        "crimes": ["terrorismo", "homicidio"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Sendero Luminoso", "MRTA"]
+      },
+      {
+        "what": "Exgobernador regional del Callao enjuiciado por el caso Los Malditos de Angamos",
+        "main": false,
+        "crimes": ["corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": ["Los Malditos de Angamos"]
+      },
+      {
+        "what": "Juicio pendiente de fallo contra exalcaldesa de Lima, vinculado a Rutas de Lima-Odebrecht",
+        "main": false,
+        "crimes": ["corrupcion", "lavado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 38687,
+    "published": "2025-11-10",
+    "facts": [
+      {
+        "what": "Policía incauta más de seis toneladas de aletas de tiburón y detiene a tres",
+        "main": true,
+        "crimes": ["otro", "contrabando"],
+        "news": "nuevo",
+        "happened": "2025-11-10",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Nueve embarcaciones japonesas desembarcaron ilegalmente más de 17,000 kilos de aletas en el Callao",
+        "main": false,
+        "crimes": ["otro", "contrabando"],
+        "news": "recuerdo",
+        "happened": "2021-01",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 221085,
+    "published": "2025-12-13",
+    "facts": [
+      {
+        "what": "Incautan cinco toneladas de pirotécnicos ilegales en depósito clandestino y detienen a una persona",
+        "main": true,
+        "crimes": ["otro", "trafico_armas", "contrabando"],
+        "news": "nuevo",
+        "happened": "2025-12",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa María del Triunfo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 400631,
+    "published": "2025-07-19",
+    "facts": [
+      {
+        "what": "Delincuentes roban 14 puertas de una vivienda de congresista en Chiclayo",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lambayeque",
+        "province": "Chiclayo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 59017, "published": "2025-02-05", "facts": [] },
+  { "id": 528793, "published": "2025-11-05", "facts": [] },
+  {
+    "id": 299481,
+    "published": "2025-07-14",
+    "facts": [
+      {
+        "what": "Asesinan a balazos a exmilitar de 27 años cerca de su vivienda en Alto Trujillo",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2025-07-13",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": "Alto Trujillo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 462271,
+    "published": "2025-07-26",
+    "facts": [
+      {
+        "what": "Sujeto ingresa a viviendas de urbanización El Carmen y roba laptop y celulares",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2025-07-25",
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Chimbote",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 282133,
+    "published": "2025-07-27",
+    "facts": [
+      {
+        "what": "Matanza de Barrios Altos: 15 personas ejecutadas extrajudicialmente por grupo paramilitar",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "1991",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Grupo Colina"]
+      },
+      {
+        "what": "Secuestro y asesinato de nueve estudiantes y un profesor de La Cantuta",
+        "main": false,
+        "crimes": ["homicidio", "secuestro"],
+        "news": "recuerdo",
+        "happened": "1992",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Grupo Colina"]
+      }
+    ]
+  },
+  { "id": 319047, "published": "2025-03-12", "facts": [] },
+  {
+    "id": 517427,
+    "published": "2025-07-06",
+    "facts": [
+      {
+        "what": "Audiencia de prisión preventiva contra conductor que embistió restaurante en La Molina tras pelea",
+        "main": true,
+        "crimes": ["homicidio", "otro"],
+        "news": "paso",
+        "happened": "2025-07-02",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "La Molina",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 510031,
+    "published": "2025-05-06",
+    "facts": [
+      {
+        "what": "Falsos pasajeros asaltan bus interprovincial y matan de un disparo a una mujer",
+        "main": true,
+        "crimes": ["robo", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-05-06",
+        "department": "Madre de Dios",
+        "province": "Tambopata",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 534285,
+    "published": "2025-02-18",
+    "facts": [
+      {
+        "what": "Declaran improcedente hábeas corpus de exministro condenado por asesinato de periodista en 1988",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": "1988-11-24",
+        "department": "Ayacucho",
+        "province": "Huanta",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 199857,
+    "published": "2026-01-02",
+    "facts": [
+      {
+        "what": "Sicarios matan a balazos a mototaxista en Castilla y hieren a un niño",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-12-30",
+        "department": "Piura",
+        "province": "Piura",
+        "district": "Castilla",
+        "groups": []
+      },
+      {
+        "what": "Sicarios en motocicleta matan a mujer en el exterior de un bar",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-12-30",
+        "department": "Piura",
+        "province": "Piura",
+        "district": "Las Lomas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 476045, "published": "2026-05-16", "facts": [] },
+  { "id": 162865, "published": "2026-03-02", "facts": [] },
+  {
+    "id": 89013,
+    "published": "2026-10-21",
+    "facts": [
+      {
+        "what": "Asesinan a balazos a conductor de empresa de transporte amenazada por extorsionadores",
+        "main": false,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2026-03",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa El Salvador",
+        "groups": []
+      },
+      {
+        "what": "Detienen a dos sujetos con granada y nota extorsiva contra empresa de transporte",
+        "main": false,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "recuerdo",
+        "happened": "2026-09",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 378635,
+    "published": "2026-02-11",
+    "facts": [
+      {
+        "what": "Incautan más de 180 botellas de vinagre presuntamente adulterado en un puesto de mercado de Piura",
+        "main": true,
+        "crimes": ["otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Piura",
+        "province": "Piura",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 82481,
+    "published": "2026-10-09",
+    "facts": [
+      {
+        "what": "Encapuchados disparan dentro de una pollería del Callao y dejan nota extorsiva",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 182445, "published": "2026-10-15", "facts": [] },
+  {
+    "id": 117219,
+    "published": "2026-11-20",
+    "facts": [
+      {
+        "what": "Prisión preventiva de nueve meses para acusado de disparar por la espalda a un agricultor",
+        "main": true,
+        "crimes": ["homicidio", "ataque_armado", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Junín",
+        "province": "Chanchamayo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 131799, "published": "2026-06-11", "facts": [] },
+  { "id": 524093, "published": "2026-06-06", "facts": [] },
+  {
+    "id": 94973,
+    "published": "2026-09-17",
+    "facts": [
+      {
+        "what": "Operativo simultáneo en cinco penales halla celulares, routers, presunta droga y objetos prohibidos",
+        "main": true,
+        "crimes": ["trafico_drogas", "otro"],
+        "news": "nuevo",
+        "happened": "2026-09-17",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 180773,
+    "published": "2026-02-21",
+    "facts": [
+      {
+        "what": "Detienen a policía antidrogas acusado de pedir 10 mil soles para alterar pruebas",
+        "main": true,
+        "crimes": ["corrupcion"],
+        "news": "paso",
+        "happened": null,
+        "department": "Piura",
+        "province": "Sullana",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Dos detenidos por tráfico ilícito de drogas, uno con prisión preventiva",
+        "main": false,
+        "crimes": ["trafico_drogas"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Piura",
+        "province": "Sullana",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 231239,
+    "published": "2026-09-06",
+    "facts": [
+      {
+        "what": "Incautan arma de fuego abastecida y cuatro cartuchos de dinamita en local nocturno",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 98265,
+    "published": "2026-09-11",
+    "facts": [
+      {
+        "what": "Detienen a hombre de 48 años con cuatro municiones y una navaja",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Puno",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Presunta agresión física y psicológica de un hombre contra mujer de 33 años",
+        "main": false,
+        "crimes": ["violencia_familiar", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Puno",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 93494,
+    "published": "2026-12-02",
+    "facts": [
+      {
+        "what": "Dictan siete meses de prisión preventiva a hombre por porte ilegal de revólver",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Ate",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 501093,
+    "published": "2026-01-17",
+    "facts": [
+      {
+        "what": "Interno venezolano muere tras ser herido en una riña dentro del penal",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "nuevo",
+        "happened": "2026-01-16",
+        "department": "Lambayeque",
+        "province": "Chiclayo",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "El interno fallecido estaba recluido por el delito de extorsión",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 111311,
+    "published": "2026-08-27",
+    "facts": [
+      {
+        "what": "Detonan explosivo en vivienda de empresario en Talara, presuntamente por extorsión",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-08-26",
+        "department": "Piura",
+        "province": "Talara",
+        "district": "Pariñas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 6833, "published": "2026-08-31", "facts": [] },
+  {
+    "id": 147407,
+    "published": "2026-07-21",
+    "facts": [
+      {
+        "what": "Piden prisión preventiva para policía por muerte a bala de niño en intervención",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Huaura",
+        "district": "Huacho",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 445341,
+    "published": "2026-01-12",
+    "facts": [
+      {
+        "what": "Fiscalía libera a detenido por presunta posesión de municiones y pasta básica de cocaína",
+        "main": true,
+        "crimes": ["trafico_drogas", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Áncash",
+        "province": "Santa",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Ataque armado contra un hombre, por el que se investiga al mismo detenido",
+        "main": false,
+        "crimes": ["ataque_armado"],
+        "news": "recuerdo",
+        "happened": "2025-12-29",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 167089,
+    "published": "2026-10-08",
+    "facts": [
+      {
+        "what": "Detonan dinamita en puerta de vivienda en Florencia de Mora, presuntamente por extorsión",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-10",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": "Florencia de Mora",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 210681, "published": "2026-03-31", "facts": [] },
+  {
+    "id": 69972,
+    "published": "2026-03-25",
+    "facts": [
+      {
+        "what": "Asesinan a tiros a candidato a diputado en Chorrillos",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2026-03-24",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 373461,
+    "published": "2026-04-22",
+    "facts": [
+      {
+        "what": "Asesinan a tiros a cobrador de combi amenazado por cupos en Santa Luzmila, Comas",
+        "main": true,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-04-21",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 28181, "published": "2026-04-17", "facts": [] },
+  {
+    "id": 346291,
+    "published": "2026-06-25",
+    "facts": [
+      {
+        "what": "Ratifican prisión preventiva a esposo y otros cuatro por asesinato por encargo de pediatra",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "paso",
+        "happened": "2026-04-10",
+        "department": "Piura",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 67757,
+    "published": "2026-12-12",
+    "facts": [
+      {
+        "what": "Balacera deja cuatro heridos, entre ellos una adolescente, cerca de comisaría del Callao",
+        "main": true,
+        "crimes": ["ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-12",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Ataque armado en paradero de Comas mata a mototaxista y hiere a mujer",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2026-12",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      },
+      {
+        "what": "Sicarios acribillan a dos personas en San Martín de Porres",
+        "main": false,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2026-12",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Martín de Porres",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 146245,
+    "published": "2026-04-19",
+    "facts": [
+      {
+        "what": "Detienen a pasajera con 109 celulares sin declarar en el aeropuerto Jorge Chávez",
+        "main": true,
+        "crimes": ["contrabando"],
+        "news": "nuevo",
+        "happened": "2026-04",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 83711,
+    "published": "2026-10-22",
+    "facts": [
+      {
+        "what": "Intervienen a joven y adolescente con nota extorsiva y granada por extorsionar a obreros",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Piura",
+        "province": "Sullana",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 101231,
+    "published": "2026-09-04",
+    "facts": [
+      {
+        "what": "Masacre en Trujillo con supuestos cómplices detenidos, bajo investigación fiscal",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Poder Judicial excarcela a policía que mató de un disparo a niño en Huacho",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": "2026-07",
+        "department": "Lima",
+        "province": "Huaura",
+        "district": "Huacho",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 180827,
+    "published": "2026-10-16",
+    "facts": [
+      {
+        "what": "Dos sujetos en motocicleta balean coaster y hieren a conductor y pasajera",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-10-16",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Juan de Miraflores",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 170635,
+    "published": "2026-02-11",
+    "facts": [
+      {
+        "what": "Detienen a hombre con arma de fuego, municiones y chaleco antibalas en La Rinconada",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Puno",
+        "province": "San Antonio de Putina",
+        "district": "Ananea",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 196479, "published": "2026-04-19", "facts": [] },
+  {
+    "id": 146477,
+    "published": "2026-05-19",
+    "facts": [
+      {
+        "what": "Asesinan a balazos a chofer de la línea 505; extorsionadores se atribuyen el ataque",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-05",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Ate",
+        "groups": ["El Clan del Norte"]
+      }
+    ]
+  },
+  {
+    "id": 381913,
+    "published": "2026-03-11",
+    "facts": [
+      {
+        "what": "Extorsionadores en motocicleta disparan cinco veces contra bus de Evipusa en Comas",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-03-11",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 18421,
+    "published": "2026-12-21",
+    "facts": [
+      {
+        "what": "Desconocidos detonan explosivo en vivienda con restaurante en Florencia de Mora",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-12-21",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": "Florencia de Mora",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 23959,
+    "published": "2026-07-17",
+    "facts": [
+      {
+        "what": "Sujetos en motocicleta balean bus de Translima y hieren al conductor en Los Olivos",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion", "homicidio"],
+        "news": "nuevo",
+        "happened": "2026-07",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Los Olivos",
+        "groups": []
+      },
+      {
+        "what": "Asesinato a balazos de otro chofer de Translima en Carabayllo",
+        "main": false,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2026-07-07",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Carabayllo",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 380903,
+    "published": "2026-01-30",
+    "facts": [
+      {
+        "what": "Detienen en Carabayllo a dos extorsionadores \"gota a gota\" con dinamitas y granada",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Carabayllo",
+        "groups": []
+      },
+      {
+        "what": "Capturan a dos sujetos cuando intentaban quemar vehículo de transporte en Santa Anita",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Santa Anita",
+        "groups": ["El Clan del Norte"]
+      },
+      {
+        "what": "Detienen en Ate a dos integrantes de banda de préstamos extorsivos",
+        "main": true,
+        "crimes": ["extorsion"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Ate",
+        "groups": ["Los Chamos del Gota a Gota"]
+      },
+      {
+        "what": "Detienen en Lurín a sujeto con cuatro cartuchos explosivos y nota extorsiva",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Lurín",
+        "groups": []
+      },
+      {
+        "what": "Capturan a cabecilla e integrante de banda con armas y 65 kilos de droga",
+        "main": true,
+        "crimes": ["trafico_drogas", "extorsion", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa María del Triunfo",
+        "groups": ["Las Ratas del Cerro"]
+      }
+    ]
+  },
+  {
+    "id": 106465,
+    "published": "2026-09-03",
+    "facts": [
+      {
+        "what": "Secuestro de empresario minero y asesinato de cuatro personas en Trujillo, con cinco detenidos",
+        "main": true,
+        "crimes": ["secuestro", "homicidio", "sicariato"],
+        "news": "paso",
+        "happened": "2026",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 126423,
+    "published": "2026-09-01",
+    "facts": [
+      {
+        "what": "Capturan en Bolivia y entregan a la PNP al presunto cabecilla de Los Pulpos",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "secuestro", "extorsion", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": ["Los Pulpos"]
+      }
+    ]
+  },
+  { "id": 155827, "published": "2026-03-23", "facts": [] },
+  { "id": 161029, "published": "2026-03-06", "facts": [] },
+  {
+    "id": 367361,
+    "published": "2026-02-23",
+    "facts": [
+      {
+        "what": "Dos jóvenes muertos a balazos y un herido durante enfrentamiento entre grupos en Collique",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "nuevo",
+        "happened": "2026-02-22",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 380811, "published": "2026-03-16", "facts": [] },
+  {
+    "id": 362505,
+    "published": "2026-05-27",
+    "facts": [
+      {
+        "what": "Capturan en Jesús María a exmodelo requerida por Bélgica por presunta red de trata",
+        "main": true,
+        "crimes": ["trata", "extorsion", "lavado"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Proceso por presunta difamación contra conductora de televisión, que terminó prescrito",
+        "main": false,
+        "crimes": ["otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 207547,
+    "published": "2026-01-16",
+    "facts": [
+      {
+        "what": "Ciclista lanza explosivo contra un chifa en plena atención, sin dejar heridos",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-01-15",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 70057, "published": "2026-03-28", "facts": [] },
+  {
+    "id": 163541,
+    "published": "2026-03-13",
+    "facts": [
+      {
+        "what": "Siete asaltantes armados roban mototaxi a joven en Paita; policía recupera el vehículo tras persecución",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2026-03-11",
+        "department": "Piura",
+        "province": "Paita",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 347571,
+    "published": "2026-06-23",
+    "facts": [
+      {
+        "what": "Delincuentes roban 90 mil soles de la oficina administrativa de un mercado",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2026-06-16",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa El Salvador",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 477,
+    "published": "2026-12-18",
+    "facts": [
+      {
+        "what": "Policía captura a 31 \"prestacuentas\" de redes de extorsión en Lima y Callao",
+        "main": true,
+        "crimes": ["extorsion", "lavado"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Primer operativo contra \"prestacuentas\" detuvo a 28 personas; 17 con prisión preventiva",
+        "main": false,
+        "crimes": ["extorsion", "lavado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 374271, "published": "2026-01-16", "facts": [] },
+  {
+    "id": 151697,
+    "published": "2026-07-13",
+    "facts": [
+      {
+        "what": "Prisión preventiva para ocho investigados por desviar S/9.9 millones de municipalidad mediante fraude informático",
+        "main": true,
+        "crimes": ["estafa", "otro"],
+        "news": "paso",
+        "happened": "2026-04-13",
+        "department": "Ica",
+        "province": "Chincha",
+        "district": "Pueblo Nuevo",
+        "groups": ["Los Arquitectos del Fraude"]
+      }
+    ]
+  },
+  {
+    "id": 413515,
+    "published": "2026-04-17",
+    "facts": [
+      {
+        "what": "Prisión preventiva para dos hermanos intervenidos con 246 gramos de marihuana en un mototaxi",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "paso",
+        "happened": "2026-03",
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Chimbote",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 177651,
+    "published": "2026-05-24",
+    "facts": [
+      {
+        "what": "Balean el vehículo de un emprendedor en presunto intento de homicidio y extorsión; hay detenidos",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado", "homicidio"],
+        "news": "nuevo",
+        "happened": "2026-05-23",
+        "department": "Ica",
+        "province": "Nasca",
+        "district": "Marcona",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 69393,
+    "published": "2026-03-04",
+    "facts": [
+      {
+        "what": "Liberan a presunto integrante de organización criminal detenido con explosivos y arma de fuego",
+        "main": true,
+        "crimes": ["trafico_armas", "homicidio", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": ["Los Pulpos"]
+      },
+      {
+        "what": "Asesinato de un hombre frente a la universidad UPAO, atribuido al detenido liberado",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2025-01",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": ["Los Pulpos"]
+      }
+    ]
+  },
+  {
+    "id": 156913,
+    "published": "2026-10-16",
+    "facts": [
+      {
+        "what": "Taxista detenido en 2020 y procesado tres años injustamente por un homicidio calificado",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 203519, "published": "2026-01-23", "facts": [] },
+  {
+    "id": 378537,
+    "published": "2026-03-27",
+    "facts": [
+      {
+        "what": "Desarticulan red que vendía datos personales confidenciales por redes sociales y enviaba mensajes extorsivos",
+        "main": true,
+        "crimes": ["otro", "extorsion", "estafa"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Los Activadores de Lima Norte"]
+      },
+      {
+        "what": "Víctima denunció mensajes extorsivos, vinculados luego a los dispositivos de un detenido",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "paso",
+        "happened": "2025-08",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Activadores de Lima Norte"]
+      },
+      {
+        "what": "Estafa de más de mil soles por compra inexistente en Facebook Marketplace",
+        "main": false,
+        "crimes": ["estafa"],
+        "news": "paso",
+        "happened": "2024-09",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Activadores de Lima Norte"]
+      }
+    ]
+  },
+  {
+    "id": 129803,
+    "published": "2026-07-02",
+    "facts": [
+      {
+        "what": "Incautan cerca de 200 mil cigarrillos de contrabando enviados como encomienda a Chulucanas",
+        "main": true,
+        "crimes": ["contrabando"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Piura",
+        "province": "Morropón",
+        "district": "Chulucanas",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 154275, "published": "2026-03-24", "facts": [] },
+  {
+    "id": 379165,
+    "published": "2026-02-08",
+    "facts": [
+      {
+        "what": "Operativos en Lima dejan 102 detenidos, nueve bandas desarticuladas y armas y drogas incautadas",
+        "main": true,
+        "crimes": ["trafico_drogas", "trafico_armas", "robo", "otro"],
+        "news": "nuevo",
+        "happened": "2026-02",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Detienen a sujeto intensamente buscado por presunta estafa y extorsión",
+        "main": true,
+        "crimes": ["extorsion", "estafa"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Detienen a sujeto con explosivos, carta extorsiva, municiones y arma en Panamericana Norte",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "nuevo",
+        "happened": "2026-02",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Desarticulan banda cuyos integrantes portaban armas de fuego y objetos para delinquir",
+        "main": false,
+        "crimes": ["trafico_armas", "robo", "otro"],
+        "news": "nuevo",
+        "happened": "2026-02",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Los Witres de Campoy"]
+      }
+    ]
+  },
+  {
+    "id": 33765,
+    "published": "2026-01-26",
+    "facts": [
+      {
+        "what": "Condenan a más de 15 años a sujeto que robó cartera a anciana",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Luis",
+        "groups": []
+      },
+      {
+        "what": "Encapuchados matan a tres personas y hieren a dos durante partido de fulbito",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2026-01-24",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Luis",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 321221,
+    "published": "2026-07-09",
+    "facts": [
+      {
+        "what": "Prisión preventiva por tentativa de violación a adolescente de 13 años en Yarinacocha",
+        "main": true,
+        "crimes": ["violencia_sexual"],
+        "news": "paso",
+        "happened": "2026-07-02",
+        "department": "Ucayali",
+        "province": "Coronel Portillo",
+        "district": "Yarinacocha",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 446933,
+    "published": "2026-01-06",
+    "facts": [
+      {
+        "what": "Prisión preventiva para sujeto hallado con 218 gramos de marihuana en Chimbote",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "paso",
+        "happened": "2025-12-19",
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Chimbote",
+        "groups": []
+      },
+      {
+        "what": "Intervención previa del detenido por presunto cambio de tarjetas para hurto en Huacho",
+        "main": false,
+        "crimes": ["robo", "estafa", "otro"],
+        "news": "recuerdo",
+        "happened": "2025-03-22",
+        "department": "Lima",
+        "province": "Huaura",
+        "district": "Huacho",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 265981,
+    "published": "2026-07-26",
+    "facts": [
+      {
+        "what": "Gobierno amplía extradición de presunto cabecilla por organización criminal, extorsión, tentativa de homicidio y lesiones",
+        "main": true,
+        "crimes": ["extorsion", "homicidio", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos del Cono Norte"]
+      },
+      {
+        "what": "Secuestro de una empresaria en mayo de 2024",
+        "main": false,
+        "crimes": ["secuestro"],
+        "news": "recuerdo",
+        "happened": "2024-05",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos del Cono Norte"]
+      },
+      {
+        "what": "Rapto de una menor en Comas en diciembre de 2023",
+        "main": false,
+        "crimes": ["secuestro"],
+        "news": "recuerdo",
+        "happened": "2023-12",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": ["Los Injertos del Cono Norte"]
+      },
+      {
+        "what": "Balacera durante concierto de una agrupación de cumbia en octubre de 2025",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-10",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos del Cono Norte"]
+      }
+    ]
+  },
+  {
+    "id": 370407,
+    "published": "2026-04-01",
+    "facts": [
+      {
+        "what": "Nueve meses de prisión preventiva para dos investigados por asaltar a repartidores de gaseosas",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "paso",
+        "happened": "2026-03-29",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Juan de Miraflores",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 2893, "published": "2026-11-06", "facts": [] },
+  { "id": 365527, "published": "2026-04-24", "facts": [] },
+  {
+    "id": 161805,
+    "published": "2026-10-20",
+    "facts": [
+      {
+        "what": "Capturan en flagrancia a tres por secuestro y extorsión de un prestamista en Chorrillos",
+        "main": true,
+        "crimes": ["secuestro", "extorsion", "robo"],
+        "news": "nuevo",
+        "happened": "2026-10-15",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": ["Los Merry"]
+      }
+    ]
+  },
+  {
+    "id": 293993,
+    "published": "2026-08-16",
+    "facts": [
+      {
+        "what": "Asesinan a balazos a una abogada en un restobar de Pacasmayo",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2026-08-15",
+        "department": "La Libertad",
+        "province": "Pacasmayo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 377619,
+    "published": "2026-04-01",
+    "facts": [
+      {
+        "what": "Rescatan a adolescente desaparecida y capturan a cuatro presuntos extorsionadores 'gota a gota' en Puente Piedra",
+        "main": true,
+        "crimes": ["extorsion", "trata", "secuestro"],
+        "news": "paso",
+        "happened": "2025",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Puente Piedra",
+        "groups": ["Los Berracos de Medellín"]
+      },
+      {
+        "what": "Asesinato de un mecánico por préstamos 'gota a gota' atribuido al líder de la banda",
+        "main": false,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2024",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Berracos de Medellín"]
+      }
+    ]
+  },
+  { "id": 510391, "published": "2026-11-27", "facts": [] },
+  {
+    "id": 502111,
+    "published": "2026-12-02",
+    "facts": [
+      {
+        "what": "Joven universitario muere tras presunta tortura de policías en una comisaría de Trujillo",
+        "main": true,
+        "crimes": ["homicidio", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de cuatro jóvenes con presunta complicidad policial, escoltados por un patrullero",
+        "main": false,
+        "crimes": ["homicidio", "sicariato", "corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 373063, "published": "2026-03-20", "facts": [] },
+  {
+    "id": 26523,
+    "published": "2026-04-27",
+    "facts": [
+      {
+        "what": "Militares matan a jóvenes agricultores de Colcabamba durante operativo antidrogas en el VRAEM",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": null,
+        "department": "Huancavelica",
+        "province": "Tayacaja",
+        "district": "Colcabamba",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 18985, "published": "2026-11-04", "facts": [] },
+  {
+    "id": 88483,
+    "published": "2026-12-06",
+    "facts": [
+      {
+        "what": "Asesinan a balazos a suboficial de policía al intentar robarle su camioneta; cae un implicado",
+        "main": true,
+        "crimes": ["homicidio", "robo"],
+        "news": "paso",
+        "happened": "2026-12-04",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Martín de Porres",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 522749, "published": "2026-08-04", "facts": [] },
+  {
+    "id": 73945,
+    "published": "2026-11-13",
+    "facts": [
+      {
+        "what": "Prisión preventiva para cuatro investigados por almacén con 920 kilos de marihuana y cocaína",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "paso",
+        "happened": "2026-10-31",
+        "department": "Puno",
+        "province": "Chucuito",
+        "district": "Desaguadero",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 379927, "published": "2026-03-20", "facts": [] },
+  {
+    "id": 85573,
+    "published": "2026-10-14",
+    "facts": [
+      {
+        "what": "Capturan en búnker a seis presuntos extorsionadores de transportistas y obras, con armas y granada",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Puente Piedra",
+        "groups": ["Los Remanentes del Tren de Aragua", "Tren de Aragua"]
+      }
+    ]
+  },
+  {
+    "id": 216587,
+    "published": "2026-03-16",
+    "facts": [
+      {
+        "what": "Hallan abandonada y sin un neumático una mototaxi hurtada fuera de una vivienda",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "paso",
+        "happened": "2026-03-14",
+        "department": "Piura",
+        "province": "Sechura",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 162763, "published": "2026-04-09", "facts": [] },
+  {
+    "id": 367613,
+    "published": "2026-02-22",
+    "facts": [
+      {
+        "what": "Matan a balazos a conductor durante persecución entre dos vehículos en la avenida Libertad",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2026-02-22",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Miguel",
+        "groups": []
+      },
+      {
+        "what": "Condena previa por homicidio que registraba el conductor fallecido",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Detenciones previas del fallecido por lesiones con arma de fuego",
+        "main": false,
+        "crimes": ["otro", "ataque_armado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 172251,
+    "published": "2026-02-06",
+    "facts": [
+      {
+        "what": "Rescatan a diez mujeres explotadas en night club y detienen a nueve por trata",
+        "main": true,
+        "crimes": ["trata"],
+        "news": "paso",
+        "happened": null,
+        "department": "Puno",
+        "province": "San Román",
+        "district": "Juliaca",
+        "groups": ["Los Captadores de Juliaca"]
+      }
+    ]
+  },
+  {
+    "id": 222603,
+    "published": "2026-02-27",
+    "facts": [
+      {
+        "what": "Condenan a seis años a mujer por ofrecer sicariato contra un coronel policial",
+        "main": true,
+        "crimes": ["sicariato"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 113801,
+    "published": "2026-09-04",
+    "facts": [
+      {
+        "what": "Detienen a gobernador suspendido tras ingreso con forcejeo a sede regional; vigilante herido",
+        "main": true,
+        "crimes": ["otro"],
+        "news": "nuevo",
+        "happened": "2026-09-03",
+        "department": "Tumbes",
+        "province": "Tumbes",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Investigan a gobernador por lavado y organización criminal que direccionaba obras públicas",
+        "main": false,
+        "crimes": ["lavado", "corrupcion", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Tumbes",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 526643,
+    "published": "2026-02-11",
+    "facts": [
+      {
+        "what": "Capturan a adolescente de 15 años y tres cómplices por asesinato de chofer de bus",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "paso",
+        "happened": "2026-02-07",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Santa Anita",
+        "groups": ["Los Compadres de L y C"]
+      },
+      {
+        "what": "Detenido habría sido enviado desde penal para atacar otro bus de la misma empresa",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Pueblo Libre",
+        "groups": ["Los Compadres de L y C"]
+      }
+    ]
+  },
+  {
+    "id": 352853,
+    "published": "2026-05-20",
+    "facts": [
+      {
+        "what": "Condenan a seis años y ocho meses a hombre que intentó extorsionar a su vecino",
+        "main": true,
+        "crimes": ["extorsion", "robo"],
+        "news": "paso",
+        "happened": "2025-04-14",
+        "department": "Callao",
+        "province": "Callao",
+        "district": "Ventanilla",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 200925,
+    "published": "2026-04-29",
+    "facts": [
+      {
+        "what": "Incautan más de 3000 cartuchos de emulsión e intervienen a un adolescente en Huamachuco",
+        "main": true,
+        "crimes": ["trafico_armas", "mineria_ilegal", "extorsion"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Sánchez Carrión",
+        "district": "Huamachuco",
+        "groups": []
+      },
+      {
+        "what": "Desarticulan presunta banda criminal en Pacasmayo y recuperan motocicletas robadas",
+        "main": true,
+        "crimes": ["robo", "extorsion", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Pacasmayo",
+        "district": null,
+        "groups": ["Los Gatilleros del Valle"]
+      },
+      {
+        "what": "Detienen a mujeres que recogían el cupo exigido a una empresaria en Trujillo",
+        "main": true,
+        "crimes": ["extorsion"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": ["Las Chatas del Chino"]
+      }
+    ]
+  },
+  {
+    "id": 119041,
+    "published": "2026-07-23",
+    "facts": [
+      {
+        "what": "Candidato a alcalde de Parcoy fue intervenido ebrio al volante y con arma de fuego",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "recuerdo",
+        "happened": "2019",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Candidato fue señalado como presunto autor intelectual de asesinato por disputa minera",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2017",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Hermanos del candidato fueron capturados por presunta extracción y comercialización ilegal de oro",
+        "main": false,
+        "crimes": ["mineria_ilegal", "lavado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Topos del Frío"]
+      }
+    ]
+  },
+  {
+    "id": 146507,
+    "published": "2026-04-27",
+    "facts": [
+      {
+        "what": "Delincuentes roban dinero y objetos de una vivienda en Tacna y huyen en camioneta",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2026-04",
+        "department": "Tacna",
+        "province": "Tacna",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 33581,
+    "published": "2026-01-30",
+    "facts": [
+      {
+        "what": "Sujetos en motocicleta asesinan a balazos a padre frente a su hijo en Ventanilla",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2026-01",
+        "department": "Callao",
+        "province": "Callao",
+        "district": "Ventanilla",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 387171,
+    "published": "2026-02-12",
+    "facts": [
+      {
+        "what": "Extorsionadores exigen 50 mil soles al alcalde de Pataz bajo amenaza de muerte",
+        "main": true,
+        "crimes": ["extorsion"],
+        "news": "nuevo",
+        "happened": "2026-02",
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": "Tayabamba",
+        "groups": ["Los Pulpos"]
+      },
+      {
+        "what": "Desconocidos exigieron unos 200 mil soles al alcalde de Pataz en 2025",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-10",
+        "department": "La Libertad",
+        "province": "Pataz",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 83877,
+    "published": "2026-11-05",
+    "facts": [
+      {
+        "what": "Sicario con apariencia de repartidor mata a balazos a joven frente a su vivienda",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Los Olivos",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 117883,
+    "published": "2026-09-19",
+    "facts": [
+      {
+        "what": "Audiencia de prisión preventiva por secuestro de empresario minero y asesinato de cuatro acompañantes",
+        "main": true,
+        "crimes": ["secuestro", "homicidio", "extorsion", "sicariato"],
+        "news": "paso",
+        "happened": "2026-08-30",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": ["Los Pulpos"]
+      }
+    ]
+  },
+  {
+    "id": 153991,
+    "published": "2026-04-29",
+    "facts": [
+      {
+        "what": "Policía frustra asalto armado a pollería y detiene a tres hombres en flagrancia",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lambayeque",
+        "province": "Chiclayo",
+        "district": null,
+        "groups": ["Los Dealers de Cix"]
+      }
+    ]
+  },
+  {
+    "id": 6123,
+    "published": "2026-09-12",
+    "facts": [
+      {
+        "what": "Captura del cabecilla terrorista de Sendero Luminoso por el GEIN en 1992",
+        "main": false,
+        "crimes": ["terrorismo"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Surquillo",
+        "groups": ["Sendero Luminoso"]
+      }
+    ]
+  },
+  { "id": 128389, "published": "2026-06-23", "facts": [] },
+  {
+    "id": 198119,
+    "published": "2026-01-07",
+    "facts": [
+      {
+        "what": "Dictan siete meses de prisión preventiva a joven intervenido con cartucho de dinamita",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "paso",
+        "happened": "2025-12-31",
+        "department": "Piura",
+        "province": "Piura",
+        "district": "Castilla",
+        "groups": ["Los Chukys"]
+      }
+    ]
+  },
+  { "id": 7497, "published": "2026-08-20", "facts": [] },
+  {
+    "id": 148287,
+    "published": "2026-04-16",
+    "facts": [
+      {
+        "what": "Hombre mata de una puñalada por la espalda a su amigo tras beber licor",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "nuevo",
+        "happened": "2026-04",
+        "department": "Ucayali",
+        "province": "Coronel Portillo",
+        "district": "Manantay",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 29709,
+    "published": "2026-10-26",
+    "facts": [
+      {
+        "what": "Ataque a balazos en reunión social mata a animador y a una mujer; capturan sospechoso",
+        "main": true,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "paso",
+        "happened": "2026-10-25",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de presunto integrante de organización criminal, un mes antes de la balacera",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2026-09",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 144785,
+    "published": "2026-07-26",
+    "facts": [
+      {
+        "what": "Reconstruyen asesinato a tiros de exalcalde de Veintiséis de Octubre; su chofer quedó herido",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "paso",
+        "happened": null,
+        "department": "Piura",
+        "province": "Piura",
+        "district": "Veintiséis de Octubre",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 35877, "published": "2026-03-06", "facts": [] },
+  {
+    "id": 348823,
+    "published": "2026-05-25",
+    "facts": [
+      {
+        "what": "Detienen a investigado por producir y vender pornografía infantil de hija de su conviviente",
+        "main": true,
+        "crimes": ["violencia_sexual", "otro", "trata"],
+        "news": "paso",
+        "happened": "2025",
+        "department": "Áncash",
+        "province": "Huaraz",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 127285, "published": "2026-07-28", "facts": [] },
+  {
+    "id": 70243,
+    "published": "2026-12-11",
+    "facts": [
+      {
+        "what": "Policía incauta más de 100 celulares robados en tienda de ropa fachada; cuatro detenidos",
+        "main": true,
+        "crimes": ["robo", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 156927, "published": "2026-10-25", "facts": [] },
+  {
+    "id": 137301,
+    "published": "2026-08-09",
+    "facts": [
+      {
+        "what": "Condenan a dos policías por exigir coima de S/ 5 000 a encargado de barbería",
+        "main": true,
+        "crimes": ["corrupcion", "extorsion", "robo"],
+        "news": "paso",
+        "happened": "2025-03-07",
+        "department": "Lambayeque",
+        "province": "Lambayeque",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 132989, "published": "2026-11-04", "facts": [] },
+  {
+    "id": 130315,
+    "published": "2026-07-20",
+    "facts": [
+      {
+        "what": "Balean bus de Cruz del Norte en Puente Piedra y hieren al conductor",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-07-19",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Puente Piedra",
+        "groups": []
+      },
+      {
+        "what": "Balean bus de Cruz del Sur en Panamericana Norte; chofer herido y sobre extorsivo",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-07-19",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 214741,
+    "published": "2026-09-01",
+    "facts": [
+      {
+        "what": "Capturan a presunto cabecilla de extorsionadores de transportistas tras balacera con policías; un sospechoso abatido",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Martín de Porres",
+        "groups": ["Los Remanentes de los Mexicanos"]
+      },
+      {
+        "what": "Extorsiones a varias empresas de transporte atribuidas a organización criminal",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Los Remanentes de los Mexicanos"]
+      }
+    ]
+  },
+  {
+    "id": 169477,
+    "published": "2026-02-06",
+    "facts": [
+      {
+        "what": "Extradición desde Paraguay de un buscado criminal y su traslado policial",
+        "main": false,
+        "crimes": ["secuestro", "extorsion", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 364485,
+    "published": "2026-04-29",
+    "facts": [
+      {
+        "what": "Requisa en penal de Arequipa halla droga y celulares ocultos en pared y muebles",
+        "main": true,
+        "crimes": ["trafico_drogas", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Arequipa",
+        "province": "Arequipa",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 234659, "published": "2026-01-23", "facts": [] },
+  {
+    "id": 480449,
+    "published": "2026-01-10",
+    "facts": [
+      {
+        "what": "Investigan a ex fiscal de la Nación por presunta organización criminal, según aspirante a colaborador",
+        "main": true,
+        "crimes": ["corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Investigación fiscal a ex fiscal de la Nación por presunto plagio de tesis",
+        "main": false,
+        "crimes": ["otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Prisión preventiva contra exgobernador regional de Áncash",
+        "main": false,
+        "crimes": ["corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Áncash",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 526859,
+    "published": "2026-02-02",
+    "facts": [
+      {
+        "what": "Investigación fiscal a partido político por presunta falsificación de firmas para su inscripción",
+        "main": false,
+        "crimes": ["otro", "corrupcion"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 4989, "published": "2026-10-01", "facts": [] },
+  {
+    "id": 374707,
+    "published": "2026-04-16",
+    "facts": [
+      {
+        "what": "Robo frustrado a agencia del Banco de la Nación en Minka, con cinco detenidos",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": "2026",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asalto frustrado a 16 pasajeros de un vehículo en Chao, con un capturado",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": "2026",
+        "department": "La Libertad",
+        "province": "Virú",
+        "district": "Chao",
+        "groups": []
+      },
+      {
+        "what": "Grupo Terna frustra robo a cambista en el Cercado de Lima y detiene asaltantes",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": "2026-04",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Suboficial repele ataque de banda en Jaén; detienen agresores y recuperan objetos robados",
+        "main": false,
+        "crimes": ["robo", "ataque_armado"],
+        "news": "recuerdo",
+        "happened": "2026-04-08",
+        "department": "Cajamarca",
+        "province": "Jaén",
+        "district": null,
+        "groups": ["Los Malditos del Mirador de Jaén"]
+      },
+      {
+        "what": "Megaoperativo desarticula organización vinculada al robo de lingotes de oro en Costa Verde",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Los Injertos del Callao y Ventanilla"]
+      }
+    ]
+  },
+  {
+    "id": 3555,
+    "published": "2026-10-26",
+    "facts": [
+      {
+        "what": "Capturan a tres presuntos extorsionadores que cobraban cupos a empresas de transporte interprovincial",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Rufianes de Carapongo"]
+      }
+    ]
+  },
+  { "id": 477733, "published": "2026-04-09", "facts": [] },
+  {
+    "id": 118433,
+    "published": "2026-08-21",
+    "facts": [
+      {
+        "what": "Incautan 1.025 celulares de presunta procedencia ilícita en Mesa Redonda y detienen a tres",
+        "main": true,
+        "crimes": ["otro", "robo", "contrabando"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 83719,
+    "published": "2026-10-22",
+    "facts": [
+      {
+        "what": "Detienen a adulto y adolescente con arma de fuego por robo de celular",
+        "main": true,
+        "crimes": ["robo", "trafico_armas"],
+        "news": "nuevo",
+        "happened": "2026-10-20",
+        "department": "Piura",
+        "province": "Piura",
+        "district": null,
+        "groups": ["Los Sanguinarios Rugrats de Piura"]
+      }
+    ]
+  },
+  {
+    "id": 371393,
+    "published": "2026-04-30",
+    "facts": [
+      {
+        "what": "Balean a vendedora de sanguchería, presunta víctima de extorsión, en Chorrillos",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-04-29",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": []
+      },
+      {
+        "what": "Ataque armado en velorio deja una mujer muerta y diez heridos en Manzanilla",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "nuevo",
+        "happened": "2026-04-29",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Ataque a balazos contra una panadería cercana en Chorrillos",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2026-02",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 175521,
+    "published": "2026-05-28",
+    "facts": [
+      {
+        "what": "Decomisan cinco toneladas de harina de pescado ilegal y detienen a una persona",
+        "main": true,
+        "crimes": ["otro", "contrabando"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Ica",
+        "province": "Chincha",
+        "district": "Grocio Prado",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 306939, "published": "2026-07-22", "facts": [] },
+  { "id": 95045, "published": "2026-10-22", "facts": [] },
+  {
+    "id": 218197,
+    "published": "2026-03-13",
+    "facts": [
+      {
+        "what": "Incautan más de 170 kilos de explosivos en almacén de encomiendas de Huarmey",
+        "main": true,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Áncash",
+        "province": "Huarmey",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Intervención previa en Ica detectó 173 kilos de explosivos en envíos irregulares",
+        "main": false,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Ica",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 32177,
+    "published": "2026-02-24",
+    "facts": [
+      {
+        "what": "Sicarios que fingieron ser pasajeros asesinan a balazos a chofer de bus",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-02-24",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa El Salvador",
+        "groups": []
+      },
+      {
+        "what": "Dos sujetos en motocicleta disparan cuatro veces a una persona en Segundo Sector",
+        "main": false,
+        "crimes": ["ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-02-24",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa El Salvador",
+        "groups": []
+      },
+      {
+        "what": "Ataque armado deja una persona gravemente herida en Las Brisas de Pachacámac",
+        "main": false,
+        "crimes": ["ataque_armado"],
+        "news": "nuevo",
+        "happened": "2026-02-24",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa El Salvador",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 507031,
+    "published": "2025-07-25",
+    "facts": [
+      {
+        "what": "Subcomisión del Congreso rechaza denuncia contra exfiscal de la Nación por presunta red criminal",
+        "main": true,
+        "crimes": ["corrupcion", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 175533,
+    "published": "2026-05-28",
+    "facts": [
+      {
+        "what": "Desconocidos disparan hasta seis veces contra camioneta de una empresa local en Marcona",
+        "main": false,
+        "crimes": ["ataque_armado"],
+        "news": "recuerdo",
+        "happened": "2026",
+        "department": "Ica",
+        "province": "Nasca",
+        "district": "Marcona",
+        "groups": []
+      },
+      {
+        "what": "Reciclador de 59 años queda gravemente herido tras ser atacado a balazos en Marcona",
+        "main": false,
+        "crimes": ["ataque_armado", "homicidio"],
+        "news": "recuerdo",
+        "happened": "2026",
+        "department": "Ica",
+        "province": "Nasca",
+        "district": "Marcona",
+        "groups": []
+      },
+      {
+        "what": "Feminicidio de madre de 37 años estrangulada en una vivienda; sospechoso sigue prófugo",
+        "main": false,
+        "crimes": ["homicidio", "violencia_familiar"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Ica",
+        "province": "Nasca",
+        "district": "Marcona",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 187285, "published": "2025-12-31", "facts": [] },
+  { "id": 341629, "published": "2025-05-26", "facts": [] },
+  {
+    "id": 367177,
+    "published": "2026-05-16",
+    "facts": [
+      {
+        "what": "Hombre finge su secuestro para exigir S/30 mil a su madre; detenido con cómplice",
+        "main": true,
+        "crimes": ["extorsion", "estafa", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 484507,
+    "published": "2025-10-03",
+    "facts": [
+      {
+        "what": "Falso sereno armado asalta joyería de la avenida La Paz y es detenido",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Miraflores",
+        "groups": []
+      },
+      {
+        "what": "El detenido purgó prisión entre 2008 y 2009 por robos de similar modalidad",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 520241,
+    "published": "2025-06-07",
+    "facts": [
+      {
+        "what": "Comandante policial condenado por el Escuadrón de la Muerte; piden protección en el penal",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Escuadrón de la Muerte"]
+      },
+      {
+        "what": "Rechazan habeas corpus de exministro condenado por asesinato de periodista en 1988",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "paso",
+        "happened": "1988",
+        "department": "Ayacucho",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Congresista denunciado por violación sexual evita hablar de la acusación",
+        "main": false,
+        "crimes": ["violencia_sexual"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 439619,
+    "published": "2025-03-20",
+    "facts": [
+      {
+        "what": "Capturan en Lurín a siete presuntos extorsionadores con armas, dinamita y droga",
+        "main": true,
+        "crimes": ["extorsion", "trafico_armas", "trafico_drogas"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Lurín",
+        "groups": ["Los Injertos de Villa"]
+      },
+      {
+        "what": "Capturan a implicado en disparos contra vehículo de transporte público en Paiján",
+        "main": true,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": "Ascope",
+        "district": "Paiján",
+        "groups": []
+      },
+      {
+        "what": "Detienen a hombre que escondía dinamita y 17717 ketes de droga en vivienda",
+        "main": true,
+        "crimes": ["trafico_drogas", "trafico_armas"],
+        "news": "nuevo",
+        "happened": "2025-03",
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": ["Los buitres de Pesquedad"]
+      },
+      {
+        "what": "Detienen a mujer acusada de participar en asalto que dejó dos heridos",
+        "main": true,
+        "crimes": ["robo", "trafico_armas"],
+        "news": "paso",
+        "happened": null,
+        "department": "La Libertad",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Arrestan a cuatro integrantes de banda dedicada al robo de viviendas en Lima Norte",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Martín de Porres",
+        "groups": ["Los Callejeros"]
+      },
+      {
+        "what": "Capturan a vinculado con asesinato por encargo de suboficial en retiro en Comas",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Comas",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 505691,
+    "published": "2025-08-16",
+    "facts": [
+      {
+        "what": "Rescatan a 30 mujeres explotadas sexualmente en locales nocturnos y detienen a seis hombres",
+        "main": true,
+        "crimes": ["trata"],
+        "news": "paso",
+        "happened": "2024",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Puente Piedra",
+        "groups": ["Los Captadores del Norte"]
+      },
+      {
+        "what": "Sicarios en motocicleta atacan a una persona (titular relacionado insertado)",
+        "main": false,
+        "crimes": ["sicariato", "homicidio", "ataque_armado"],
+        "news": "nuevo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 92665, "published": "2026-10-01", "facts": [] },
+  { "id": 184265, "published": "2026-10-06", "facts": [] },
+  {
+    "id": 367211,
+    "published": "2025-03-17",
+    "facts": [
+      {
+        "what": "Asesinan a cantante de orquesta de cumbia que habría sido extorsionada",
+        "main": true,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "nuevo",
+        "happened": "2025-03",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 145127, "published": "2026-07-27", "facts": [] },
+  { "id": 313025, "published": "2025-02-19", "facts": [] },
+  {
+    "id": 525165,
+    "published": "2026-04-18",
+    "facts": [
+      {
+        "what": "Capturan a 15 presuntos extorsionadores que obligaban a transportistas a comprar polladas y pagar cupos",
+        "main": true,
+        "crimes": ["extorsion", "lavado"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": null,
+        "district": null,
+        "groups": ["Los Despiadados 2"]
+      }
+    ]
+  },
+  {
+    "id": 349423,
+    "published": "2026-04-15",
+    "facts": [
+      {
+        "what": "Liberan al esposo de pediatra asesinada a balazos, sospechoso de encargar el crimen",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "violencia_familiar"],
+        "news": "paso",
+        "happened": "2026-04-10",
+        "department": "Piura",
+        "province": "Piura",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 215850,
+    "published": "2025-10-14",
+    "facts": [
+      {
+        "what": "Peritaje balístico vincula ataque a tiros contra orquesta Agua Marina con otro crimen",
+        "main": true,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "paso",
+        "happened": null,
+        "department": "Lima",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de cantante de trap y su productor, vinculado por peritaje balístico",
+        "main": true,
+        "crimes": ["homicidio", "sicariato", "extorsion"],
+        "news": "paso",
+        "happened": "2025-04-14",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa María del Triunfo",
+        "groups": []
+      },
+      {
+        "what": "Investigan redes que cobraban cupos a artistas y promotores de conciertos",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Cabecilla criminal habría enviado amenaza directa a la orquesta Agua Marina",
+        "main": false,
+        "crimes": ["extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-09",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 220161, "published": "2025-09-24", "facts": [] },
+  {
+    "id": 415703,
+    "published": "2025-07-29",
+    "facts": [
+      {
+        "what": "Capturan a menores de una banda con 7 kilos de marihuana y droga sintética en Trujillo",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": "2025-07-28",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": ["Los Baybis de Buenos Aires"]
+      },
+      {
+        "what": "Capturan a dos personas con 265 envoltorios de pasta básica y marihuana en Trujillo",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": "2025-07-28",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 197417,
+    "published": "2025-11-18",
+    "facts": [
+      {
+        "what": "Atacan a conductor de la empresa de transportes San Germán en Lima",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion"],
+        "news": "recuerdo",
+        "happened": "2025-11-16",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Ataques recientes contra la empresa de transportes Rápido",
+        "main": false,
+        "crimes": ["extorsion", "ataque_armado"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 96101, "published": "2026-09-17", "facts": [] },
+  { "id": 522035, "published": "2026-09-07", "facts": [] },
+  { "id": 519261, "published": "2025-02-09", "facts": [] },
+  {
+    "id": 428721,
+    "published": "2025-01-22",
+    "facts": [
+      {
+        "what": "Detonan explosivo frente a la sede de la Fiscalía en Trujillo; un taxista herido",
+        "main": true,
+        "crimes": ["ataque_armado", "terrorismo", "otro"],
+        "news": "nuevo",
+        "happened": "2025-01-20",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": ["Los Compadres", "Los Pulpos"]
+      }
+    ]
+  },
+  {
+    "id": 121839,
+    "published": "2026-09-10",
+    "facts": [
+      {
+        "what": "Unas 25 personas con chicotes paralizan obra de tubería de gas alegando ser propietarias",
+        "main": true,
+        "crimes": ["otro", "extorsion"],
+        "news": "paso",
+        "happened": "2021-04-13",
+        "department": "Piura",
+        "province": "Sechura",
+        "district": "Vice",
+        "groups": ["La Mina de Sal azul"]
+      },
+      {
+        "what": "Turba armada de 120 personas asalta sedes de la Fundación y la Comunidad Campesina",
+        "main": true,
+        "crimes": ["otro", "robo"],
+        "news": "paso",
+        "happened": "2021-03-02",
+        "department": "Piura",
+        "province": "Sechura",
+        "district": null,
+        "groups": ["La Mina de Sal azul"]
+      }
+    ]
+  },
+  {
+    "id": 272393,
+    "published": "2025-12-02",
+    "facts": [
+      {
+        "what": "Dos sujetos en motocicleta disparan contra la camioneta de un candidato presidencial, que resulta ileso",
+        "main": true,
+        "crimes": ["ataque_armado", "homicidio"],
+        "news": "nuevo",
+        "happened": "2025-12-02",
+        "department": "Lima",
+        "province": "Cañete",
+        "district": "Cerro Azul",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 318479,
+    "published": "2025-05-22",
+    "facts": [
+      {
+        "what": "Capturan en Tingo María a presunto sicario y dos presuntos cómplices con dos armas",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "trafico_armas", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos del Norte"]
+      }
+    ]
+  },
+  { "id": 501819, "published": "2025-12-13", "facts": [] },
+  {
+    "id": 146107,
+    "published": "2026-05-20",
+    "facts": [
+      {
+        "what": "Delincuentes entran por el techo a joyería y roban joyas por más de S/500 mil",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2026-05-20",
+        "department": "Piura",
+        "province": "Piura",
+        "district": "Catacaos",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 517101,
+    "published": "2026-11-03",
+    "facts": [
+      {
+        "what": "Reyerta en penal El Milagro deja tres internos muertos; trasladan a cabecillas a Challapalca",
+        "main": true,
+        "crimes": ["homicidio", "otro"],
+        "news": "paso",
+        "happened": "2026-11-01",
+        "department": "La Libertad",
+        "province": "Trujillo",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 58655,
+    "published": "2025-02-14",
+    "facts": [
+      {
+        "what": "Megaoperativo captura a 20 integrantes de red de trata y rescata a 84 víctimas",
+        "main": false,
+        "crimes": ["trata"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": ["Tren de Aragua"]
+      }
+    ]
+  },
+  {
+    "id": 133715,
+    "published": "2026-06-06",
+    "facts": [
+      {
+        "what": "Delincuentes armados siguen a un agricultor y le roban la camioneta frente a su casa",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2026-06-05",
+        "department": "Puno",
+        "province": "San Román",
+        "district": "Juliaca",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 141935, "published": "2026-05-14", "facts": [] },
+  { "id": 486701, "published": "2025-08-28", "facts": [] },
+  { "id": 50093, "published": "2026-12-05", "facts": [] },
+  {
+    "id": 148955,
+    "published": "2026-05-07",
+    "facts": [
+      {
+        "what": "Detienen a cinco presuntos integrantes de red internacional de material de abuso sexual infantil",
+        "main": true,
+        "crimes": ["violencia_sexual", "otro"],
+        "news": "paso",
+        "happened": "2024-12",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Free World Premium"]
+      },
+      {
+        "what": "Uno de los detenidos estuvo preso un año por violación sexual de menores",
+        "main": false,
+        "crimes": ["violencia_sexual"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 360535, "published": "2025-01-25", "facts": [] },
+  {
+    "id": 384979,
+    "published": "2026-02-23",
+    "facts": [
+      {
+        "what": "Interceptan en altamar embarcación con 2,4 toneladas de cocaína y tres tripulantes",
+        "main": true,
+        "crimes": ["trafico_drogas"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Piura",
+        "province": null,
+        "district": null,
+        "groups": ["Cártel de Jalisco Nueva Generación", "Cártel de Sinaloa"]
+      }
+    ]
+  },
+  {
+    "id": 76405,
+    "published": "2026-01-23",
+    "facts": [
+      {
+        "what": "Presidente denuncia amenazas a su equipo por enfrentar a extorsionadores de transportistas",
+        "main": false,
+        "crimes": ["extorsion", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 316365,
+    "published": "2025-01-13",
+    "facts": [
+      {
+        "what": "Anulan juicio oral por presuntos aportes ilícitos de campaña en caso Cócteles",
+        "main": true,
+        "crimes": ["lavado", "corrupcion", "otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 112409,
+    "published": "2025-01-24",
+    "facts": [
+      {
+        "what": "Fiscalía formaliza investigación por lavado de activos contra dueño de cevichería y sus familiares",
+        "main": true,
+        "crimes": ["lavado", "trafico_drogas"],
+        "news": "paso",
+        "happened": "2014",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Clan Familiar Sánchez Aranda"]
+      }
+    ]
+  },
+  {
+    "id": 212017,
+    "published": "2025-09-29",
+    "facts": [
+      {
+        "what": "Sicarios en moto matan a balazos a dos taxistas y hieren a un expolicía",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "nuevo",
+        "happened": "2025-09-29",
+        "department": "Ica",
+        "province": "Ica",
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Uno de los taxistas asesinados había sufrido antes un robo",
+        "main": false,
+        "crimes": ["robo"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Ica",
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Hermano de la madre de una víctima murió años atrás en un hecho criminal",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 360655,
+    "published": "2025-01-24",
+    "facts": [
+      {
+        "what": "Capturan a presunto sicario por asesinato de conductor de taxi colectivo en Panamericana Norte",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "paso",
+        "happened": "2025-01-12",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Martín de Porres",
+        "groups": ["Los injertos del cono norte"]
+      },
+      {
+        "what": "Hallan una granada de guerra en poder del detenido durante su captura",
+        "main": false,
+        "crimes": ["trafico_armas"],
+        "news": "nuevo",
+        "happened": "2025-01-24",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los injertos del cono norte"]
+      },
+      {
+        "what": "Detenido tenía requisitoria por tenencia de armas e incumplió arresto domiciliario",
+        "main": false,
+        "crimes": ["trafico_armas", "otro"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Cuñado del detenido fue capturado con un arsenal de armas",
+        "main": false,
+        "crimes": ["trafico_armas"],
+        "news": "recuerdo",
+        "happened": "2024-01",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Hallazgo previo de una granada en instalaciones de la empresa de transportes Etuchisa",
+        "main": false,
+        "crimes": ["ataque_armado", "extorsion", "trafico_armas"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 302307,
+    "published": "2025-03-08",
+    "facts": [
+      {
+        "what": "Once sujetos armados roban cerca de 1800 soles en local con piscina en Calana",
+        "main": true,
+        "crimes": ["robo"],
+        "news": "nuevo",
+        "happened": "2025-03-07",
+        "department": "Tacna",
+        "province": "Tacna",
+        "district": "Calana",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 38445,
+    "published": "2025-11-14",
+    "facts": [
+      {
+        "what": "Sicario asesina a payaso y a su amigo en un chifa y les roba",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "robo"],
+        "news": "nuevo",
+        "happened": "2025-11-14",
+        "department": "Áncash",
+        "province": "Santa",
+        "district": "Chimbote",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 1643,
+    "published": "2026-11-30",
+    "facts": [
+      {
+        "what": "Detienen a tres por facilitar cuentas para extorsión a transportistas; intervienen a un interno",
+        "main": true,
+        "crimes": ["extorsion", "lavado"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Los Injertos 3.0", "La Hermandad"]
+      }
+    ]
+  },
+  {
+    "id": 72053,
+    "published": "2026-11-01",
+    "facts": [
+      {
+        "what": "Sicarios en motocicletas asesinan a balazos a un padre y sus tres hijos",
+        "main": true,
+        "crimes": ["sicariato", "homicidio"],
+        "news": "nuevo",
+        "happened": "2026",
+        "department": "Piura",
+        "province": "Piura",
+        "district": "Castilla",
+        "groups": []
+      },
+      {
+        "what": "Asesinato de otro integrante de la misma familia un mes antes",
+        "main": false,
+        "crimes": ["homicidio", "sicariato"],
+        "news": "recuerdo",
+        "happened": "2026",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 216267,
+    "published": "2025-09-18",
+    "facts": [
+      {
+        "what": "Asesinato de un defensor ambiental peruano el 18 de abril de 2024",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2024-04-18",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de un defensor ambiental peruano el 20 de junio de 2024",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2024-06-20",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de un defensor ambiental peruano el 2 de julio de 2024",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2024-07-02",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      },
+      {
+        "what": "Asesinato de un defensor ambiental peruano el 6 de octubre de 2024",
+        "main": false,
+        "crimes": ["homicidio"],
+        "news": "recuerdo",
+        "happened": "2024-10-06",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 507927,
+    "published": "2025-06-26",
+    "facts": [
+      {
+        "what": "Capturan a tres presuntos integrantes de banda con marihuana, dinamita y municiones en el Callao",
+        "main": true,
+        "crimes": ["trafico_drogas", "trafico_armas"],
+        "news": "nuevo",
+        "happened": "2025-06",
+        "department": "Callao",
+        "province": "Callao",
+        "district": null,
+        "groups": ["Los Terribles de América"]
+      }
+    ]
+  },
+  {
+    "id": 93485,
+    "published": "2026-12-02",
+    "facts": [
+      {
+        "what": "Dictan 18 meses de prisión preventiva a 24 intervenidos con drogas, municiones y dinamita",
+        "main": true,
+        "crimes": ["trafico_drogas", "trafico_armas", "otro"],
+        "news": "paso",
+        "happened": "2026-10-31",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Cieneguilla",
+        "groups": ["Los Hijos del Rey"]
+      }
+    ]
+  },
+  {
+    "id": 20717,
+    "published": "2026-12-17",
+    "facts": [
+      {
+        "what": "Formalizan investigación contra inspector general policial por presuntas coimas de la minería ilegal",
+        "main": true,
+        "crimes": ["corrupcion", "mineria_ilegal"],
+        "news": "paso",
+        "happened": "2025",
+        "department": "Amazonas",
+        "province": "Condorcanqui",
+        "district": "El Cenepa",
+        "groups": ["Los Lobos II"]
+      },
+      {
+        "what": "Megaoperativo de octubre intervino a presuntos integrantes de organización dedicada a la minería ilegal",
+        "main": false,
+        "crimes": ["mineria_ilegal"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": "Amazonas",
+        "province": "Condorcanqui",
+        "district": "El Cenepa",
+        "groups": ["Los Lobos II"]
+      },
+      {
+        "what": "Incautan armamento y explosivos vinculados a organización de minería ilegal en El Tambo",
+        "main": false,
+        "crimes": ["trafico_armas", "mineria_ilegal"],
+        "news": "recuerdo",
+        "happened": "2026",
+        "department": "Amazonas",
+        "province": "Condorcanqui",
+        "district": "El Cenepa",
+        "groups": ["Los Lobos II"]
+      }
+    ]
+  },
+  {
+    "id": 139565,
+    "published": "2026-05-22",
+    "facts": [
+      {
+        "what": "Asesinan al alcalde distrital de Veintiséis de Octubre, en Piura",
+        "main": true,
+        "crimes": ["homicidio"],
+        "news": "nuevo",
+        "happened": "2026-05",
+        "department": "Piura",
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 278433,
+    "published": "2025-08-04",
+    "facts": [
+      {
+        "what": "Condenan a 15 años de prisión a colaborador logístico de remanente senderista en Huánuco",
+        "main": true,
+        "crimes": ["terrorismo"],
+        "news": "paso",
+        "happened": "2006",
+        "department": "Huánuco",
+        "province": "Leoncio Prado",
+        "district": "José Crespo y Castillo",
+        "groups": ["Sendero Luminoso"]
+      },
+      {
+        "what": "Captura en 2012 del último líder histórico senderista del Alto Huallaga",
+        "main": false,
+        "crimes": ["terrorismo"],
+        "news": "recuerdo",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": ["Sendero Luminoso"]
+      }
+    ]
+  },
+  { "id": 152103, "published": "2026-07-12", "facts": [] },
+  {
+    "id": 64275,
+    "published": "2026-12-04",
+    "facts": [
+      {
+        "what": "Detienen a dos presuntos raqueteros armados que dispararon a policías durante una persecución",
+        "main": true,
+        "crimes": ["ataque_armado", "robo", "trafico_armas"],
+        "news": "nuevo",
+        "happened": "2026-12-03",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Villa El Salvador",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 82241, "published": "2025-11-10", "facts": [] },
+  { "id": 334291, "published": "2025-06-26", "facts": [] },
+  {
+    "id": 525863,
+    "published": "2026-03-19",
+    "facts": [
+      {
+        "what": "Matan a balazos a una pasajera en ataque contra unidad de transporte público",
+        "main": true,
+        "crimes": ["sicariato", "homicidio", "extorsion"],
+        "news": "nuevo",
+        "happened": "2026-03-17",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "San Juan de Miraflores",
+        "groups": []
+      },
+      {
+        "what": "Asesinan al hijo de la pasajera al resistirse al robo de su motocicleta",
+        "main": false,
+        "crimes": ["homicidio", "robo"],
+        "news": "recuerdo",
+        "happened": "2025",
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 362941,
+    "published": "2025-01-10",
+    "facts": [
+      {
+        "what": "Fiscalía y Policía incautan mil millones de soles en bienes a mineros ilegales",
+        "main": false,
+        "crimes": ["mineria_ilegal"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 466019, "published": "2026-12-22", "facts": [] },
+  { "id": 134285, "published": "2026-08-17", "facts": [] },
+  {
+    "id": 477911,
+    "published": "2026-03-03",
+    "facts": [
+      {
+        "what": "Partido denuncia por prevaricato al presidente del JNE por excluirlo de las elecciones",
+        "main": false,
+        "crimes": ["otro", "corrupcion"],
+        "news": "paso",
+        "happened": "2025-12-11",
+        "department": "Lima",
+        "province": "Lima",
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 136827,
+    "published": "2026-05-26",
+    "facts": [
+      {
+        "what": "Sala evaluará si estudiante puneño condenado por disturbios en protestas ingresa a prisión",
+        "main": true,
+        "crimes": ["otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 225705,
+    "published": "2025-12-03",
+    "facts": [
+      {
+        "what": "Expresidente fue condenado por conspiración y no por rebelión",
+        "main": true,
+        "crimes": ["otro"],
+        "news": "paso",
+        "happened": null,
+        "department": null,
+        "province": null,
+        "district": null,
+        "groups": []
+      }
+    ]
+  },
+  { "id": 362807, "published": "2025-01-11", "facts": [] },
+  {
+    "id": 174647,
+    "published": "2026-10-02",
+    "facts": [
+      {
+        "what": "Pobladores armados impiden instalar mesas electorales y obligan a retirarse al personal de ONPE",
+        "main": true,
+        "crimes": ["otro"],
+        "news": "nuevo",
+        "happened": "2026-10",
+        "department": "Loreto",
+        "province": "Datem del Marañón",
+        "district": "Pastaza",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 271721, "published": "2025-05-12", "facts": [] },
+  { "id": 268887, "published": "2025-10-16", "facts": [] },
+  { "id": 162869, "published": "2026-03-02", "facts": [] },
+  { "id": 11305, "published": "2026-12-20", "facts": [] },
+  { "id": 386361, "published": "2026-02-16", "facts": [] },
+  { "id": 214885, "published": "2026-04-07", "facts": [] },
+  {
+    "id": 268467,
+    "published": "2025-12-11",
+    "facts": [
+      {
+        "what": "Serenos capturan a dos presuntos estafadores con billetes y monedas de oro falsos",
+        "main": true,
+        "crimes": ["estafa", "otro"],
+        "news": "nuevo",
+        "happened": null,
+        "department": "Junín",
+        "province": "Chanchamayo",
+        "district": "Pichanaqui",
+        "groups": []
+      }
+    ]
+  },
+  {
+    "id": 85477,
+    "published": "2025-10-09",
+    "facts": [
+      {
+        "what": "Ataque durante concierto de una agrupación de cumbia en Chorrillos",
+        "main": true,
+        "crimes": ["ataque_armado"],
+        "news": "nuevo",
+        "happened": "2025-10-08",
+        "department": "Lima",
+        "province": "Lima",
+        "district": "Chorrillos",
+        "groups": []
+      }
+    ]
+  },
+  { "id": 371915, "published": "2025-01-08", "facts": [] },
+  { "id": 169507, "published": "2026-06-08", "facts": [] },
+  { "id": 156897, "published": "2026-03-17", "facts": [] },
+  { "id": 108899, "published": "2025-02-02", "facts": [] },
+  { "id": 137219, "published": "2026-05-25", "facts": [] },
+  { "id": 243019, "published": "2026-01-27", "facts": [] },
+  { "id": 60673, "published": "2026-12-05", "facts": [] },
+  { "id": 34903, "published": "2025-11-23", "facts": [] },
+  { "id": 194455, "published": "2026-05-17", "facts": [] },
+  { "id": 459639, "published": "2025-11-13", "facts": [] }
+]

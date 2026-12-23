@@ -75,6 +75,25 @@ type Row = Omit<Telling, "ubigeo"> & {
 };
 type Incident = Telling & { day: number; words: string[] };
 
+/**
+ * When the reader says the crime happened. The month alone says nothing of a
+ * new crime: its story's day is closer.
+ */
+const crimeTime = (i: Row): [number, string][] =>
+  i.happened &&
+  i.happened <= i.published.slice(0, i.happened.length) &&
+  !(
+    i.news === "nuevo" &&
+    i.happened.length < 10 &&
+    i.published.startsWith(i.happened)
+  )
+    ? [[i.id, i.happened]]
+    : [];
+
+/** A story that only recalls a crime, and not when, tells no act. */
+const undatedMemory = (i: Row) =>
+  i.news === "recuerdo" && !i.happened && !i.date;
+
 const WINDOW_DAYS = 7;
 /** Weight of a word two summaries share, against all the words they use. */
 const SAME_ACT = 0.3;
@@ -182,6 +201,7 @@ export function buildActs(db: Database, places: Places): number {
        FROM incidents i JOIN articles a ON a.id = i.article_id ORDER BY i.id`,
     )
     .all()
+    .filter((r) => !undatedMemory(r))
     // No story tells a crime from after it came out: the reader got it wrong.
     .map((r) =>
       r.date && day(r.date) > day(r.published) + 1 ? { ...r, date: null } : r,
@@ -192,7 +212,8 @@ export function buildActs(db: Database, places: Places): number {
     day: day(r.date ?? r.published),
     words: words(r.summary),
   }));
-  const { links, happened } = readCompared(db);
+  const { links, happened: compared } = readCompared(db);
+  const happened = new Map([...compared, ...rows.flatMap(crimeTime)]);
   const apart = readApart(db);
   const crimes = joinSteps(cluster(incidents, apart), links, apart, happened);
   db.transaction(() => {

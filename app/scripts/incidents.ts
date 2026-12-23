@@ -28,9 +28,9 @@ const { values: opts } = parseArgs({
     parallel: { type: "string", default: "2" },
     /** The map's district layer; without it no acts are built. */
     districts: { type: "string" },
-    /** Reads again what an older version of the prompt read. */
     /** Leaves the stories published before this day waiting. */
     since: { type: "string", default: "" },
+    /** Reads again what an older version of the prompt read. */
     reread: { type: "boolean", default: false },
     /** Ends after this many batches; without it the run goes on for good. */
     batches: { type: "string" },
