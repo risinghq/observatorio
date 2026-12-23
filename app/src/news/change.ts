@@ -8,8 +8,14 @@ type Range = { from: string; to: string };
 const addDays = (day: string, n: number) =>
   new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
 
-/** The days a query covers and as many just before them, if it has a start. */
-export function twoPeriods(q: ActQuery): { now: Range; before: Range } | null {
+/**
+ * The days a query covers and as many just before them, if it has a start.
+ * News keeps adding old crimes, so the days before count only the acts `told`
+ * by a day that gives them as much later news as the query's own days have had.
+ */
+export function twoPeriods(
+  q: ActQuery,
+): { now: Range; before: Range; told: string } | null {
   const from = firstDay(q);
   if (!from) return null;
   // A month still running is compared up to today, not to its last day.
@@ -20,6 +26,7 @@ export function twoPeriods(q: ActQuery): { now: Range; before: Range } | null {
   return {
     now: { from, to },
     before: { from: addDays(from, -length), to: addDays(from, -1) },
+    told: addDays(today, -length),
   };
 }
 

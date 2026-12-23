@@ -31,7 +31,7 @@ export function Changes({
           <p className="muted">
             Frente a los días anteriores ({days}):{" "}
             {plural(summary.total, "hecho", "hechos")}, antes{" "}
-            {formatCount(before.total)}.
+            {formatCount(before.total)} con el mismo tiempo de noticias.
             {!changes.length &&
               " Ningún delito, lugar o grupo cambió más de lo habitual."}
           </p>

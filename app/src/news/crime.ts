@@ -188,6 +188,10 @@ export function describeCrime(
       mostUsed(all.map((i) => i.outcome)),
     ...when,
     moved: lastMove(when.date, steps),
+    told: all
+      .map((i) => i.published)
+      .sort()[0]!
+      .slice(0, 10),
     ubigeo: finest ? mostUsed(places.filter((p) => p.length === finest)) : null,
     summary: best.summary,
     method,
