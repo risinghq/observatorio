@@ -4,6 +4,7 @@ import { addUser, openAccounts } from "../src/accounts.ts";
 import { resolveConfig, type Config } from "../src/config.ts";
 import { createActTables } from "../src/news/acts.ts";
 import { createIncidentTables } from "../src/news/incidents.ts";
+import { PageStore } from "../src/news/pages.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 export function testConfig(overrides: Partial<Config> = {}): Config {
@@ -27,3 +28,5 @@ export function newsDb(): Database {
   createActTables(db);
   return db;
 }
+
+export const pageStore = () => new PageStore(":memory:");

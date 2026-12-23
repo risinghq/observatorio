@@ -5,7 +5,7 @@ import { formatDay } from "../format.ts";
 /** One story, whole, with the acts read from it. */
 export function StoryPage({ id }: { id: number }) {
   const { data, error } = useApi<{
-    story: Source & { text: string };
+    story: Source & { text: string; page: string | null };
     acts: Act[];
   }>(`/stories/${id}`);
   if (error) return <p className="error">{error}</p>;
@@ -19,6 +19,14 @@ export function StoryPage({ id }: { id: number }) {
         <a href={story.url} target="_blank" rel="noreferrer">
           Ver en el medio
         </a>
+        {story.page && (
+          <>
+            {" · "}
+            <a href={`/api/v1/stories/${story.id}/page`} download>
+              Descargar el original (HTML)
+            </a>
+          </>
+        )}
       </p>
       {acts.length > 0 && (
         <section className="story-acts">

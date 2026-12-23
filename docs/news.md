@@ -5,7 +5,8 @@ state bodies published since 2025-01-01, in one SQLite file.
 
 ```sh
 cd app
-bun scripts/collect.ts --db ~/.local/share/observatorio/news.db
+bun scripts/collect.ts --db ~/.local/share/observatorio/news.db \
+  --pages ~/.local/share/observatorio/pages.db
 bun scripts/collect.ts --db ~/.local/share/observatorio/news.db --coverage
 ```
 
@@ -27,6 +28,17 @@ Sports, entertainment, world and opinion sections are never fetched.
 
 An outlet that answers 403 or 429 is asked again after a growing wait. After six
 refusals of one page it rests until the next pass.
+
+## The original pages
+
+`--pages` names the file that keeps each stored story's page, byte for byte,
+with the time of the copy and its SHA-256. A story read from the WordPress API,
+or stored before pages were kept, has only its text. When it has crime words,
+the collector asks for its page too, up to 250 in a pass.
+
+An analyst downloads one page from its story, or a ZIP from Hechos: the Excel
+file and up to 5,000 pages, which its sheet "Noticias" links. A page opens
+offline with its text, but its images and styles stay on the outlet's site.
 
 ## What a story's status means
 
@@ -58,9 +70,11 @@ all by Sonnet 5.6.
 A row of `incidents` is one act or police operation in one story: crime,
 outcome, date, place, summary, method, weapon, the victim's line of work
 (`target`) and the named public place where it happened (`spot`, such as a
-market or a prison). `incident_groups` holds the gangs the story names and their
-role. A missing fact is null, never a guess. Two stories about the same act give
-two rows.
+market or a prison). `people` counts the dead, injured, detained, leaders,
+fugitives, minors and state agents the story reports, without identifying them.
+A number the story does not give is left out. `incident_groups` holds the gangs
+the story names and their role. A missing fact is null, never a guess. Two
+stories about the same act give two rows.
 
 `readings.version` says which version of the prompt read a story. After a change
 to the prompt or its fields, raise `READING_VERSION` and run once with
@@ -83,6 +97,8 @@ minutes. The pages read acts, never incidents.
 - Spellings that differ in case, accents, quotes or articles are one group. "II"
   and "Nueva" keep groups apart. An analyst joins or hides a group by hand, and
   a rebuild keeps that.
+- When stories count the people of an act differently, the number most of them
+  give stays, and the higher one on a tie.
 - An act keeps the id of its first incident, so a link to it stays valid.
 
 ## Running it

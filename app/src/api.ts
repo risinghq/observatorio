@@ -7,11 +7,13 @@ import { sessionRoutes, userRoutes } from "./account-api.ts";
 import { auth, type AppEnv } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { actRoutes } from "./news/acts-api.ts";
+import type { PageStore } from "./news/pages.ts";
 import { seriesRoutes } from "./series.ts";
 
 export function createApp(
   accounts: Database,
   news: Database,
+  pages: PageStore,
   config: Config,
 ): Hono<AppEnv> {
   const api = new Hono<AppEnv>();
@@ -30,7 +32,7 @@ export function createApp(
   );
   if (config.siteOrigin)
     api.route("/users", userRoutes(accounts, config.siteOrigin));
-  api.route("/", actRoutes(news));
+  api.route("/", actRoutes(news, pages));
 
   api.onError((err, c) => {
     if (err instanceof HTTPException) return err.getResponse();

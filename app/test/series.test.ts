@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createApp } from "../src/api.ts";
-import { accountsDb, newsDb, testConfig } from "./helpers.ts";
+import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const INDEX = JSON.stringify({ months: ["2026-01"], modalities: [] });
 
@@ -15,7 +15,7 @@ function site() {
   writeFileSync(join(dir, "districts.geojson"), "{}");
   writeFileSync(join(dir, "secret.txt"), "no");
   const config = testConfig({ siteOrigin: "https://obs.test", seriesDir: dir });
-  const app = createApp(accountsDb(), newsDb(), config);
+  const app = createApp(accountsDb(), newsDb(), pageStore(), config);
   return async (path: string) => app.request(`/api/v1${path}`);
 }
 

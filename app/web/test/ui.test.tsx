@@ -19,6 +19,7 @@ const ACT: Act = {
   weapon: null,
   target: "transporte",
   spot: "Mercado Modelo",
+  people: { detenidos: 2, cabecillas: 1 },
   stories: 2,
   groups: [{ id: 1, name: "Los Pulpos", role: "autor" }],
 };
@@ -207,6 +208,9 @@ describe("web ui", () => {
       expect(texts(".act h3")[0]).toContain(
         "Mercado Modelo. El Porvenir, Trujillo, La Libertad",
       ),
+    );
+    expect(texts(".act-method")).toContain(
+      "Personas: 2 detenidos, 1 presunto cabecilla",
     );
     expect(texts(".act-date")[0]).toContain("publicación");
     // The map asks for the whole province, the list for the district.

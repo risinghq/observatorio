@@ -6,6 +6,7 @@ import { createApp } from "./api.ts";
 import { resolveConfig } from "./config.ts";
 import { createActTables } from "./news/acts.ts";
 import { createIncidentTables } from "./news/incidents.ts";
+import { PageStore } from "./news/pages.ts";
 import { NewsStore } from "./news/store.ts";
 
 const config = resolveConfig(process.env);
@@ -33,7 +34,12 @@ if (existsSync(dist))
   }
 const index = assets.get("/index.html");
 
-const app = createApp(accounts, news, config);
+const app = createApp(
+  accounts,
+  news,
+  new PageStore(config.pagesDbPath),
+  config,
+);
 app.get("*", (c) => {
   const path = new URL(c.req.url).pathname;
   const asset = assets.get(path) ?? index;

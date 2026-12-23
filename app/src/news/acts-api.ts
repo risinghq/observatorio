@@ -3,9 +3,14 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { requireRole, type AppEnv } from "../auth.ts";
-import { actsWorkbook } from "./acts-sheet.ts";
+import { packed, zipStream, type ZipEntry } from "../zip.ts";
+import { actsWorkbook, type SheetStory } from "./acts-sheet.ts";
+import type { People } from "./incidents.ts";
+import type { PageStore } from "./pages.ts";
 
 const PAGE = 50;
+/** Original pages one download holds, about 200 MB. */
+const ZIP_PAGES = 5000;
 
 export type Act = {
   id: number;
@@ -19,8 +24,11 @@ export type Act = {
   weapon: string | null;
   target: string | null;
   spot: string | null;
+  people: People;
   stories: number;
 };
+/** SQLite keeps the counts as JSON. */
+type ActRow = Omit<Act, "people"> & { people: string | null };
 export type GroupRef = { id: number; name: string; role: string };
 
 /** Every word must appear, and the last one may be half typed. */
@@ -76,7 +84,7 @@ const count = <T extends string>(values: T[]): [T, number][] => {
 };
 
 /** The groups, acts and stories the three pages read. */
-export function actRoutes(db: Database): Hono<AppEnv> {
+export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   const api = new Hono<AppEnv>();
   const all = <T>(sql: string, ...args: SQLQueryBindings[]) =>
     db.query<T, SQLQueryBindings[]>(sql).all(...args);
@@ -90,10 +98,11 @@ export function actRoutes(db: Database): Hono<AppEnv> {
       ),
       (g) => g.act,
     );
-  const withGroups = <T extends Act>(acts: T[]) => {
+  const withGroups = <T extends ActRow>(acts: T[]) => {
     const groups = groupsOf(acts.map((a) => a.id));
     return acts.map((a) => ({
       ...a,
+      people: JSON.parse(a.people ?? "{}") as People,
       groups: (groups.get(a.id) ?? []).map(({ id, name, role }) => ({
         id,
         name,
@@ -121,33 +130,80 @@ export function actRoutes(db: Database): Hono<AppEnv> {
     const q = c.req.query();
     const { where, args } = actFilter(q);
     const offset = Math.max(0, Number(q.page ?? 0) || 0) * PAGE;
-    const acts = all<Act>(
+    const acts = all<ActRow>(
       `SELECT * FROM acts WHERE ${where} ORDER BY date DESC, stories DESC, id LIMIT ${PAGE} OFFSET ${offset}`,
       ...args,
     );
     return c.json({ acts: withGroups(acts), page: PAGE });
   });
 
-  api.get("/acts.xlsx", (c) => {
-    const { where, args } = actFilter(c.req.query());
-    const acts = all<Act & { urls: string }>(
-      `SELECT acts.*, (SELECT group_concat(url, char(10)) FROM (
+  const sheetActs = ({ where, args }: Filter) =>
+    withGroups(
+      all<ActRow & { urls: string }>(
+        `SELECT acts.*, (SELECT group_concat(url, char(10)) FROM (
          SELECT DISTINCT url FROM act_incidents JOIN incidents i ON i.id = incident_id
          JOIN articles a ON a.id = i.article_id WHERE act_id = acts.id LIMIT 10)) urls
        FROM acts WHERE ${where} ORDER BY date DESC, id`,
-      ...args,
+        ...args,
+      ),
     );
-    const places = all<{ ubigeo: string; name: string }>(
-      "SELECT * FROM places",
+  const placeNames = () =>
+    new Map(
+      all<{ ubigeo: string; name: string }>("SELECT * FROM places").map((p) => [
+        p.ubigeo,
+        p.name,
+      ]),
     );
+
+  api.get("/acts.xlsx", (c) => {
     const book = actsWorkbook(
-      withGroups(acts),
-      new Map(places.map((p) => [p.ubigeo, p.name])),
+      sheetActs(actFilter(c.req.query())),
+      placeNames(),
     );
     return c.body(book as Uint8Array<ArrayBuffer>, 200, {
       "content-type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "content-disposition": `attachment; filename="hechos.xlsx"`,
+    });
+  });
+
+  // The workbook and the original page of each story, to work without internet.
+  api.get("/acts.zip", (c) => {
+    const acts = sheetActs(actFilter(c.req.query()));
+    const stories = all<Omit<SheetStory, "file"> & { id: number }>(
+      `SELECT DISTINCT act_id act, a.id, outlet, a.published, title, url
+       FROM act_incidents JOIN acts ON acts.id = act_id
+       JOIN incidents i ON i.id = incident_id JOIN articles a ON a.id = i.article_id
+       WHERE act_id IN (SELECT value FROM json_each(?)) ORDER BY acts.date DESC, act_id, a.published`,
+      JSON.stringify(acts.map((a) => a.id)),
+    );
+    const kept = pages.kept(stories.map((s) => s.id));
+    const inside = new Set(
+      [...new Set(stories.map((s) => s.id))]
+        .filter((id) => kept.has(id))
+        .slice(0, ZIP_PAGES),
+    );
+    const file = (id: number) => `noticias/${id}.html`;
+    const book = actsWorkbook(
+      acts,
+      placeNames(),
+      stories.map((s) => ({
+        ...s,
+        file: inside.has(s.id) ? file(s.id) : null,
+        fetched_at: kept.get(s.id)?.fetched_at ?? null,
+        sha256: kept.get(s.id)?.sha256 ?? null,
+      })),
+    );
+    function* entries(): Generator<ZipEntry> {
+      yield packed("hechos.xlsx", book);
+      for (const id of inside) {
+        const page = pages.packed(id);
+        if (page) yield { name: file(id), ...page };
+      }
+    }
+    return c.body(zipStream(entries()), 200, {
+      "content-type": "application/zip",
+      "content-disposition": `attachment; filename="hechos.zip"`,
     });
   });
 
@@ -168,7 +224,7 @@ export function actRoutes(db: Database): Hono<AppEnv> {
 
   api.get("/acts/:id{[0-9]+}", (c) => {
     // A rebuild can fold an act into an older one; its first incident leads there.
-    const act = all<Act>(
+    const act = all<ActRow>(
       `SELECT * FROM acts WHERE id = coalesce(
          (SELECT act_id FROM act_incidents WHERE incident_id = ?1), ?1)`,
       Number(c.req.param("id")),
@@ -232,7 +288,7 @@ export function actRoutes(db: Database): Hono<AppEnv> {
       id,
     )[0];
     if (!group) return c.json({ error: "not_found" }, 404);
-    const acts = all<Act & { role: string }>(
+    const acts = all<ActRow & { role: string }>(
       `SELECT acts.*, role FROM act_groups JOIN acts ON acts.id = act_id
        WHERE group_id = ? ORDER BY date DESC, id`,
       group.id,
@@ -352,12 +408,25 @@ export function actRoutes(db: Database): Hono<AppEnv> {
       id,
     )[0];
     if (!story) return c.json({ error: "not_found" }, 404);
-    const acts = all<Act>(
+    const acts = all<ActRow>(
       `SELECT DISTINCT acts.* FROM acts JOIN act_incidents ON act_id = acts.id
        JOIN incidents i ON i.id = incident_id WHERE i.article_id = ?`,
       id,
     );
-    return c.json({ story, acts: withGroups(acts) });
+    const page = pages.kept([id]).get(id)?.fetched_at ?? null;
+    return c.json({ story: { ...story, page }, acts: withGroups(acts) });
+  });
+
+  // Always a download: shown here, the outlet's scripts would run as this app.
+  api.get("/stories/:id{[0-9]+}/page", (c) => {
+    const id = Number(c.req.param("id"));
+    const page = pages.original(id);
+    if (!page) return c.json({ error: "not_found" }, 404);
+    return c.body(page as Uint8Array<ArrayBuffer>, 200, {
+      "content-type": "application/octet-stream",
+      "content-disposition": `attachment; filename="noticia-${id}.html"`,
+      "x-content-type-options": "nosniff",
+    });
   });
 
   return api;

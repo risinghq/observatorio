@@ -1,5 +1,7 @@
 import { Database } from "bun:sqlite";
 
+import type { StoryRef } from "./pages.ts";
+
 /**
  * The news corpus: every listed story and its full text. The collector writes
  * it, and the extraction and the search read it.
@@ -97,23 +99,33 @@ export class NewsStore {
     })();
   }
 
-  pending(outlet: string, limit: number): string[] {
+  pending(outlet: string, limit: number): StoryRef[] {
     return this.db
-      .query<{ url: string }, [string, number]>(
-        "SELECT url FROM articles WHERE outlet = ? AND status = 'listed' AND tries < 3 ORDER BY tries, published DESC, id DESC LIMIT ?",
+      .query<StoryRef, [string, number]>(
+        "SELECT id, outlet, url, published FROM articles WHERE outlet = ? AND status = 'listed' AND tries < 3 ORDER BY tries, published DESC, id DESC LIMIT ?",
       )
-      .all(outlet, limit)
-      .map((r) => r.url);
+      .all(outlet, limit);
   }
 
-  /** A story the page dates before the corpus starts keeps no text. */
-  save(url: string, page: Page) {
+  refs(ids: number[]): StoryRef[] {
+    return this.db
+      .query<StoryRef, [string]>(
+        "SELECT id, outlet, url, published FROM articles WHERE id IN (SELECT value FROM json_each(?))",
+      )
+      .all(JSON.stringify(ids));
+  }
+
+  /**
+   * Says whether the story was stored. One that the page dates before the corpus
+   * starts keeps no text.
+   */
+  save(url: string, page: Page): boolean {
     const row = this.db
       .query<{ published: string | null }, [string]>(
         "SELECT published FROM articles WHERE url = ? AND status = 'listed'",
       )
       .get(url);
-    if (!row) return;
+    if (!row) return false;
     const published = page.published ?? row.published;
     const outside = !!published && published < this.from;
     const status = outside
@@ -134,6 +146,7 @@ export class NewsStore {
         new Date().toISOString(),
         url,
       );
+    return status === "stored";
   }
 
   gone(url: string) {

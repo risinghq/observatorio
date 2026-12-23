@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { OutletCollector } from "../src/news/collector.ts";
+import { PageStore } from "../src/news/pages.ts";
 import type { Source } from "../src/news/sources.ts";
 import { NewsStore } from "../src/news/store.ts";
 
@@ -25,11 +26,13 @@ const daily: Source = {
 /** Runs passes over a fake outlet; `site` maps an address to its reply. */
 function outlet(source: Source, site: Record<string, string | number>) {
   const store = new NewsStore(":memory:", FROM);
+  const pages = new PageStore(":memory:");
   const asked: string[] = [];
   const log: string[] = [];
   const collector = new OutletCollector(
     source,
     store,
+    pages,
     FROM,
     (line) => log.push(line),
     async (url) => {
@@ -48,7 +51,7 @@ function outlet(source: Source, site: Record<string, string | number>) {
         []
       >("SELECT url, status, published, text FROM articles ORDER BY url")
       .all();
-  return { store, asked, log, rows, pass: () => collector.pass(TODAY) };
+  return { store, pages, asked, log, rows, pass: () => collector.pass(TODAY) };
 }
 
 describe("the news collector", () => {
@@ -109,6 +112,14 @@ describe("the news collector", () => {
       ["/policiales/sin-fecha-en-la-pagina/", "stored", "2026-03-02"],
     ]);
     expect(o.rows()[0]!.text).toBe(BODY.trim());
+    // Only a story in the corpus keeps its page, exactly as it was served.
+    const originals = [1, 2, 3].flatMap((id) => {
+      const page = o.pages.original(id);
+      return page ? [new TextDecoder().decode(page)] : [];
+    });
+    expect(originals.sort()).toEqual(
+      [story("2026-03-02T04:30:00Z"), story(null)].sort(),
+    );
     expect(
       o.store.db
         .query(
@@ -199,5 +210,25 @@ describe("the news collector", () => {
       },
     ]);
     expect(o.asked).toHaveLength(4);
+  });
+
+  test("a story that has only its text gets its page, unless the outlet removed it", async () => {
+    const url = (id: number) => `https://diario.test/policiales/nota-${id}/`;
+    const o = outlet(daily, { [url(1)]: story(null) });
+    o.pages.want(
+      [1, 2].map((id) => ({
+        id,
+        outlet: "Diario",
+        url: url(id),
+        published: "2026-03-02",
+      })),
+    );
+    await o.pass();
+    await o.pass();
+    expect([...o.pages.kept([1, 2]).keys()]).toEqual([1]);
+    expect(o.pages.unknown([1, 2, 3])).toEqual([3]);
+    expect(o.asked.filter((u) => u.includes("nota-")).sort()).toEqual(
+      [1, 2].map(url),
+    );
   });
 });

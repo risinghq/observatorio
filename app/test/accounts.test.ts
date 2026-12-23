@@ -15,7 +15,7 @@ import {
 import { createApp } from "../src/api.ts";
 import { SESSION_COOKIE } from "../src/auth.ts";
 import { softPasskey } from "./authenticator.ts";
-import { accountsDb, newsDb, testConfig } from "./helpers.ts";
+import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const ORIGIN = "https://obs.test";
 
@@ -75,7 +75,12 @@ describe("accounts", () => {
   // and its link leave the first admin.
   const setup = async () => {
     db = openAccounts(":memory:");
-    app = createApp(db, newsDb(), testConfig({ siteOrigin: ORIGIN }));
+    app = createApp(
+      db,
+      newsDb(),
+      pageStore(),
+      testConfig({ siteOrigin: ORIGIN }),
+    );
     await addUser(db, { email: "jefa@x.pe", name: "Jefa", role: "admin" });
     const token = await issueInvite(db, "jefa@x.pe", Date.now());
     const key = await softPasskey(ORIGIN);
@@ -248,7 +253,7 @@ describe("accounts", () => {
 
   test("local mode needs no login", async () => {
     const config = testConfig();
-    app = createApp(accountsDb(), newsDb(), config);
+    app = createApp(accountsDb(), newsDb(), pageStore(), config);
     const me = await call("GET", "/me");
     expect(me.body).toEqual({
       user: { email: config.localAdminEmail, role: "admin" },

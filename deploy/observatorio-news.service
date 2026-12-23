@@ -4,7 +4,7 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=%h/.local/share/observatorio/repo/app
-ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun scripts/collect.ts --db %h/.local/share/observatorio/news.db
+ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun scripts/collect.ts --db %h/.local/share/observatorio/news.db --pages %h/.local/share/observatorio/pages.db
 Restart=always
 RestartSec=60
 Nice=10

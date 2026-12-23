@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import type { People } from "../../src/news/incidents.ts";
 import { request, type Role, type User } from "./auth/session.ts";
 
 /** A value and how many acts hold it, most first. */
@@ -21,6 +22,7 @@ export type Act = {
   target: string | null;
   /** A named public place, such as a market or a prison. */
   spot: string | null;
+  people: People;
   stories: number;
   groups: GroupRef[];
 };

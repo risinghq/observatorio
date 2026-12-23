@@ -22,6 +22,7 @@ const incident: Incident = {
   target: "transporte",
   spot: " ",
   groups: [{ name: "Los Ejemplos", role: "presunto_autor" }],
+  people: { detenidos: 2 },
 };
 
 function corpus(read: Reader) {
@@ -62,7 +63,7 @@ test("crime stories become incidents, and a skipped story is asked again", async
   expect(
     db
       .query(
-        "SELECT article_id, crime, date, province, district, name, role FROM incidents JOIN incident_groups ON incident_id = id",
+        "SELECT article_id, crime, date, province, district, people, name, role FROM incidents JOIN incident_groups ON incident_id = id",
       )
       .all(),
   ).toEqual([
@@ -72,6 +73,7 @@ test("crime stories become incidents, and a skipped story is asked again", async
       date: "2026-03-02",
       province: "Trujillo",
       district: null,
+      people: '{"detenidos":2}',
       name: "Los Ejemplos",
       role: "presunto_autor",
     },
