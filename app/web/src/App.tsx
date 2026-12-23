@@ -9,6 +9,7 @@ import { Brief } from "./brief/Brief.tsx";
 import { Explore } from "./explore/Explore.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
+import { NextPage } from "./next/NextPage.tsx";
 import { PlacesContext } from "./places.ts";
 import {
   GoContext,
@@ -98,6 +99,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <Explore query={query} me={me} />;
     case "informe":
       return <Brief query={query} />;
+    case "donde":
+      return <NextPage query={query} />;
     case "hechos":
       return <ActPage id={id!} />;
     case "noticias":

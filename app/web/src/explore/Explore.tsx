@@ -16,16 +16,15 @@ import { StoryList } from "./StoryList.tsx";
 import { useMedia } from "./useMedia.ts";
 import { Where } from "./Where.tsx";
 
-type View = "lista" | "filtros" | "mapa";
+type View = "lista" | "filtros";
 const VIEWS: { value: View; label: string }[] = [
   { value: "lista", label: "Hechos" },
-  { value: "filtros", label: "Grupos y delitos" },
-  { value: "mapa", label: "Mapa" },
+  { value: "filtros", label: "Lugares y grupos" },
 ];
 
 /**
  * Who acts, where and in what. Every count is a filter and every filter is in
- * the address. A screen too narrow for the three columns shows one at a time.
+ * the address. A narrow screen shows the filters or the list, not both.
  */
 export function Explore({ query, me }: { query: Query; me: User }) {
   const go = useContext(GoContext);
@@ -99,6 +98,16 @@ export function Explore({ query, me }: { query: Query; me: User }) {
       )}
       <div className={css.columns} aria-busy={loading}>
         {shows("filtros") && data && (
+          <aside aria-label="Lugares">
+            <Where
+              counts={data.places}
+              total={data.around}
+              query={filters}
+              onPick={(place) => narrow({ place })}
+            />
+          </aside>
+        )}
+        {shows("filtros") && data && (
           <aside className={css.facets} aria-label="Grupos y delitos">
             <Facets summary={data} query={filters} onPick={narrow} />
           </aside>
@@ -131,16 +140,6 @@ export function Explore({ query, me }: { query: Query; me: User }) {
               />
             )}
           </section>
-        )}
-        {shows("mapa") && (
-          <aside className={css.where} aria-label="Lugares">
-            <Where
-              counts={data?.places ?? null}
-              total={data?.around ?? 0}
-              query={filters}
-              onPick={(place) => narrow({ place })}
-            />
-          </aside>
         )}
       </div>
       <p className={css.caution}>

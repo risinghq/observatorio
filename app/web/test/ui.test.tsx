@@ -120,6 +120,24 @@ const ANSWERS: [RegExp, unknown][] = [
   ],
   [/^\/groups$/, { groups: GROUPS }],
   [/^\/groups\/\d+$/, INFO],
+  [
+    /^\/acts\/next/,
+    {
+      places: [
+        {
+          ubigeo: "130102",
+          acts: 12,
+          recent: 5,
+          last: "2026-11-20",
+          crime: { name: "extorsion", acts: 12 },
+          group: null,
+        },
+      ],
+      unplaced: 3,
+      districts: 11,
+      check: { found: 20, acts: 50, named: 3 },
+    },
+  ],
   [/^\/acts\/summary\?from=2026-11-01/, RISE],
   [
     /^\/acts\/summary\?from=2026-10-01/,
@@ -406,15 +424,25 @@ describe("web ui", () => {
     open("/");
     const act = button(/^Extorsión, captura/);
     await shows(act);
-    // The outlines of the map weigh 2.8 MB, so they wait for the map.
-    const outlines = () =>
-      requests.some((r) => r.url === "/series/districts.geojson");
-    expect(outlines()).toBe(false);
-    await button("Grupos y delitos").click();
+    await button("Lugares y grupos").click();
     await shows(button(/^La Nueva Jauría/));
     await expect.element(act).not.toBeInTheDocument();
-    await button("Mapa").click();
-    await until(() => expect(outlines()).toBe(true));
+  });
+
+  test("the places likeliest to see more, and how far to trust them", async () => {
+    open("/?crime=extorsion&place=1301&days=7");
+    await page.getByText("Dónde puede repetirse").click();
+    await shows(heading("Dónde puede repetirse"));
+    await shows(page.getByText("Extorsión, Trujillo, La Libertad"));
+    await shows(page.getByText(/^12 hechos, 5 en los últimos 30 días/));
+    await shows(page.getByText(/acertó el distrito de 40 de cada 100 hechos/));
+    // The acts behind a district are those the list counted.
+    await page.getByText("El Porvenir", { exact: true }).click();
+    await until(() =>
+      expect(window.location.search).toBe(
+        "?crime=extorsion&place=130102&days=90",
+      ),
+    );
   });
 
   test("a reader sees the cases like one, and an analyst corrects it", async () => {

@@ -74,8 +74,15 @@ on your own machine.
 
 One screen answers who acts, where, when and in what. `explore` lays it out, and
 `search` turns what is typed into a filter. Each count of `/acts/summary` leaves
-its own filter out, so a chosen crime still shows the others beside it. A screen
-too narrow for three columns shows one at a time.
+its own filter out, so a chosen crime still shows the others beside it. A narrow
+screen shows the filters or the list.
+
+`next` names the districts where more of the same is likeliest: those with most
+acts in the last 90 days, under the filters in force. `app/src/news/next.ts`
+holds the rule. Each answer also tries the rule on the three months just passed
+and says how many acts of the following month it would have placed. It says
+nothing of that with fewer than 30 acts. The map there only shows which
+districts lie together. A story gives a district at best, never a point.
 
 `brief` makes half a page from the filters, to print or to paste in a document.
 It holds counts, the changes and the five acts with the most stories, each with

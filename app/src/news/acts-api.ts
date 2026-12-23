@@ -19,6 +19,7 @@ import { putTogether, takeOut } from "./apart.ts";
 import { briefActs } from "./brief.ts";
 import { groupChanges, storiesRead, twoPeriods } from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
+import { nextPlaces } from "./next.ts";
 import type { PageStore } from "./pages.ts";
 import { backingCounts, groupRelations } from "./relations.ts";
 import { similarActs } from "./similar.ts";
@@ -167,6 +168,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   });
 
   api.get("/acts/brief", (c) => c.json({ acts: briefActs(db, c.req.query()) }));
+
+  api.get("/acts/next", (c) => c.json(nextPlaces(db, c.req.query())));
 
   // What the screen shows beside the list. Each count leaves its own filter
   // out, so the values a reader could switch to keep their numbers.

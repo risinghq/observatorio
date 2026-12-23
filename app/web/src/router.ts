@@ -3,7 +3,7 @@ import { createContext, useCallback, useEffect, useState } from "react";
 // Every screen, with its filters, has a URL: a link in a report or a chat opens
 // the same view, and the browser's back button steps back through it.
 
-const SCREENS = ["inicio", "informe", "mapa", "usuarios"] as const;
+const SCREENS = ["inicio", "informe", "donde", "mapa", "usuarios"] as const;
 /** "inicio" holds the lists; "hechos" and "noticias" are one act or story. */
 export type Page = (typeof SCREENS)[number] | "hechos" | "noticias";
 

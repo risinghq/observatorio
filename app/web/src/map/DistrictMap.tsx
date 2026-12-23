@@ -4,6 +4,7 @@ import type { FeatureCollection, Position } from "geojson";
 import {
   LngLatBounds,
   Map as MapLibre,
+  Marker,
   NavigationControl,
   setWorkerUrl,
   type MapLayerMouseEvent,
@@ -56,8 +57,8 @@ export default function DistrictMap(props: {
   selected: string | null;
   /** The code of the place in view, or "" for the country. */
   focus?: string;
-  /** Fades the borders when a colour covers more than one district. */
-  faint?: boolean;
+  /** Districts numbered from 1 and brought into view, in place of `focus`. */
+  marks?: string[];
   onHover: (d: District | null) => void;
   onPick: (d: District | null) => void;
 }) {
@@ -148,13 +149,7 @@ export default function DistrictMap(props: {
     };
   }, []);
 
-  const { districts, colour, focus = "", faint = false } = props;
-  useEffect(() => {
-    const m = map.current;
-    if (!ready || !m) return;
-    m.setPaintProperty("borde", "line-opacity", faint ? 0.25 : 1);
-  }, [ready, faint]);
-
+  const { districts, colour, focus = "", marks } = props;
   useEffect(() => {
     const m = map.current;
     if (!ready || !m || !colour) return;
@@ -169,10 +164,28 @@ export default function DistrictMap(props: {
 
   useEffect(() => {
     const m = map.current;
-    if (!ready || !m) return;
+    if (!ready || !m || marks) return;
     const bounds = focus ? boundsOf(districts, focus) : PERU;
     m.fitBounds(bounds, { padding: 16, duration: 0 });
-  }, [ready, focus, districts]);
+  }, [ready, focus, marks, districts]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m || !marks) return;
+    const all = new LngLatBounds();
+    const markers = marks.map((ubigeo, at) => {
+      const box = boundsOf(districts, ubigeo);
+      if (box.isEmpty()) return null;
+      all.extend(box);
+      const element = document.createElement("span");
+      element.className = css.mark!;
+      element.textContent = String(at + 1);
+      return new Marker({ element }).setLngLat(box.getCenter()).addTo(m);
+    });
+    if (!all.isEmpty())
+      m.fitBounds(all, { padding: 24, maxZoom: 11, duration: 0 });
+    return () => markers.forEach((marker) => marker?.remove());
+  }, [ready, marks, districts]);
 
   useEffect(() => {
     const m = map.current;
