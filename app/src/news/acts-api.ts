@@ -305,26 +305,43 @@ export function actRoutes(db: Database): Hono<AppEnv> {
     const q = c.req.query();
     const match = matchQuery(q.q ?? "");
     if (!match) return c.json({ total: 0, stories: [] });
-    const conds = ["articles_fts MATCH ?"];
+    const dates = ["status = 'stored'"];
     const args: SQLQueryBindings[] = [match];
     if (q.from) {
-      conds.push("published >= ?");
+      dates.push("published >= ?");
       args.push(q.from);
     }
     if (q.to) {
-      conds.push("published <= ?");
+      dates.push("published <= ?");
       args.push(q.to);
     }
-    const from = `FROM articles_fts JOIN articles a ON a.id = articles_fts.rowid WHERE ${conds.join(" AND ")}`;
+    // The count and the order read the indexes alone, and only the page's own
+    // stories are loaded: a common word matches thousands, and each is a read
+    // from disk. The + keeps SQLite from searching once per story.
+    const stored = "FROM articles INDEXED BY articles_stored WHERE";
+    const matched = `${stored} +id IN (SELECT rowid FROM articles_fts WHERE articles_fts MATCH ?)
+      AND ${dates.join(" AND ")}`;
     const offset = Math.max(0, Number(q.page ?? 0) || 0) * PAGE;
+    const ids = all<{ id: number }>(
+      q.order === "date"
+        ? `SELECT id ${matched} ORDER BY published DESC, id DESC LIMIT ${PAGE} OFFSET ${offset}`
+        : `SELECT rowid id FROM articles_fts WHERE articles_fts MATCH ?
+           AND +rowid IN (SELECT id ${stored} ${dates.join(" AND ")})
+           ORDER BY rank LIMIT ${PAGE} OFFSET ${offset}`,
+      ...args,
+    ).map((r) => r.id);
+    const rows = all<{ id: number }>(
+      `SELECT a.id, a.outlet, a.title, a.published, a.url,
+       snippet(articles_fts, 1, char(2), char(3), '…', 32) snippet
+       FROM articles_fts JOIN articles a ON a.id = articles_fts.rowid
+       WHERE articles_fts MATCH ? AND articles_fts.rowid IN (SELECT value FROM json_each(?))`,
+      match,
+      JSON.stringify(ids),
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
     return c.json({
-      total: all<{ n: number }>(`SELECT count(*) n ${from}`, ...args)[0]!.n,
-      stories: all(
-        `SELECT a.id, a.outlet, a.title, a.published, a.url,
-         snippet(articles_fts, 1, char(2), char(3), '…', 32) snippet
-         ${from} ORDER BY ${q.order === "date" ? "published DESC" : "rank"} LIMIT ${PAGE} OFFSET ${offset}`,
-        ...args,
-      ),
+      total: all<{ n: number }>(`SELECT count(*) n ${matched}`, ...args)[0]!.n,
+      stories: ids.map((id) => byId.get(id)),
     });
   });
 

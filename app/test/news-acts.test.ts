@@ -245,3 +245,16 @@ test("the search finds a story by its text and opens it whole", async () => {
   expect(acts.map((a: any) => a.id)).toEqual([3]);
   expect((await get('/stories?q="*')).total).toBe(0);
 });
+
+test("the search counts and orders only the stories inside the dates", async () => {
+  const { get } = site();
+  const ids = async (filter: string) => {
+    const { total, stories } = await get(`/stories?q=ataque+armado${filter}`);
+    expect(total).toBe(stories.length);
+    return stories.map((s: any) => s.id);
+  };
+  expect((await ids("")).sort()).toEqual([1, 2, 4]);
+  expect(await ids("&order=date")).toEqual([4, 2, 1]);
+  expect(await ids("&order=date&to=2026-03-31")).toEqual([2, 1]);
+  expect(await ids("&from=2026-03-04&to=2026-03-31")).toEqual([2]);
+});
