@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { Fragment, useContext, useState } from "react";
 
 import type { NewCase, NewCases } from "../../../src/news/whats-new.ts";
 import { ActRow } from "../acts/ActRow.tsx";
@@ -96,7 +96,7 @@ export function News() {
 
 const FIRST = 10;
 
-/** One followed search: its new cases, then the known ones that moved. */
+/** One followed search: its new cases, then the older ones back in the press. */
 function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
   const places = useContext(PlacesContext);
   const { toggleFollow } = useContext(DeskContext);
@@ -109,18 +109,19 @@ function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
         : p.text,
     )
     .join(", ");
-  const opened = search.cases.filter((c) => !c.steps.length);
-  const moved = search.cases.filter((c) => c.steps.length);
-  const ordered = [...opened, ...moved];
+  const kinds: [string, NewCase[]][] = [
+    ["Casos nuevos", search.cases.filter((c) => !c.steps.length && !c.old)],
+    [
+      "Casos conocidos que avanzaron",
+      search.cases.filter((c) => c.steps.length),
+    ],
+    [
+      "Casos antiguos que volvieron a la prensa",
+      search.cases.filter((c) => !c.steps.length && c.old),
+    ],
+  ];
+  const ordered = kinds.flatMap(([, cases]) => cases);
   const shown = all ? ordered : ordered.slice(0, FIRST);
-  const list = (cases: NewCase[]) =>
-    cases
-      .filter((c) => shown.includes(c))
-      .map(({ act, steps }) => (
-        <ActRow key={act.id} act={act} within={query.place} dated>
-          {steps.length > 0 && <NewSteps steps={steps} />}
-        </ActRow>
-      ));
   const hidden = ordered.length - shown.length;
 
   return (
@@ -141,18 +142,24 @@ function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
         )}
       </header>
       {!search.total && <p className="muted">Sin novedades.</p>}
-      {opened.length > 0 && (
-        <>
-          <h3 className={css.kind}>Casos nuevos</h3>
-          <div>{list(opened)}</div>
-        </>
-      )}
-      {moved.some((c) => shown.includes(c)) && (
-        <>
-          <h3 className={css.kind}>Casos conocidos que avanzaron</h3>
-          <div>{list(moved)}</div>
-        </>
-      )}
+      {kinds
+        .map(([kind, cases]) => ({
+          kind,
+          cases: cases.filter((c) => shown.includes(c)),
+        }))
+        .filter(({ cases }) => cases.length)
+        .map(({ kind, cases }) => (
+          <Fragment key={kind}>
+            <h3 className={css.kind}>{kind}</h3>
+            <div>
+              {cases.map(({ act, steps }) => (
+                <ActRow key={act.id} act={act} within={query.place} dated>
+                  {steps.length > 0 && <NewSteps steps={steps} />}
+                </ActRow>
+              ))}
+            </div>
+          </Fragment>
+        ))}
       {hidden > 0 && (
         <button type="button" className="link" onClick={() => setAll(true)}>
           Ver {formatCount(hidden)} más

@@ -15,6 +15,11 @@ import { GRAVITY } from "./brief.ts";
  * these days before the analyst last looked is history, not news.
  */
 const FRESH_DAYS = 7;
+/**
+ * The press also returns to old crimes, for a trial or an anniversary. A crime
+ * from more than these days before the last look is no new case.
+ */
+const RECENT_DAYS = 30;
 const SHOWN = 50;
 
 export type NewStep = {
@@ -26,8 +31,10 @@ export type NewStep = {
 };
 export type NewCase = {
   act: Act & { groups: GroupRef[] };
-  /** What a case already known did since. Empty when the case itself is new. */
+  /** What a case already known did since. Empty when it is first told now. */
   steps: NewStep[];
+  /** The crime happened long before the last look. */
+  old: boolean;
 };
 export type NewCases = { query: string; total: number; cases: NewCase[] };
 
@@ -83,6 +90,9 @@ export function whatsNew(
 ): NewCases[] {
   const steps = Map.groupBy(freshSteps(db, since), (s) => s.act);
   const told = new Set<number>();
+  const recent = new Date(Date.parse(since) - RECENT_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   return followed.map((query) => {
     const q: ActQuery = Object.fromEntries(new URLSearchParams(query));
     const { where, args } = actFilter(q);
@@ -90,15 +100,16 @@ export function whatsNew(
     const acts = db
       .query<ActRow, SQLQueryBindings[]>(
         `SELECT * FROM acts WHERE id IN (SELECT value FROM json_each(?)) AND ${where}
-         ORDER BY ${GRAVITY}, stories DESC, date DESC, id`,
+         ORDER BY date < ?, ${GRAVITY}, stories DESC, date DESC, id`,
       )
-      .all(JSON.stringify(left), ...args);
+      .all(JSON.stringify(left), ...args, recent);
     for (const a of acts) told.add(a.id);
     return {
       query,
       total: acts.length,
       cases: withGroups(db, acts.slice(0, SHOWN)).map((act) => ({
         act,
+        old: act.date < recent,
         steps: steps
           .get(act.id)!
           .filter((s) => s.known)

@@ -34,6 +34,8 @@ type Story = {
   /** Days ago that it came out, and that the reader first read it. */
   published: number;
   read: number;
+  /** Days ago that the crime happened, when not the day it came out. */
+  happened?: number;
 };
 
 function tell(news: Database, id: number, s: Story) {
@@ -53,7 +55,7 @@ function tell(news: Database, id: number, s: Story) {
       id,
       s.crime,
       s.outcome ?? "ataque",
-      day,
+      at(s.happened ?? s.published).slice(0, 10),
       city === "Lima" ? "Lima" : "La Libertad",
       city,
       s.summary,
@@ -188,6 +190,15 @@ test("a known case comes back with the step that is new, and not when it is read
   const [{ act, steps }] = searches[0].cases;
   expect(act.id).toBe(1);
   expect(steps.map((s: any) => s.outcome)).toEqual(["captura"]);
+});
+
+test("an old crime back in the press comes after the new cases, however grave", async () => {
+  const { ask } = site([{ ...LIMA_KIDNAP, happened: 400 }, EXTORTION]);
+  const { searches } = await ask("/desk/new");
+  expect(searches[0].cases.map((c: any) => [c.act.summary, c.old])).toEqual([
+    [EXTORTION.summary, false],
+    [LIMA_KIDNAP.summary, true],
+  ]);
 });
 
 test("the cases chosen for a brief are told whole and follow a join", async () => {

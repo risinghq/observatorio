@@ -82,7 +82,8 @@ on your own machine.
 The first screen tells what is new. An analyst follows a place, a crime, a
 group, a kind of victim or arms, or a mix of them, and `desk` shows the cases
 that opened or moved in each since the last visit. The visit ends when the
-analyst says so, not when the page loads, so nothing is lost by closing it. With
+analyst says so, not when the page loads, so nothing is lost by closing it. An
+old crime the press returns to is told last, apart from the new cases. With
 nothing followed it shows the whole country. `app/src/news/whats-new.ts` holds
 what counts as new.
 

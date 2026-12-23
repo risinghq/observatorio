@@ -131,8 +131,8 @@ const news = (follows: string[]) => ({
           query,
           total: 2,
           cases: [
-            { act: CASE, steps: [STEP] },
-            { act: ACT, steps: [] },
+            { act: CASE, steps: [STEP], old: true },
+            { act: ACT, steps: [], old: false },
           ],
         },
   ),
