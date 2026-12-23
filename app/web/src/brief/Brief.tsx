@@ -11,7 +11,7 @@ import { changesOf, comparable } from "../explore/changes.ts";
 import { NO_FILTER, titleParts } from "../explore/title.ts";
 import { actTitle, formatCount, formatDay, formatWhen } from "../format.ts";
 import { Link } from "../Link.tsx";
-import { rangeName } from "../period.ts";
+import { dayAgo, periodRange, rangeName } from "../period.ts";
 import { placeName, PlacesContext } from "../places.ts";
 import { GoContext, queryString, type Query } from "../router.ts";
 import css from "./Brief.module.css";
@@ -50,7 +50,8 @@ export function Brief({ query }: { query: Query }) {
     titleParts(filters, info, summary, places)
       .map((p) => p.text)
       .join(", ") || NO_FILTER;
-  const { from = "", to = "" } = filters;
+  const { from, to } = periodRange(filters);
+  const lastDay = filters.days ? dayAgo(0) : to;
   const { before } = summary;
   const changes =
     before && comparable(before)
@@ -86,7 +87,7 @@ export function Brief({ query }: { query: Query }) {
         <h1>{title}</h1>
         <p className={css.period}>
           {from || to
-            ? rangeName({ from, to })
+            ? rangeName({ from, to: lastDay })
             : `Desde enero de 2025${status?.latest ? ` hasta el ${formatDay(status.latest)}` : ""}`}
         </p>
         <p>{keyFacts(summary, filters, places)}</p>
@@ -95,7 +96,7 @@ export function Brief({ query }: { query: Query }) {
             <h2>Qué cambió</h2>
             <p>
               Frente a los días anteriores ({formatDay(before.from)} al{" "}
-              {formatDay(before.to)}):
+              {formatDay(before.to)}), con el mismo tiempo de noticias:
             </p>
             <ul>
               {changes.map((c) => (

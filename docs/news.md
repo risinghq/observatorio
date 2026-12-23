@@ -115,6 +115,7 @@ What the act says of itself comes from `crime.ts`:
 - `moved` is the day of the last arrest, seizure or sentence, when it came more
   than seven days after the crime. The main screen lists these older cases apart
   from the crimes of the period.
+- `told` is the day of its first story.
 
 The state of a case is `captura` or `condena` when `outcome` is, and `abierto`
 otherwise. `abierto` means the press told of no arrest, not that there was none.

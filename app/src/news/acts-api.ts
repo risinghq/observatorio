@@ -199,7 +199,12 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     const groups = groupCounts(db, q);
     // The list of older cases that moved has no period before it.
     const periods = q.moved ? null : twoPeriods(q);
-    const earlier = periods && { ...q, days: "", ...periods.before };
+    const earlier = periods && {
+      ...q,
+      days: "",
+      ...periods.before,
+      told: periods.told,
+    };
     return c.json({
       ...tally(q),
       around: total({ ...q, ...around }),

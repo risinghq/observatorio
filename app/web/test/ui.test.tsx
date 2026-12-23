@@ -5,6 +5,8 @@ import { page } from "vitest/browser";
 import type { Act, Group, GroupInfo, Summary } from "../src/api.ts";
 import { App } from "../src/App.tsx";
 import type { Role } from "../src/auth/session.ts";
+import { formatDay } from "../src/format.ts";
+import { dayAgo } from "../src/period.ts";
 import "../src/styles.css";
 
 type Req = { method: string; url: string; body?: unknown };
@@ -381,6 +383,12 @@ describe("web ui", () => {
     }
     await button(`Quitar del informe: ${ACT.summary}`).click();
     await until(() => expect(query().sin).toBe(String(ACT.id)));
+  });
+
+  test("a brief of the last days says which days they are", async () => {
+    open("/informe?days=30");
+    const days = `${formatDay(dayAgo(30))} al ${formatDay(dayAgo(0))}`;
+    await shows(page.getByText(days, { exact: true }));
   });
 
   test("no change is told when the days before were hardly read", async () => {

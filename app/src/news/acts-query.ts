@@ -19,6 +19,8 @@ export type Act = {
   people: People;
   stories: number;
   moved: string | null;
+  /** The day of its first story. */
+  told: string;
 };
 /** SQLite keeps the counts as JSON. */
 export type ActRow = Omit<Act, "people"> & { people: string | null };
@@ -96,6 +98,7 @@ export function actFilter(q: ActQuery): Filter {
   const when = periodColumn(q);
   if (from) add(`${when} >= ?`, from);
   if (q.to) add(`${when} <= ?`, q.to);
+  if (q.told) add("acts.told <= ?", q.told);
   // The crimes of the period itself are in the plain list.
   if (q.moved) add("acts.moved IS NOT NULL");
   if (q.moved && from) add("acts.date < ?", from);

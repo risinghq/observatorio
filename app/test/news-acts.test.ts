@@ -8,6 +8,7 @@ import { strFromU8, unzipSync } from "fflate";
 
 import { createApp } from "../src/api.ts";
 import { buildActs } from "../src/news/acts.ts";
+import { dayAgo } from "../src/news/acts-query.ts";
 import { OutOfQuota, type Incident } from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
@@ -620,6 +621,20 @@ test("a period is counted beside as many days just before it", async () => {
   expect(Date.parse(running.to) - Date.parse(running.from)).toBe(172_800_000);
   expect((await get("/acts/summary")).before).toBeNull();
   expect((await get(`/acts/summary?${period}&moved=1`)).before).toBeNull();
+});
+
+test("the days before count only what the press had told by then", async () => {
+  const { news, get } = site();
+  // With days=2 the period is three days long, and the one before ends 3 days ago.
+  addStory(news, 5, dayAgo(4), { date: dayAgo(4), crime: "robo" });
+  addStory(news, 6, dayAgo(1), { date: dayAgo(4), crime: "secuestro" });
+  buildActs(news, PLACES);
+  const { before } = await get("/acts/summary?days=2");
+  expect(before.crimes).toEqual([["robo", 1]]);
+
+  // A period that ended three days ago has had that much later news itself.
+  const past = `from=${dayAgo(3)}&to=${dayAgo(3)}`;
+  expect((await get(`/acts/summary?${past}`)).before.total).toBe(2);
 });
 
 test("the workbook holds the filtered acts with their places and sources", async () => {

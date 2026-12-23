@@ -96,6 +96,11 @@ when its count moved by more than twice what chance explains. It compares
 nothing when the reader has seen fewer than 80% as many stories of one period as
 of the other, because the difference would show the reading and not the crime.
 
+Later news keeps adding old crimes, so an older period always holds more. Both
+periods therefore count with the same time of news after their last day: when
+one ends today, the other counts only the acts `told` by its own last day. The
+list of those same days can show more.
+
 `app/web/src/router.ts` keeps every filter in the address, so a link reproduces
 what its sender saw, and sends the addresses of older versions to their new
 place. `app/web/src/api.ts` holds the API's types. The folders `acts`, `groups`,

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS acts (
   people TEXT,
   stories INTEGER NOT NULL,
   moved TEXT,
+  told TEXT,
   arms TEXT
 );
 CREATE INDEX IF NOT EXISTS acts_date ON acts (date);
@@ -166,6 +167,7 @@ export function createActTables(db: Database) {
     spot: "TEXT",
     people: "TEXT",
     moved: "TEXT",
+    told: "TEXT",
     arms: "TEXT",
   });
   addColumns(db, "act_groups", { backing: "TEXT" });
@@ -209,8 +211,8 @@ export function buildActs(db: Database, places: Places): number {
       "DELETE FROM acts; DELETE FROM act_steps; DELETE FROM act_incidents; DELETE FROM act_groups;",
     );
     const addAct = db.query(
-      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, arms, target, spot, people, stories, moved)
-       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $arms, $target, $spot, $people, $stories, $moved)`,
+      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, arms, target, spot, people, stories, moved, told)
+       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $arms, $target, $spot, $people, $stories, $moved, $told)`,
     );
     const addStep = db.query(
       `INSERT INTO act_steps (id, act_id, outcome, date, dated, summary, stories)
