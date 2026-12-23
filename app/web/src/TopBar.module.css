@@ -16,6 +16,12 @@
   text-decoration: none;
 }
 
+@media print {
+  .bar {
+    display: none;
+  }
+}
+
 @media (max-width: 40rem) {
   .bar {
     padding-inline: var(--space-4);

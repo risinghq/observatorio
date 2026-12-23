@@ -1,3 +1,4 @@
+import { formatDay } from "./format.ts";
 import type { Query } from "./router.ts";
 
 /** The corpus starts here (docs/news.md). */
@@ -31,7 +32,23 @@ export function monthRange(month: string): Range {
   return { from: `${month}-01`, to: `${month}-${last}` };
 }
 
-/** The days the query covers. An empty end is open. */
+const MONTH = new Intl.DateTimeFormat("es-PE", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "noviembre de 2026" when the days are a whole month. */
+export function rangeName({ from, to }: Range): string {
+  const month = from.slice(0, 7);
+  if (from && to === monthRange(month).to && from.endsWith("-01"))
+    return MONTH.format(new Date(from));
+  if (!to) return `Desde el ${formatDay(from)}`;
+  if (!from) return `Hasta el ${formatDay(to)}`;
+  return `${formatDay(from)} al ${formatDay(to)}`;
+}
+
+/** The days the query covers.An empty end is open. */
 export const periodRange = ({ days, from = "", to = "" }: Query): Range => ({
   from: days ? dayAgo(Number(days)) : from,
   to,

@@ -68,7 +68,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
             : undefined
         }
       >
-        {wide && <Download filter={filter} />}
+        {wide && <Download query={filters} />}
       </Heading>
       {editing && info.data && (
         <GroupEdit
@@ -89,7 +89,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
             value={view}
             onPick={setView}
           />
-          <Download filter={filter} />
+          <Download query={filters} />
         </div>
       )}
       {error && (

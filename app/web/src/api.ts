@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { GroupRef } from "../../src/news/acts-query.ts";
+import type { BriefSource } from "../../src/news/brief.ts";
 import type { People } from "../../src/news/incidents.ts";
 import type { Relation } from "../../src/news/relations.ts";
 import { request, type Role, type User } from "./auth/session.ts";
@@ -34,7 +35,10 @@ export type Act = {
   groups: GroupRef[];
 };
 
-/** One moment of a crime: the attack, an arrest, the trial. */
+/** An act a brief tells, with the stories that back it. */
+export type BriefAct = Act & { sources: BriefSource[] };
+
+/** One moment of a crime:the attack, an arrest, the trial. */
 export type Step = Pick<
   Act,
   "id" | "outcome" | "date" | "dated" | "summary" | "stories"

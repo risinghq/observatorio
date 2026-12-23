@@ -5,6 +5,7 @@ import { hasRole, useApi } from "./api.ts";
 import { MeContext } from "./auth/me.ts";
 import type { Session, User } from "./auth/session.ts";
 import { Users } from "./auth/Users.tsx";
+import { Brief } from "./brief/Brief.tsx";
 import { Explore } from "./explore/Explore.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
@@ -95,6 +96,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
   switch (page) {
     case "inicio":
       return <Explore query={query} me={me} />;
+    case "informe":
+      return <Brief query={query} />;
     case "hechos":
       return <ActPage id={id!} />;
     case "noticias":

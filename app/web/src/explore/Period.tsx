@@ -1,13 +1,11 @@
 import { useState } from "react";
 
 import { Field } from "../Field.tsx";
-import { formatDay } from "../format.ts";
-import { monthName } from "../map/data.ts";
 import { Menu } from "../Menu.tsx";
 import {
   dayAgo,
   FIRST_MONTH,
-  monthRange,
+  rangeName,
   setRange,
   type Range,
 } from "../period.ts";
@@ -96,13 +94,4 @@ function Dates({
       </button>
     </form>
   );
-}
-
-function rangeName({ from, to }: Range): string {
-  const month = from.slice(0, 7);
-  if (from && to === monthRange(month).to && from.endsWith("-01"))
-    return monthName(month);
-  if (!to) return `Desde el ${formatDay(from)}`;
-  if (!from) return `Hasta el ${formatDay(to)}`;
-  return `${formatDay(from)} al ${formatDay(to)}`;
 }

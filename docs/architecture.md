@@ -50,6 +50,7 @@ without a session. The rest need one.
 | `/status`                            | How far the news reaches and how much is unread |
 | `/places`                            | Names of departments, provinces and districts   |
 | `/acts`, `/acts/summary`, `/acts/ID` | Acts, their counts, and one act with its steps  |
+| `/acts/brief`                        | The acts a brief tells, with their main sources |
 | `/acts.xlsx`                         | The filtered acts as a workbook                 |
 | `/acts.zip`                          | That workbook with its stories' original pages  |
 | `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes   |
@@ -76,7 +77,13 @@ One screen answers who acts, where, when and in what. `explore` lays it out, and
 its own filter out, so a chosen crime still shows the others beside it. A screen
 too narrow for three columns shows one at a time.
 
-`Changes.tsx` compares the period with as many days just before it, which
+`brief` makes half a page from the filters, to print or to paste in a document.
+It holds counts, the changes and the five acts with the most stories, each with
+up to two sources. No model writes it. The writer can take an act out, and `sin`
+in the address keeps that. It shows no story's title or address, because they
+can name people: a source is its outlet and its day, linked to the story.
+
+`changes.ts` compares the period with as many days just before it, which
 `/acts/summary` returns as `before`. It names a crime, a place or a group only
 when its count moved by more than twice what chance explains. It compares
 nothing when the reader has seen fewer than 80% as many stories of one period as

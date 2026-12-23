@@ -182,3 +182,8 @@ export const SOURCES: Source[] = [
     pages: ["https://www.panamericana.pe/sitemap_locales.xml"],
   },
 ];
+
+/** State bodies that publish their own news. */
+export const OFFICIAL = new Set(
+  SOURCES.filter((s) => s.kind === "gobpe").map((s) => s.outlet),
+);
