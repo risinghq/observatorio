@@ -256,6 +256,35 @@ test("the filters narrow the list and its summary alike", async () => {
   expect(places).toContainEqual({ ubigeo: "1312", name: "Virú" });
 });
 
+test("each count of the summary leaves its own filter out", async () => {
+  const { get } = site();
+  const query = "place=1312&crime=extorsion&from=2026-03-03&to=2026-03-31";
+  const [chosen, all] = await Promise.all([
+    get(`/acts/summary?${query}`),
+    get("/acts/summary"),
+  ]);
+  expect(chosen.total).toBe(1);
+  // Only the months ignore the period, and only the crimes ignore the crime.
+  expect(chosen.months).toEqual(
+    (await get("/acts/summary?place=1312&crime=extorsion")).months,
+  );
+  expect(chosen.crimes).toEqual(
+    (await get("/acts/summary?place=1312&from=2026-03-03&to=2026-03-31"))
+      .crimes,
+  );
+  expect(chosen.groups.map((g: any) => g.name)).toEqual(["Ejemplos Norte II"]);
+  expect(all.groups).toEqual((await get("/groups")).groups);
+});
+
+test("a period can be the last days", async () => {
+  const { news, get } = site();
+  const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+  news.query("UPDATE acts SET date = ? WHERE id = 3").run(today);
+  const { acts } = await get("/acts?days=7");
+  expect(acts.map((a: any) => a.id)).toEqual([3]);
+  expect((await get("/acts/summary?days=7")).total).toBe(1);
+});
+
 test("the workbook holds the filtered acts with their places and sources", async () => {
   const { app } = site();
   const res = await app.request(
@@ -299,7 +328,9 @@ test("an analyst joins two groups, the join outlives a rebuild, and it can be un
     expect(profile.spellings).toEqual([
       { id: splinter.id, name: "Ejemplos Norte II" },
     ]);
-    expect(profile.acts.map((a: any) => a.id)).toEqual([3, 1]);
+    // A saved link to the old group opens the acts of both.
+    const { acts } = await get(`/acts?group=${splinter.id}`);
+    expect(acts.map((a: any) => a.id)).toEqual([3, 1]);
   }
   expect((await join(splinter.id, null)).status).toBe(200);
   buildActs(news, PLACES);

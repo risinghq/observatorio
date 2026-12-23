@@ -14,19 +14,20 @@ bun scripts/collect.ts --only "Canal N" --once
 bun run build && bun run dev      # http://localhost:3000
 ```
 
-- **Grupos**: every group the press names, with its acts, places, crimes and the
-  groups it appears with. An analyst joins two spellings of one group.
-- **Hechos**: acts on a map and in a list, filtered by crime, place, period and
-  group. The list downloads as an Excel file.
-- **Buscar**: full-text search over the stories.
-- **Denuncias**: police reports by district, public without a login.
+One screen shows who acts, where, when and in what. The search box takes a
+group, a place, a crime or any words of the news. Every count on the screen is a
+filter, and the address keeps them all. The acts it leaves download as an Excel
+file. An analyst joins two spellings of one group.
+
+**Denuncias oficiales**, in the menu, shades police reports by district. It is
+public without a login.
 
 ## Documents
 
 - [docs/architecture.md](docs/architecture.md): the path from a story to a page,
   and the module that owns each step.
 - [docs/news.md](docs/news.md): the collector, the reader and the acts.
-- [docs/series.md](docs/series.md): the files behind Denuncias.
+- [docs/series.md](docs/series.md): the files behind Denuncias oficiales.
 - [docs/sources.md](docs/sources.md): how a source is judged, and the sources in
   use.
 - [docs/deploy.md](docs/deploy.md): the services, access and backups.

@@ -1,0 +1,7 @@
+.card {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 22rem;
+  margin: 15vh auto 0;
+  padding: var(--space-6);
+}

@@ -1,0 +1,37 @@
+.map {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.frame {
+  height: 24rem;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.scale i {
+  width: 1rem;
+  height: 0.75rem;
+}
+
+.scale i:first-of-type {
+  margin-inline-start: var(--space-1);
+}
+
+.scale i:last-of-type {
+  margin-inline-end: var(--space-1);
+}

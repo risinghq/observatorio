@@ -1,0 +1,10 @@
+.day + .day {
+  margin-top: var(--space-6);
+}
+
+.name {
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}

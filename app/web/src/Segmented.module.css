@@ -1,0 +1,33 @@
+.segmented {
+  display: flex;
+  width: fit-content;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.option {
+  padding-block: var(--space-1);
+  border: none;
+  border-radius: 2px;
+  background: none;
+  color: var(--ink-2);
+}
+
+.option:hover {
+  color: var(--ink);
+}
+
+.option[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--surface-raised);
+}
+
+@media (max-width: 40rem) {
+  .option {
+    padding: var(--space-2);
+  }
+}

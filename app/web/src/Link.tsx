@@ -7,23 +7,23 @@ export function Link({
   to,
   children,
   className,
-  current,
+  onFollow,
 }: {
   to: Place;
   children: ReactNode;
   className?: string;
-  current?: boolean;
+  onFollow?: () => void;
 }) {
   const go = useContext(GoContext);
   return (
     <a
       href={placeUrl(to)}
       className={className}
-      aria-current={current ? "page" : undefined}
       onClick={(e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         go(to);
+        onFollow?.();
       }}
     >
       {children}

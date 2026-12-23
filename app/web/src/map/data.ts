@@ -29,6 +29,8 @@ export type ShiftSplit = { first: string; last: string; counts: number[] };
 
 export type Period = { label: string; from: number; to: number };
 
+export type Measure = "rate" | "reports";
+
 export type Figures = { reports: number; rate: number | null };
 
 /** Below this many reports a rate swings on one case, so the map greys it out. */
@@ -188,6 +190,8 @@ export function breaks(values: number[], classes = 5): number[] {
 /** Light to dark, for the classes between `breaks`. */
 export const RAMP = ["#fde8c8", "#fdbb84", "#fc8d59", "#e34a33", "#b30000"];
 export const NONE = "#f2f2ef";
+/** A district whose rate stays out for having few reports. */
+export const FEW = "#d4d4d0";
 
 /** Zero has its own colour; the darkest class is always in use. */
 export function rampColour(value: number, cuts: number[]): string {

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+import { Field } from "../Field.tsx";
+import css from "./Users.module.css";
 import { request, ROLE_NAMES, type Role, type User } from "./session.ts";
 
 type Row = {
@@ -77,14 +79,14 @@ export function Users({ me }: { me: User }) {
       />
       {link && <LinkBox {...link} onClose={() => setLink(null)} />}
       {error && (
-        <p className="auth-error" role="alert">
+        <p className="error" role="alert">
           {error}
         </p>
       )}
       {!rows ? (
         <p className="empty">Cargando…</p>
       ) : (
-        <table className="table">
+        <table className={css.table}>
           <thead>
             <tr>
               <th>Persona</th>
@@ -102,7 +104,7 @@ export function Users({ me }: { me: User }) {
                 <tr key={u.email}>
                   <td>
                     {u.name && <div>{u.name}</div>}
-                    <div className="users-email">{u.email}</div>
+                    <div className="muted">{u.email}</div>
                   </td>
                   <td>
                     {self ? (
@@ -124,7 +126,7 @@ export function Users({ me }: { me: User }) {
                     )}
                   </td>
                   <td>{self ? "Tu cuenta" : STATUS_NAMES[u.status]}</td>
-                  <td className="users-actions">
+                  <td className={css.actions}>
                     {!self && (
                       <>
                         <button type="button" onClick={() => newLink(u.email)}>
@@ -182,22 +184,19 @@ function Invite({
   };
 
   return (
-    <form className="users-invite" onSubmit={submit}>
-      <label>
-        Correo
+    <form className={css.invite} onSubmit={submit}>
+      <Field label="Correo">
         <input
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-      </label>
-      <label>
-        Nombre
+      </Field>
+      <Field label="Nombre">
         <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label>
-        Rol
+      </Field>
+      <Field label="Rol">
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
           {ROLES.map((r) => (
             <option key={r} value={r}>
@@ -205,12 +204,12 @@ function Invite({
             </option>
           ))}
         </select>
-      </label>
+      </Field>
       <button type="submit" className="primary" disabled={busy}>
         Dar acceso
       </button>
       {error && (
-        <p className="auth-error users-invite-error" role="alert">
+        <p className="error" role="alert">
           {error}
         </p>
       )}
@@ -232,12 +231,12 @@ function LinkBox({
     navigator.clipboard.writeText(url).then(() => setCopied(true));
 
   return (
-    <div className="users-link">
+    <div className={css.link}>
       <p>
         Envía este enlace a {email}. Sirve una vez durante 7 días para crear una
         llave de acceso en su dispositivo.
       </p>
-      <div className="users-link-row">
+      <div className={css.copy}>
         <input readOnly value={url} onFocus={(e) => e.target.select()} />
         <button type="button" className="primary" onClick={copy}>
           {copied ? "Copiado" : "Copiar"}
