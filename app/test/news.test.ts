@@ -134,9 +134,9 @@ describe("the news collector", () => {
     const part = (n: number) => `Parte ${n}: ${BODY}`;
     const o = outlet(daily, {
       "https://diario.test/archivo/2026-03-02/": `<a href="${url}">a</a>`,
-      [url]: `<html><body><article>
-        <div><p>${part(1)}</p><p><html><body></body></html></p></div>
-        <div><p>${part(2)}</p><p>${part(3)}</p></div>
+      [url]: `<html><body><article><p>${part(1)}</p>
+        <p><!DOCTYPE html><html><body></p><p>Tuit</p></body></html>
+        <div><blockquote><p>${part(2)}</p></blockquote></div><p>${part(3)}</p>
         </article></body></html>`,
     });
     await o.pass();
