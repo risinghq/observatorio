@@ -33,7 +33,9 @@ export function Changes({
             {plural(summary.total, "hecho", "hechos")}, antes{" "}
             {formatCount(before.total)} con el mismo tiempo de noticias.
             {!changes.length &&
-              " Ningún delito, lugar o grupo cambió más de lo habitual."}
+              " Ningún delito, lugar o grupo cambió más de lo habitual."}{" "}
+            {changes.some((c) => c.now < c.before) &&
+              "Una baja puede ser de la prensa y no del delito: en semanas de lluvias o elecciones publica menos crímenes."}
           </p>
           <ul>
             {changes.map((c) => (

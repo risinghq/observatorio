@@ -9,7 +9,7 @@ import {
 import { placeName, type Places } from "../places.ts";
 import type { Query } from "../router.ts";
 
-export const NO_FILTER = "Crimen organizado en el Perú";
+export const NO_FILTER = "Delitos en la prensa del Perú";
 
 /** The filters in words, each with the filter it names. */
 export function titleParts(

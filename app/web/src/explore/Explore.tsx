@@ -60,6 +60,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
         query={stories ? { q: stories, days, from, to } : filters}
         info={stories ? null : info.data}
         summary={stories ? null : data}
+        counting={loading && !stories}
         change={change}
         onEdit={
           group && hasRole(me, "analyst")

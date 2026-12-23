@@ -268,7 +268,7 @@ describe("web ui", () => {
   test("a role sees the pages and actions it can use", async () => {
     // A link to a page beyond the role lands on the main screen.
     open("/usuarios");
-    await shows(heading("Crimen organizado en el Perú"));
+    await shows(heading("Delitos en la prensa del Perú"));
     await button("Menú").click();
     await shows(page.getByRole("link", { name: "Denuncias oficiales" }));
     expect(el.textContent).not.toContain("Usuarios");
@@ -300,15 +300,27 @@ describe("web ui", () => {
         place: "1301",
       }),
     );
+    await search("pulpos secuestro contra el comercio en la libertad");
+    enter();
+    await until(() =>
+      expect(query()).toEqual({
+        days: "30",
+        group: "1",
+        crime: "secuestro",
+        target: "comercio",
+        place: "13",
+      }),
+    );
 
     await search("cupos");
     enter();
     await until(() =>
       expect(query()).toEqual({
         days: "30",
-        group: "2",
-        crime: "extorsion",
-        place: "1301",
+        group: "1",
+        crime: "secuestro",
+        target: "comercio",
+        place: "13",
         q: "cupos",
         ver: "noticias",
       }),

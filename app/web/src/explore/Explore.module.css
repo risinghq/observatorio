@@ -4,6 +4,10 @@
   align-items: start;
   margin-top: var(--space-6);
 }
+/* The counts are those of the filters before, so they must not be read. */
+.columns[aria-busy="true"] > aside {
+  opacity: 0.35;
+}
 
 .views {
   display: flex;

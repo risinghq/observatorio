@@ -1,4 +1,4 @@
-import { CRIME_NAMES } from "../../../src/news/labels.ts";
+import { CRIME_NAMES, TARGET_NAMES } from "../../../src/news/labels.ts";
 import type { Group } from "../api.ts";
 import { fold, plural } from "../format.ts";
 import { placeName, type Places } from "../places.ts";
@@ -25,27 +25,69 @@ const spaced = (text: string) =>
     .filter(Boolean)
     .join(" ")} `;
 
-/** "extorsion trujillo" or "extorsión en Trujillo": both filters at once. */
-function crimeAndPlace(text: string, places: Places): Suggestion[] {
-  for (const [crime, name] of Object.entries(CRIME_NAMES)) {
-    const said = spaced(name);
-    if (!text.startsWith(said)) continue;
-    const where = text.slice(said.length - 1).replace(/^ en /, " ");
-    const [place] = [...places]
-      .filter(([, n]) => spaced(n) === where)
-      .map(([code]) => code)
-      .sort((a, b) => a.length - b.length);
-    if (place)
-      return [
-        {
-          key: `c${crime}p${place}`,
-          label: `${name} en ${placeName(places, place)}`,
-          kind: "Delito y lugar",
-          sets: { crime, place },
-        },
-      ];
+/** Words between two names: "extorsión en Lima", "robo contra el comercio". */
+const LINKING = /^ (?:en|de|del|a|al|contra|por|y|el|la|los|las) /;
+const ARTICLE = /^ (?:el|la|los|las) /;
+
+type Named = { filter: string; value: string; said: string };
+
+/** Every name a filter answers to, the longest first. */
+function filterNames(groups: Group[], places: Places): Named[] {
+  const named = (filter: string, entries: [string, string][]): Named[] =>
+    entries.map(([value, name]) => ({ filter, value, said: spaced(name) }));
+  const gangs = named(
+    "group",
+    groups.map((g) => [String(g.id), g.name]),
+  );
+  return [
+    ...named("crime", Object.entries(CRIME_NAMES)),
+    ...named("target", Object.entries(TARGET_NAMES)),
+    // A department goes before the province and the district of its name.
+    ...named(
+      "place",
+      [...places].sort(([a], [b]) => a.length - b.length),
+    ),
+    ...gangs,
+    ...gangs.map((g) => ({ ...g, said: g.said.replace(ARTICLE, " ") })),
+  ].sort((a, b) => b.said.length - a.said.length);
+}
+
+/**
+ * "extorsion transporte lima" sets three filters at once. Any word that names
+ * nothing leaves the text to the search of the news.
+ */
+function severalFilters(
+  text: string,
+  groups: Group[],
+  places: Places,
+): Suggestion[] {
+  const names = filterNames(groups, places);
+  const sets: Query = {};
+  let rest = text;
+  while (rest.trim()) {
+    const next = names.find((n) => !sets[n.filter] && rest.startsWith(n.said));
+    if (next) sets[next.filter] = next.value;
+    else if (!LINKING.test(rest)) return [];
+    rest = next ? rest.slice(next.said.length - 1) : rest.replace(LINKING, " ");
   }
-  return [];
+  if (Object.keys(sets).length < 2) return [];
+  const { crime, target, group, place } = sets;
+  const what = [
+    crime && CRIME_NAMES[crime as keyof typeof CRIME_NAMES],
+    target &&
+      `contra ${TARGET_NAMES[target as keyof typeof TARGET_NAMES].toLowerCase()}`,
+    group && groups.find((g) => String(g.id) === group)?.name,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return [
+    {
+      key: "several",
+      label: place ? `${what} en ${placeName(places, place)}` : what,
+      kind: "Hechos",
+      sets,
+    },
+  ];
 }
 
 /**
@@ -64,7 +106,7 @@ export function suggest(
   const starts = (name: string) => spaced(name).includes(text.trimEnd());
 
   const names: Suggestion[] = [
-    ...crimeAndPlace(text, places),
+    ...severalFilters(text, groups, places),
     ...groups
       .filter((g) => starts(g.name))
       .slice(0, 4)
@@ -99,7 +141,7 @@ export function suggest(
   const exact = names.findIndex((n) => spaced(n.label.split(",")[0]!) === text);
   if (exact > 0) names.unshift(...names.splice(exact, 1));
   const best = names.findIndex(
-    (n) => (n.sets.crime && n.sets.place) || whole(n.label),
+    (n) => Object.keys(n.sets).length > 1 || whole(n.label),
   );
   return {
     options: [
