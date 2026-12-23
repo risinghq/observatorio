@@ -1,0 +1,69 @@
+import { basename } from "node:path";
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+/** How full an account's quota windows are, from 0 to 1. Times are in ms. */
+export type Usage = Record<
+  "fiveHour" | "week",
+  { used: number; resets: number }
+>;
+
+const FIVE_HOUR_CEILING = 0.8;
+const WEEK_CEILING = 0.8;
+/** What is left of a week is lost at its reset, so the last day may spend it. */
+const LAST_DAY_CEILING = 0.95;
+/** After a refusal that names no reset: a lost login or an overloaded API. */
+const REST = 30 * MINUTE;
+
+/** Shares calls between accounts and stops each one before it is spent. */
+export class Budget {
+  private readonly usage = new Map<string, Usage>();
+  private readonly resting = new Map<string, number>();
+
+  constructor(private readonly accounts: string[]) {}
+
+  /** The free account with the emptiest week, or null when all must wait. */
+  pick(now = Date.now()): string | null {
+    const free = this.accounts.filter((a) => this.freeAt(a, now) <= now);
+    const week = (a: string) => this.usage.get(a)?.week.used ?? 0;
+    return free.sort((a, b) => week(a) - week(b))[0] ?? null;
+  }
+
+  /** When the first account is free again. */
+  nextFree(now = Date.now()): number {
+    return Math.min(...this.accounts.map((a) => this.freeAt(a, now)));
+  }
+
+  report(account: string, usage: Usage) {
+    this.usage.set(account, usage);
+  }
+
+  refused(account: string, now = Date.now()) {
+    this.resting.set(account, now + REST);
+  }
+
+  /** The windows of each account, for the log. */
+  toString(): string {
+    const percent = (n: number) => `${Math.round(n * 100)}%`;
+    return [...this.usage]
+      .map(
+        ([account, u]) =>
+          `${basename(account)} 5h ${percent(u.fiveHour.used)}, week ${percent(u.week.used)}`,
+      )
+      .join("; ");
+  }
+
+  private freeAt(account: string, now: number): number {
+    const waits = [this.resting.get(account) ?? now];
+    const usage = this.usage.get(account);
+    if (usage) {
+      const { fiveHour, week } = usage;
+      if (fiveHour.used >= FIVE_HOUR_CEILING) waits.push(fiveHour.resets);
+      const lastDay = week.resets - DAY;
+      if (week.used >= LAST_DAY_CEILING) waits.push(week.resets);
+      else if (week.used >= WEEK_CEILING) waits.push(lastDay);
+    }
+    return Math.max(...waits);
+  }
+}

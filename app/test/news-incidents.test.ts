@@ -4,7 +4,6 @@ import {
   IncidentReader,
   OutOfQuota,
   type Incident,
-  type Note,
   type Reader,
 } from "../src/news/incidents.ts";
 import { NewsStore } from "../src/news/store.ts";
@@ -31,7 +30,11 @@ function corpus(read: Reader) {
         "INSERT INTO articles (id, url, outlet, title, published, text, status) VALUES (?, ?, 'Diario', ?, '2026-03-03', ?, 'stored')",
       )
       .run(id, `https://diario.test/${id}`, title, text + PAD);
-  add(1, "Cae banda", "Policía capturó a extorsionadores con una granada.");
+  add(
+    1,
+    "Capturan a dos",
+    "Policía capturó a extorsionadores con una granada.",
+  );
   add(2, "Robo de cámara", "El delantero sufrió un robo de balón.");
   add(3, "Balacera", "Sicarios atacaron a un transportista.");
   const reader = new IncidentReader(db, read);
@@ -81,8 +84,8 @@ test("a spent quota costs the stories no try", async () => {
   const { reader, status } = corpus(async () => {
     throw new OutOfQuota("limit");
   });
-  const notes: Note[] = reader.take(new Set());
-  expect(reader.readNotes(notes)).rejects.toThrow("limit");
+  const batch = reader.take(new Set());
+  expect(reader.readNotes(batch)).rejects.toThrow("limit");
   await Promise.resolve();
   expect(status()).toEqual(["1 waiting 0", "2 unrelated 0", "3 waiting 0"]);
 });
@@ -90,6 +93,23 @@ test("a spent quota costs the stories no try", async () => {
 test("two calls at once never hold the same story", () => {
   const { reader } = corpus(async () => []);
   const held = new Set<number>();
-  expect(reader.take(held).map((n) => n.id)).toEqual([1, 3]);
-  expect(reader.take(held)).toEqual([]);
+  expect(reader.take(held).notes.map((n) => n.id)).toEqual([1, 3]);
+  expect(reader.take(held).notes).toEqual([]);
+});
+
+test("a story that may name a gang goes to the stronger model", async () => {
+  const asked: [string, number[]][] = [];
+  const { db, reader } = corpus(async (notes, model) => {
+    asked.push([model, notes.map((n) => n.id)]);
+    return notes.map((n) => ({ id: n.id, incidents: [] }));
+  });
+  db.query("UPDATE articles SET text = text || ? WHERE id = 3").run(
+    " Serían de “Los Ejemplos”.",
+  );
+  await reader.readNotes(reader.take(new Set()));
+  await reader.readNotes(reader.take(new Set()));
+  expect(asked).toEqual([
+    ["claude-haiku-5-5", [1]],
+    ["claude-sonnet-5-6", [3]],
+  ]);
 });

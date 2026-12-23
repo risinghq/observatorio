@@ -4,9 +4,8 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=%h/.local/share/observatorio/repo/app
-Environment=CLAUDE_CONFIG_DIR=%h/.claude-b
 Environment=PATH=%h/.local/bin:/usr/bin:/bin
-ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun scripts/incidents.ts --db %h/.local/share/observatorio/news.db --districts %h/.local/share/observatorio/series/districts.geojson
+ExecStart=%h/.local/share/mise/installs/bun/latest/bin/bun scripts/incidents.ts --db %h/.local/share/observatorio/news.db --account %h/.claude-b --parallel 4 --districts %h/.local/share/observatorio/series/districts.geojson
 Restart=always
 RestartSec=60
 Nice=10
