@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo } from "react";
 
 import { ActPage } from "./acts/ActPage.tsx";
 import { hasRole, useApi } from "./api.ts";
+import { MeContext } from "./auth/me.ts";
 import type { Session, User } from "./auth/session.ts";
 import { Users } from "./auth/Users.tsx";
 import { Explore } from "./explore/Explore.tsx";
@@ -74,7 +75,9 @@ export function App({
           </Menu>
         </TopBar>
         <main>
-          <Screen place={place} me={me} />
+          <MeContext value={me}>
+            <Screen place={place} me={me} />
+          </MeContext>
         </main>
       </PlacesContext>
     </GoContext>

@@ -19,6 +19,7 @@ const ERRORS: Record<string, string> = {
   user_exists: "Ese correo ya tiene cuenta. Usa «Nuevo enlace» en su fila.",
   own_account: "No puedes cambiar tu propia cuenta.",
   invalid_body: "Revisa los datos.",
+  not_in_act: "El caso cambió. Vuelve a cargar la página.",
   forbidden: "Tu rol no permite esta acción.",
 };
 

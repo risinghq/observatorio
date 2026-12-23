@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from "react";
 
 import type { GroupInfo, Summary } from "../api.ts";
-import { crimeName, plural, targetName } from "../format.ts";
+import { crimeName, plural, stateName, targetName } from "../format.ts";
 import { placeName, PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import css from "./Heading.module.css";
@@ -26,13 +26,14 @@ export function Heading({
   children?: ReactNode;
 }) {
   const places = useContext(PlacesContext);
-  const { group, crime, target, place, q, moved } = query;
+  const { group, crime, state, target, place, q, moved } = query;
   const parts = [
     group && {
       filter: "group",
       text: group === "any" ? "Con algún grupo" : (info?.group.name ?? "Grupo"),
     },
     crime && { filter: "crime", text: crimeName(crime) },
+    state && { filter: "state", text: stateName(state) },
     target && { filter: "target", text: `Contra ${targetName(target)}` },
     place && { filter: "place", text: placeName(places, place) },
     q && { filter: "q", text: `«${q}»` },

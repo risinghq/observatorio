@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 
+import { createApartTable, readApart } from "./apart.ts";
 import { addColumns } from "./columns.ts";
 import { describeCrime, mostUsed, type Telling } from "./crime.ts";
 import { calledGroup, groupKey } from "./group-names.ts";
@@ -114,14 +115,17 @@ function sameAct(a: Incident, b: Incident, weight: Map<string, number>) {
 }
 
 /** Sets of incidents that tell the same moment of a crime. */
-function cluster(incidents: Incident[]): Incident[][] {
+function cluster(
+  incidents: Incident[],
+  apart: [number, number][],
+): Incident[][] {
   const uses = new Map<string, number>();
   for (const i of incidents)
     for (const w of i.words) uses.set(w, (uses.get(w) ?? 0) + 1);
   const weight = new Map(
     [...uses].map(([w, n]) => [w, Math.log(1 + incidents.length / n)]),
   );
-  const sets = new Sets();
+  const sets = new Sets(apart);
   const byDepartment = Map.groupBy(
     incidents,
     (i) => i.ubigeo?.slice(0, 2) ?? "",
@@ -140,8 +144,12 @@ function cluster(incidents: Incident[]): Incident[][] {
 }
 
 /** Puts the steps of one crime together, as the comparison linked them. */
-function joinSteps(steps: Incident[][], links: [number, number][]) {
-  const sets = new Sets();
+function joinSteps(
+  steps: Incident[][],
+  links: [number, number][],
+  apart: [number, number][],
+) {
+  const sets = new Sets(apart);
   for (const step of steps) for (const i of step) sets.join(step[0]!.id, i.id);
   for (const [a, b] of links) sets.join(a, b);
   return [...Map.groupBy(steps, ([first]) => sets.root(first!.id)).values()];
@@ -157,6 +165,7 @@ export function createActTables(db: Database) {
   });
   addColumns(db, "act_incidents", { step_id: "INTEGER" });
   createLinkTables(db);
+  createApartTable(db);
 }
 
 const named = (row: object) =>
@@ -187,7 +196,8 @@ export function buildActs(db: Database, places: Places): number {
     words: words(r.summary),
   }));
   const { links, happened } = readCompared(db);
-  const crimes = joinSteps(cluster(incidents), links);
+  const apart = readApart(db);
+  const crimes = joinSteps(cluster(incidents, apart), links, apart);
   db.transaction(() => {
     db.exec(
       "DELETE FROM acts; DELETE FROM act_steps; DELETE FROM act_incidents; DELETE FROM act_groups;",

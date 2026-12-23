@@ -47,6 +47,13 @@ export const OUTCOME_NAMES: Record<(typeof OUTCOMES)[number], string> = {
   otro: "Otro hecho",
 };
 
+/** How far the press says a case got. No news of an arrest is not proof of none. */
+export const STATE_NAMES = {
+  abierto: "Sin capturas en la prensa",
+  captura: "Con capturas",
+  condena: "Con condena",
+};
+
 /** What a story says a group did in an act. None of them is proof of guilt. */
 export const ROLE_NAMES: Record<(typeof ROLES)[number], string> = {
   autor: "autor según la nota",

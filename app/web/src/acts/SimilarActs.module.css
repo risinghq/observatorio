@@ -1,0 +1,18 @@
+.similar summary {
+  width: fit-content;
+  padding-block: 3px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.similar ul {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-start: var(--space-3);
+}
+
+.similar li > a {
+  display: inline-block;
+  padding-block: 3px;
+  font-weight: 600;
+}
