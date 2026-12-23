@@ -43,7 +43,7 @@ const MAX_TRIES = 3;
 export class PageStore {
   private readonly db: Database;
 
-  constructor(path: string) {
+  constructor(readonly path: string) {
     this.db = new Database(path);
     this.db.exec(
       "PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;",

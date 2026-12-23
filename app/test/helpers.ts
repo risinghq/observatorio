@@ -22,11 +22,11 @@ export function accountsDb(): Database {
   return db;
 }
 
-export function newsDb(): Database {
-  const { db } = new NewsStore(":memory:", "2025-01-01");
+export function newsDb(path = ":memory:"): Database {
+  const { db } = new NewsStore(path, "2025-01-01");
   createIncidentTables(db);
   createActTables(db);
   return db;
 }
 
-export const pageStore = () => new PageStore(":memory:");
+export const pageStore = (path = ":memory:") => new PageStore(path);

@@ -1,6 +1,6 @@
 import type { Cell, Sheet } from "../xlsx.ts";
 import { workbook } from "../xlsx.ts";
-import type { Act, GroupRef } from "./acts-api.ts";
+import type { Act, GroupRef } from "./acts-query.ts";
 import {
   CRIME_NAMES,
   OUTCOME_NAMES,
@@ -60,7 +60,7 @@ export function actsWorkbook(
   acts: SheetAct[],
   places: Map<string, string>,
   stories?: SheetStory[],
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   const place = (ubigeo: string | null, digits: number) =>
     ubigeo && ubigeo.length >= digits
       ? places.get(ubigeo.slice(0, digits))
