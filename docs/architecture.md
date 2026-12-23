@@ -113,11 +113,12 @@ and its day, linked to the story.
 
 `changes.ts` compares the period with as many days just before it, which
 `/acts/summary` returns as `before`. It names a crime, a place or a group only
-when its count moved by more than twice what chance explains. It compares
-nothing when the reader has seen fewer than 80% as many stories of one period as
-of the other, because the difference would show the reading and not the crime.
-The same holds for the share of acts that the comparison of [news.md](news.md)
-has gone through: acts not compared yet may repeat one another.
+when its count moved by more than twice what chance explains. A total that moved
+less than that is shown with a note that it may be chance. It compares nothing
+when the reader has seen fewer than 80% as many stories of one period as of the
+other, because the difference would show the reading and not the crime. The same
+holds for the share of acts that the comparison of [news.md](news.md) has gone
+through: acts not compared yet may repeat one another.
 
 Later news keeps adding old crimes, so an older period always holds more. Both
 periods therefore count with the same time of news after their last day: when
