@@ -19,6 +19,7 @@ import { putTogether, takeOut } from "./apart.ts";
 import { groupChanges, storiesRead, twoPeriods } from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
+import { backingCounts, groupRelations } from "./relations.ts";
 import { similarActs } from "./similar.ts";
 
 const PAGE = 50;
@@ -76,9 +77,6 @@ function groupCounts(db: Database, q: ActQuery) {
        WHERE NOT hidden AND ${where}`,
     )
     .all(...args);
-  const contested = new Set(
-    rows.filter((r) => r.role === "rival").map((r) => r.act),
-  );
   return [...Map.groupBy(rows, (r) => r.id).values()]
     .map((uses) => {
       const acted = uses.filter((u) => /autor$/.test(u.role));
@@ -88,8 +86,6 @@ function groupCounts(db: Database, q: ActQuery) {
         name: uses[0]!.name,
         acts: acted.length,
         mentions: uses.length - acted.length,
-        /** Acts where a story sets it, or another group, as the rival. */
-        rival: uses.filter((u) => contested.has(u.act)).length,
         last: shown.reduce((last, u) => (u.date > last ? u.date : last), ""),
         crime: count(shown.map((u) => u.crime))[0]![0],
         place:
@@ -210,7 +206,10 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       }).sort(),
       targets: counts("target", { ...q, target: "" }),
       states: counts(STATE, { ...q, state: "" }),
+      arms: counts("arms", { ...q, arms: "" }),
       groups: groups.slice(0, SUMMARY_GROUPS),
+      relations: groupRelations(db, q),
+      backing: backingCounts(db, q),
       before: earlier && {
         ...periods.before,
         ...tally(earlier),

@@ -1,7 +1,8 @@
 import {
+  ARMS_NAMES,
+  BACKING_NAMES,
   CRIME_NAMES,
   OUTCOME_NAMES,
-  ROLE_NAMES,
   STATE_NAMES,
   TARGET_NAMES,
 } from "../../src/news/labels.ts";
@@ -39,7 +40,8 @@ export const plural = (n: number, one: string, many: string): string =>
 const named = (names: Record<string, string>, code: string) =>
   names[code] ?? code;
 export const crimeName = (code: string): string => named(CRIME_NAMES, code);
-export const roleName = (code: string): string => named(ROLE_NAMES, code);
+export const armsName = (code: string): string => named(ARMS_NAMES, code);
+export const backingName = (code: string): string => named(BACKING_NAMES, code);
 export const targetName = (code: string): string => named(TARGET_NAMES, code);
 export const outcomeName = (code: string): string => named(OUTCOME_NAMES, code);
 /** Takes a state or an act's outcome: one that is not a state leaves it open. */

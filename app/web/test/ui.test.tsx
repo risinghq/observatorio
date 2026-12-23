@@ -24,7 +24,7 @@ const ACT: Act = {
   people: { detenidos: 2, cabecillas: 1 },
   stories: 2,
   moved: null,
-  groups: [{ id: 1, name: "Los Pulpos", role: "autor" }],
+  groups: [{ id: 1, name: "Los Pulpos", role: "autor", backing: "uno" }],
 };
 /** A crime from 2024 with its arrest and its sentence. */
 const CASE: Act = {
@@ -45,7 +45,6 @@ const group = (id: number, name: string): Group => ({
   name,
   acts: 10 - id,
   mentions: 1,
-  rival: id - 1,
   last: "2026-11-20",
   crime: "extorsion",
   place: "1301",
@@ -67,7 +66,13 @@ const SUMMARY: Summary = {
   crimes: [["extorsion", 1]],
   targets: [["transporte", 1]],
   states: [["captura", 1]],
+  arms: [["fuego", 1]],
   groups: GROUPS,
+  relations: [
+    { kind: "rival", id: 2, name: "La Nueva Jauría", acts: 3 },
+    { kind: "junto", id: 2, name: "La Nueva Jauría", acts: 1 },
+  ],
+  backing: [["uno", 4]],
   before: null,
 };
 /** Homicides rose beyond chance and extortion did not. */
@@ -313,6 +318,18 @@ describe("web ui", () => {
     await button(/^El Porvenir/).click();
     await until(() => expect(query()).toEqual({ place: "1301" }));
     await button("Quitar Trujillo, La Libertad").click();
+    await until(() => expect(query()).toEqual({}));
+  });
+
+  test("a group shows its rivals and who accuses it, until it goes", async () => {
+    open("/?group=1");
+    await button(/^La Nueva Jauría ?3/).click();
+    await shows(heading("Los Pulpos, Rival de La Nueva Jauría"));
+    await button(/^Un solo medio/).click();
+    await until(() =>
+      expect(query()).toEqual({ group: "1", with: "rival-2", backing: "uno" }),
+    );
+    await button("Quitar Los Pulpos").click();
     await until(() => expect(query()).toEqual({}));
   });
 

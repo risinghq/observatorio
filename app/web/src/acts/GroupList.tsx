@@ -1,5 +1,5 @@
+import { roleText } from "../../../src/news/labels.ts";
 import type { GroupRef } from "../api.ts";
-import { roleName } from "../format.ts";
 import { Link } from "../Link.tsx";
 import css from "./GroupList.module.css";
 
@@ -13,7 +13,7 @@ export function GroupList({ groups }: { groups: GroupRef[] }) {
           <Link to={{ page: "inicio", query: { group: String(g.id) } }}>
             {g.name}
           </Link>{" "}
-          <span className="muted">{roleName(g.role)}</span>
+          <span className="muted">{roleText(g)}</span>
         </li>
       ))}
     </ul>

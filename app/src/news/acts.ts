@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 
+import type { Backing } from "./acts-query.ts";
 import { createApartTable, readApart } from "./apart.ts";
 import { addColumns } from "./columns.ts";
 import { describeCrime, mostUsed, type Telling } from "./crime.ts";
@@ -7,6 +8,7 @@ import { calledGroup, groupKey } from "./group-names.ts";
 import { fold, type Places } from "./places.ts";
 import { createLinkTables, readCompared } from "./same-crime.ts";
 import { Sets } from "./sets.ts";
+import { SOURCES } from "./sources.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS places (
@@ -27,7 +29,8 @@ CREATE TABLE IF NOT EXISTS acts (
   spot TEXT,
   people TEXT,
   stories INTEGER NOT NULL,
-  moved TEXT
+  moved TEXT,
+  arms TEXT
 );
 CREATE INDEX IF NOT EXISTS acts_date ON acts (date);
 CREATE INDEX IF NOT EXISTS acts_ubigeo ON acts (ubigeo);
@@ -58,6 +61,7 @@ CREATE TABLE IF NOT EXISTS act_groups (
   act_id INTEGER NOT NULL,
   group_id INTEGER NOT NULL REFERENCES groups (id),
   role TEXT NOT NULL,
+  backing TEXT,
   PRIMARY KEY (act_id, group_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS act_groups_group ON act_groups (group_id);
@@ -74,6 +78,9 @@ const WINDOW_DAYS = 7;
 const SAME_ACT = 0.3;
 const SAME_ACT_SAME_DISTRICT = 0.2;
 const SAME_ACT_OTHER_DISTRICT = 0.45;
+
+/** State bodies that publish their own news. */
+const OFFICIAL = SOURCES.filter((s) => s.kind === "gobpe").map((s) => s.outlet);
 
 /** Strongest first: an act keeps one role for each group. */
 const ROLE_RANK = ["autor", "presunto_autor", "victima", "rival", "mencionado"];
@@ -162,7 +169,9 @@ export function createActTables(db: Database) {
     spot: "TEXT",
     people: "TEXT",
     moved: "TEXT",
+    arms: "TEXT",
   });
+  addColumns(db, "act_groups", { backing: "TEXT" });
   addColumns(db, "act_incidents", { step_id: "INTEGER" });
   createLinkTables(db);
   createApartTable(db);
@@ -203,8 +212,8 @@ export function buildActs(db: Database, places: Places): number {
       "DELETE FROM acts; DELETE FROM act_steps; DELETE FROM act_incidents; DELETE FROM act_groups;",
     );
     const addAct = db.query(
-      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, target, spot, people, stories, moved)
-       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $target, $spot, $people, $stories, $moved)`,
+      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, arms, target, spot, people, stories, moved)
+       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $arms, $target, $spot, $people, $stories, $moved)`,
     );
     const addStep = db.query(
       `INSERT INTO act_steps (id, act_id, outcome, date, dated, summary, stories)
@@ -276,9 +285,19 @@ function renewKeys(db: Database) {
 function linkGroups(db: Database) {
   renewKeys(db);
   const named = db
-    .query<{ act: number; name: string; role: string; article: number }, []>(
-      `SELECT act_id act, name, role, article_id article FROM incident_groups
-       JOIN act_incidents USING (incident_id) JOIN incidents ON incidents.id = incident_id`,
+    .query<
+      {
+        act: number;
+        name: string;
+        role: string;
+        article: number;
+        outlet: string;
+      },
+      []
+    >(
+      `SELECT act_id act, name, role, article_id article, outlet FROM incident_groups
+       JOIN act_incidents USING (incident_id) JOIN incidents ON incidents.id = incident_id
+       JOIN articles ON articles.id = article_id`,
     )
     .all();
   const story = db.query<{ told: string }, [number]>(
@@ -302,10 +321,7 @@ function linkGroups(db: Database) {
      ON CONFLICT (key) DO UPDATE SET name = excluded.name
      RETURNING coalesce(joined_to, id) id`,
   );
-  const link = db.query(
-    `INSERT INTO act_groups VALUES (?, ?, ?) ON CONFLICT DO NOTHING`,
-  );
-  const links: [number, number, string][] = [];
+  const links: Link[] = [];
   for (const [key, uses] of byKey) {
     if (!key) continue;
     if (
@@ -316,8 +332,29 @@ function linkGroups(db: Database) {
       continue;
     }
     const { id } = add.get(key, mostUsed(uses.map((u) => u.name)))!;
-    for (const u of uses) links.push([u.act, id, u.role]);
+    for (const { act, role, outlet } of uses)
+      links.push({ act, group: id, role, outlet });
   }
-  links.sort((a, b) => ROLE_RANK.indexOf(a[2]) - ROLE_RANK.indexOf(b[2]));
-  for (const l of links) link.run(...l);
+  const link = db.query(
+    "INSERT INTO act_groups (act_id, group_id, role, backing) VALUES (?, ?, ?, ?)",
+  );
+  const pairs = Map.groupBy(links, (l) => `${l.act} ${l.group}`);
+  for (const said of pairs.values())
+    link.run(said[0]!.act, said[0]!.group, ...settleRole(said));
+}
+
+type Link = { act: number; group: number; role: string; outlet: string };
+
+const accuses = (role: string) => role === "autor" || role === "presunto_autor";
+
+/** The strongest role the stories give a group in an act, and who gives it. */
+function settleRole(said: Link[]): [role: string, backing: Backing] {
+  const role = ROLE_RANK.find((r) => said.some((l) => l.role === r))!;
+  const outlets = new Set(
+    said
+      .filter((l) => l.role === role || (accuses(role) && accuses(l.role)))
+      .map((l) => l.outlet),
+  );
+  if (OFFICIAL.some((o) => outlets.has(o))) return [role, "oficial"];
+  return [role, outlets.size > 1 ? "varios" : "uno"];
 }

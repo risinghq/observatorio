@@ -5,7 +5,7 @@ import {
   CRIME_NAMES,
   OUTCOME_NAMES,
   peopleText,
-  ROLE_NAMES,
+  roleText,
   TARGET_NAMES,
 } from "./labels.ts";
 
@@ -90,9 +90,7 @@ export function actsWorkbook(
         a.ubigeo,
         a.target && name(TARGET_NAMES, a.target),
         peopleText(a.people),
-        a.groups
-          .map((g) => `${g.name} (${name(ROLE_NAMES, g.role)})`)
-          .join("; "),
+        a.groups.map((g) => `${g.name}, ${roleText(g)}`).join("; "),
         a.summary,
         a.method,
         a.weapon,
