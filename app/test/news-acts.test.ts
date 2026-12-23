@@ -264,6 +264,27 @@ test("a trial months later joins its crime, which keeps its date and place", asy
   expect((await get("/acts/1")).act).toMatchObject({ stories: 2, moved: null });
 });
 
+test("a crime takes its motive from the one story that gives it", async () => {
+  const { news, get } = site();
+  const summary =
+    "Desconocidos lanzaron una granada contra una pollería de la avenida Perú.";
+  const day = "2026-08-10";
+  addStory(news, 5, day, { crime: "ataque_armado", date: day, summary });
+  addStory(news, 6, day, { crime: "ataque_armado", date: day, summary });
+  addStory(news, 7, day, { crime: "otro", date: day, summary });
+  buildActs(news, PLACES);
+  expect((await get("/acts/5")).act).toMatchObject({
+    crime: "ataque_armado",
+    stories: 3,
+  });
+  addStory(news, 8, day, { crime: "extorsion", date: day, summary });
+  buildActs(news, PLACES);
+  expect((await get("/acts/5")).act).toMatchObject({
+    crime: "extorsion",
+    stories: 4,
+  });
+});
+
 test("two tellings of one day are one step, and give the day a later story omits", async () => {
   const { news, get } = site();
   addStory(news, 5, "2026-09-10", {
