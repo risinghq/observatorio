@@ -29,6 +29,8 @@ const { values: opts } = parseArgs({
     /** The map's district layer; without it no acts are built. */
     districts: { type: "string" },
     /** Reads again what an older version of the prompt read. */
+    /** Leaves the stories published before this day waiting. */
+    since: { type: "string", default: "" },
     reread: { type: "boolean", default: false },
     /** Ends after this many batches; without it the run goes on for good. */
     batches: { type: "string" },
@@ -42,7 +44,7 @@ const IDLE = 10 * 60_000;
 const budget = new Budget(opts.account, opts["whole-week"]);
 const { db } = new NewsStore(opts.db, opts.from);
 const ask = claude(opts.claude, tmpdir(), budget);
-const reader = new IncidentReader(db, claudeReader(ask));
+const reader = new IncidentReader(db, claudeReader(ask), { since: opts.since });
 if (opts.reread) log(`${reader.requeue()} stories to read again`);
 log(`${reader.dropNames()} stored incidents lost a person's name`);
 const held = new Set<number>();
