@@ -14,7 +14,7 @@ export type Sheet = {
 // Builds an Office Open XML workbook. Text is written as inline strings, which
 // Excel and LibreOffice never evaluate, so a cell starting with "=" stays
 // text. The first row of each sheet is bold and frozen.
-export function workbook(sheets: Sheet[]): Uint8Array {
+export function workbook(sheets: Sheet[]): Uint8Array<ArrayBuffer> {
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(contentTypes(sheets.length)),
     "_rels/.rels": strToU8(
@@ -34,7 +34,7 @@ export function workbook(sheets: Sheet[]): Uint8Array {
         linkRels(links),
       );
   });
-  return zipSync(files);
+  return zipSync(files) as Uint8Array<ArrayBuffer>;
 }
 
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

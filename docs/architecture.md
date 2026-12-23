@@ -19,7 +19,10 @@ SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> 
 3. `app/src/news/acts.ts` joins the incidents of one act, resolves its place
    through `app/src/news/places.ts`, and joins the spellings of one group.
 4. `app/src/news/acts-api.ts` serves acts, groups and stories.
-   `app/src/news/acts-sheet.ts` writes a list of acts as an Excel file.
+   `app/src/news/acts-query.ts` turns a page's filters into SQL.
+   `app/src/news/acts-export.ts` builds the downloads in a thread of its own, so
+   a large one does not stop the other pages, and `app/src/news/acts-sheet.ts`
+   lays out the Excel file.
 5. `app/web/src` draws them.
 
 [news.md](news.md) holds the rules of steps 1 to 3.

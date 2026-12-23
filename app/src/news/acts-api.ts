@@ -4,78 +4,16 @@ import { z } from "zod";
 
 import { requireRole, type AppEnv } from "../auth.ts";
 import { packed, zipStream, type ZipEntry } from "../zip.ts";
-import { actsWorkbook, type SheetStory } from "./acts-sheet.ts";
-import type { People } from "./incidents.ts";
+import { exportActs, pageFile } from "./acts-export.ts";
+import {
+  actFilter,
+  matchQuery,
+  withGroups,
+  type ActRow,
+} from "./acts-query.ts";
 import type { PageStore } from "./pages.ts";
 
 const PAGE = 50;
-/** Original pages one download holds, about 200 MB. */
-const ZIP_PAGES = 5000;
-
-export type Act = {
-  id: number;
-  crime: string;
-  outcome: string;
-  date: string;
-  dated: number;
-  ubigeo: string | null;
-  summary: string;
-  method: string | null;
-  weapon: string | null;
-  target: string | null;
-  spot: string | null;
-  people: People;
-  stories: number;
-};
-/** SQLite keeps the counts as JSON. */
-type ActRow = Omit<Act, "people"> & { people: string | null };
-export type GroupRef = { id: number; name: string; role: string };
-
-/** Every word must appear, and the last one may be half typed. */
-export function matchQuery(q: string): string | null {
-  const words = q.match(/[\p{L}\p{N}]+/gu);
-  if (!words) return null;
-  return words
-    .map((w, i) => (i === words.length - 1 ? `"${w}"*` : `"${w}"`))
-    .join(" ");
-}
-
-type Filter = { where: string; args: SQLQueryBindings[] };
-
-function actFilter(q: Record<string, string | undefined>): Filter {
-  const conds: string[] = ["1"];
-  const args: SQLQueryBindings[] = [];
-  const add = (cond: string, ...values: SQLQueryBindings[]) => {
-    conds.push(cond);
-    args.push(...values);
-  };
-  if (q.crime) add("acts.crime = ?", q.crime);
-  if (q.target) add("acts.target = ?", q.target);
-  if (q.place && /^\d+$/.test(q.place))
-    add("acts.ubigeo GLOB ?", `${q.place}*`);
-  if (q.from) add("acts.date >= ?", q.from);
-  if (q.to) add("acts.date <= ?", q.to);
-  if (q.group === "any") {
-    add(
-      `EXISTS (SELECT 1 FROM act_groups g JOIN groups ON groups.id = g.group_id
-       WHERE g.act_id = acts.id AND NOT hidden)`,
-    );
-  } else if (q.group) {
-    add(
-      "EXISTS (SELECT 1 FROM act_groups g WHERE g.act_id = acts.id AND g.group_id = ?)",
-      Number(q.group),
-    );
-  }
-  const match = q.q && matchQuery(q.q);
-  if (match) {
-    add(
-      `acts.id IN (SELECT act_id FROM act_incidents JOIN incidents i ON i.id = incident_id
-       WHERE i.article_id IN (SELECT rowid FROM articles_fts WHERE articles_fts MATCH ?))`,
-      match,
-    );
-  }
-  return { where: conds.join(" AND "), args };
-}
 
 const count = <T extends string>(values: T[]): [T, number][] => {
   const seen = new Map<T, number>();
@@ -88,28 +26,6 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   const api = new Hono<AppEnv>();
   const all = <T>(sql: string, ...args: SQLQueryBindings[]) =>
     db.query<T, SQLQueryBindings[]>(sql).all(...args);
-
-  const groupsOf = (acts: number[]) =>
-    Map.groupBy(
-      all<GroupRef & { act: number }>(
-        `SELECT act_id act, groups.id, name, role FROM act_groups JOIN groups ON groups.id = group_id
-         WHERE NOT hidden AND act_id IN (SELECT value FROM json_each(?)) ORDER BY name`,
-        JSON.stringify(acts),
-      ),
-      (g) => g.act,
-    );
-  const withGroups = <T extends ActRow>(acts: T[]) => {
-    const groups = groupsOf(acts.map((a) => a.id));
-    return acts.map((a) => ({
-      ...a,
-      people: JSON.parse(a.people ?? "{}") as People,
-      groups: (groups.get(a.id) ?? []).map(({ id, name, role }) => ({
-        id,
-        name,
-        role,
-      })),
-    }));
-  };
 
   api.get("/status", (c) =>
     c.json(
@@ -134,33 +50,16 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       `SELECT * FROM acts WHERE ${where} ORDER BY date DESC, stories DESC, id LIMIT ${PAGE} OFFSET ${offset}`,
       ...args,
     );
-    return c.json({ acts: withGroups(acts), page: PAGE });
+    return c.json({ acts: withGroups(db, acts), page: PAGE });
   });
 
-  const sheetActs = ({ where, args }: Filter) =>
-    withGroups(
-      all<ActRow & { urls: string }>(
-        `SELECT acts.*, (SELECT group_concat(url, char(10)) FROM (
-         SELECT DISTINCT url FROM act_incidents JOIN incidents i ON i.id = incident_id
-         JOIN articles a ON a.id = i.article_id WHERE act_id = acts.id LIMIT 10)) urls
-       FROM acts WHERE ${where} ORDER BY date DESC, id`,
-        ...args,
-      ),
-    );
-  const placeNames = () =>
-    new Map(
-      all<{ ubigeo: string; name: string }>("SELECT * FROM places").map((p) => [
-        p.ubigeo,
-        p.name,
-      ]),
-    );
-
-  api.get("/acts.xlsx", (c) => {
-    const book = actsWorkbook(
-      sheetActs(actFilter(c.req.query())),
-      placeNames(),
-    );
-    return c.body(book as Uint8Array<ArrayBuffer>, 200, {
+  api.get("/acts.xlsx", async (c) => {
+    const { book } = await exportActs({
+      newsPath: db.filename,
+      pagesPath: null,
+      query: c.req.query(),
+    });
+    return c.body(book, 200, {
       "content-type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "content-disposition": `attachment; filename="hechos.xlsx"`,
@@ -168,37 +67,17 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   });
 
   // The workbook and the original page of each story, to work without internet.
-  api.get("/acts.zip", (c) => {
-    const acts = sheetActs(actFilter(c.req.query()));
-    const stories = all<Omit<SheetStory, "file"> & { id: number }>(
-      `SELECT DISTINCT act_id act, a.id, outlet, a.published, title, url
-       FROM act_incidents JOIN acts ON acts.id = act_id
-       JOIN incidents i ON i.id = incident_id JOIN articles a ON a.id = i.article_id
-       WHERE act_id IN (SELECT value FROM json_each(?)) ORDER BY acts.date DESC, act_id, a.published`,
-      JSON.stringify(acts.map((a) => a.id)),
-    );
-    const kept = pages.kept(stories.map((s) => s.id));
-    const inside = new Set(
-      [...new Set(stories.map((s) => s.id))]
-        .filter((id) => kept.has(id))
-        .slice(0, ZIP_PAGES),
-    );
-    const file = (id: number) => `noticias/${id}.html`;
-    const book = actsWorkbook(
-      acts,
-      placeNames(),
-      stories.map((s) => ({
-        ...s,
-        file: inside.has(s.id) ? file(s.id) : null,
-        fetched_at: kept.get(s.id)?.fetched_at ?? null,
-        sha256: kept.get(s.id)?.sha256 ?? null,
-      })),
-    );
+  api.get("/acts.zip", async (c) => {
+    const { book, pages: inside } = await exportActs({
+      newsPath: db.filename,
+      pagesPath: pages.path,
+      query: c.req.query(),
+    });
     function* entries(): Generator<ZipEntry> {
       yield packed("hechos.xlsx", book);
       for (const id of inside) {
         const page = pages.packed(id);
-        if (page) yield { name: file(id), ...page };
+        if (page) yield { name: pageFile(id), ...page };
       }
     }
     return c.body(zipStream(entries()), 200, {
@@ -236,7 +115,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
        WHERE act_id = ? ORDER BY a.published, a.id`,
       act.id,
     );
-    return c.json({ act: withGroups([act])[0], sources });
+    return c.json({ act: withGroups(db, [act])[0], sources });
   });
 
   api.get("/groups", (c) => {
@@ -316,7 +195,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         6,
       ),
       related,
-      acts: withGroups(acts),
+      acts: withGroups(db, acts),
     });
   });
 
@@ -414,7 +293,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       id,
     );
     const page = pages.kept([id]).get(id)?.fetched_at ?? null;
-    return c.json({ story: { ...story, page }, acts: withGroups(acts) });
+    return c.json({ story: { ...story, page }, acts: withGroups(db, acts) });
   });
 
   // Always a download: shown here, the outlet's scripts would run as this app.

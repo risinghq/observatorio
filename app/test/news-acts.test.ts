@@ -1,5 +1,8 @@
 import type { Database } from "bun:sqlite";
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { strFromU8, unzipSync } from "fflate";
 
@@ -86,13 +89,19 @@ const STORIES: [string, Partial<Incident>][] = [
   ],
 ];
 
+// The downloads open the files again in their own thread.
+const dir = mkdtempSync(join(tmpdir(), "acts-"));
+afterAll(() => rmSync(dir, { recursive: true }));
+let sites = 0;
+
 function site() {
-  const news = newsDb();
+  const at = join(dir, String(++sites));
+  const news = newsDb(`${at}-news.db`);
   STORIES.forEach(([published, told], at) =>
     addStory(news, at + 1, published, told),
   );
   buildActs(news, PLACES);
-  const pages = pageStore();
+  const pages = pageStore(`${at}-pages.db`);
   const app = createApp(accountsDb(), news, pages, testConfig());
   const get = async (path: string) =>
     (await app.request(`/api/v1${path}`)).json() as Promise<any>;
