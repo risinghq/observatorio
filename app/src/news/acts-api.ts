@@ -8,6 +8,7 @@ import { linkGroups } from "./act-groups.ts";
 import { exportActs, pageFile } from "./acts-export.ts";
 import {
   actFilter,
+  dayAgo,
   firstDay,
   matchQuery,
   periodColumn,
@@ -227,7 +228,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       months: counts(`substr(${periodColumn(q)}, 1, 7)`, {
         ...q,
         from: "",
-        to: "",
+        to: dayAgo(0),
         days: "",
       }).sort(),
       targets: counts("target", { ...q, target: "" }),

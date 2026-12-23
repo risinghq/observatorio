@@ -119,9 +119,11 @@ export function actFilter(q: ActQuery): Filter {
   if (from) add(`${when} >= ?`, from);
   if (q.to) add(`${when} <= ?`, q.to);
   if (q.told) add("acts.told <= ?", q.told);
-  // The crimes of the period itself are in the plain list.
+  // The crimes of the period itself are in the plain list, and an act known only
+  // by its arrest is no crime of any period.
   if (q.moved) add("acts.moved IS NOT NULL");
-  if (q.moved && from) add("acts.date < ?", from);
+  else if (from || q.to) add("acts.dated <> 4");
+  if (q.moved && from) add("(acts.date < ? OR acts.dated = 4)", from);
   if (q.group === "any") {
     add(
       `EXISTS (SELECT 1 FROM act_groups g JOIN groups ON groups.id = g.group_id

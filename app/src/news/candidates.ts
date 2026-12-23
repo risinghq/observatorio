@@ -87,7 +87,7 @@ export const yearsAgree = (a: number | null, b: number | null) =>
 
 /** The year an act's crime happened, or null when the press does not say. */
 export const actYear = (act: { date: string; dated: number }) =>
-  act.dated ? Number(act.date.slice(0, 4)) : null;
+  act.dated && act.dated < 4 ? Number(act.date.slice(0, 4)) : null;
 
 function arrivalYear(i: Arrival): number | null {
   const when =

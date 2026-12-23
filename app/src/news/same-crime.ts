@@ -200,8 +200,8 @@ export class CrimeMatcher {
       this.db.query<Told, [number]>(`${TOLD} WHERE i.id = ?`).get(act.main);
     if (!main) return [];
     const steps = JSON.parse(act.steps) as string[];
-    // As much of the date as the press gives: nothing, the day, month or year.
-    const known = [0, 10, 7, 4][act.dated]!;
+    // As much of the crime's date as the press gives, by `dated`.
+    const known = [0, 10, 7, 4, 0][act.dated]!;
     return [
       {
         ...cardOf(main),

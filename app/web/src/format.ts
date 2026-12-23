@@ -45,7 +45,9 @@ export const formatWhen = ({ date, dated }: Pick<Act, "date" | "dated">) =>
     ? date.slice(0, 4)
     : dated === 2
       ? MONTH.format(new Date(date))
-      : formatDay(date);
+      : dated === 4
+        ? `sin fecha, con novedad el ${formatDay(date)}`
+        : formatDay(date);
 
 export const plural = (n: number, one: string, many: string): string =>
   `${formatCount(n)} ${n === 1 ? one : many}`;
