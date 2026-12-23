@@ -44,6 +44,16 @@ test("a week keeps a reserve until its last day", () => {
   expect(budget.nextFree(NOW)).toBe(NOW + 20 * HOUR);
 });
 
+test("an account with no reserve goes first, until its five hours are spent", () => {
+  const budget = new Budget(["a", "b"], ["b"]);
+  budget.report("a", usage(0.1, 0.1, 72), NOW);
+  budget.report("b", usage(0.9, 0.9, 72), NOW);
+  expect(budget.pick(NOW)).toBe("b");
+  budget.report("b", usage(1, 0.9, 72), NOW);
+  expect(budget.pick(NOW)).toBe("a");
+  expect(budget.pick(NOW + 2 * HOUR)).toBe("b");
+});
+
 test("an account with no reserve spends its week and is then retried", () => {
   const budget = new Budget(["a"], ["a"]);
   budget.report("a", usage(0, 0.99, 72), NOW);
