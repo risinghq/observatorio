@@ -13,6 +13,7 @@ export function Heading({
   query,
   info,
   summary,
+  counting,
   change,
   onEdit,
   children,
@@ -20,6 +21,8 @@ export function Heading({
   query: Query;
   info: GroupInfo | null;
   summary: Summary | null;
+  /** Whether `summary` is still that of other filters. */
+  counting: boolean;
   change: (values: Query) => void;
   /** Absent when no group is chosen or the reader may not correct it. */
   onEdit?: () => void;
@@ -53,12 +56,14 @@ export function Heading({
         ) : (
           <h1>{NO_FILTER}</h1>
         )}
-        {summary && (
+        {(summary || counting) && (
           <p className={css.count} aria-live="polite">
-            {countText(summary, info?.group.id)}
+            {counting || !summary
+              ? "Contando…"
+              : countText(summary, info?.group.id)}
           </p>
         )}
-        {summary && summary.moved > 0 && !query.moved && (
+        {!counting && summary && summary.moved > 0 && !query.moved && (
           <p>
             <button
               type="button"

@@ -116,7 +116,10 @@ What the act says of itself comes from `crime.ts`:
 - `dated` says how much of the date the press gives: 1 the day, 2 the month, 3
   the year. More than half of the incidents have no date, because the story
   never says the day. An act with nothing better takes the publication date and
-  has `dated = 0`. So does one whose date falls after its story came out.
+  has `dated = 0`. So does one whose date falls after its story came out. When
+  most summaries of an undated act name only years before their own stories, the
+  act takes the earliest (`named-year.ts`), so a crime of 1984 told today does
+  not count as today's.
 - `moved` is the day of the last arrest, seizure or sentence, when it came more
   than seven days after the crime. The main screen lists these older cases apart
   from the crimes of the period.

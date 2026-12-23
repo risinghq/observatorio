@@ -10,12 +10,18 @@ import { OFFICIAL } from "./sources.ts";
 
 const ACTS = 5;
 const SOURCES_EACH = 2;
+/** Deaths, then kidnappings, then attacks, whatever the press made of them. */
+const GRAVITY = `CASE
+  WHEN crime IN ('homicidio', 'sicariato') OR json_extract(people, '$.muertos') > 0 THEN 0
+  WHEN crime = 'secuestro' THEN 1
+  WHEN outcome = 'ataque' AND crime IN ('ataque_armado', 'extorsion', 'terrorismo') THEN 2
+  ELSE 3 END`;
 
 export type BriefSource = { outlet: string; url: string; published: string };
 
 /**
- * The acts a brief tells, the most reported first, with the stories that back
- * them. `sin` lists the acts its writer left out.
+ * The acts a brief tells, the gravest first and then the most reported, with
+ * the stories that back them. `sin` lists the acts its writer left out.
  */
 export function briefActs(db: Database, q: ActQuery) {
   const { where, args } = actFilter(q);
@@ -23,7 +29,7 @@ export function briefActs(db: Database, q: ActQuery) {
   const acts = db
     .query<ActRow, SQLQueryBindings[]>(
       `SELECT * FROM acts WHERE ${where} AND id NOT IN (SELECT value FROM json_each(?))
-       ORDER BY stories DESC, date DESC, id LIMIT ${ACTS}`,
+       ORDER BY ${GRAVITY}, stories DESC, date DESC, id LIMIT ${ACTS}`,
     )
     .all(...args, JSON.stringify(out));
   return withGroups(db, acts).map((act) => ({

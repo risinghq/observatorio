@@ -318,6 +318,28 @@ test("two tellings of one day are one step, and give the day a later story omits
   ]);
 });
 
+test("an old crime keeps its year, and its arrest today is news of the period", async () => {
+  const { news, get } = site();
+  const dates = async (id: number, outcome: string, summary: string) => {
+    addStory(news, id, "2026-09-02", { outcome, summary } as never);
+    buildActs(news, PLACES);
+    const { act } = await get(`/acts/${id}`);
+    return [act.date, act.dated, act.moved];
+  };
+  const crime = "el asesinato de un abogado ocurrido en marzo de 2023";
+  expect(
+    await dates(5, "captura", `La Policía capturó a un acusado por ${crime}.`),
+  ).toEqual(["2023-01-01", 3, "2026-09-02"]);
+  expect(
+    await dates(6, "captura", "En 2017 un hombre fue arrestado por un asalto."),
+  ).toEqual(["2017-01-01", 3, null]);
+  // A year the story shares is no old crime, and one it is "since" is no date.
+  const now = "Balean a un taxista; en 2024 mataron a otro y en 2026 a tres.";
+  expect(await dates(7, "ataque", now)).toEqual(["2026-09-02", 0, null]);
+  const since = "Capturan a un hombre con orden de captura desde 2021.";
+  expect(await dates(8, "captura", since)).toEqual(["2026-09-02", 0, null]);
+});
+
 test("an arrest for two crimes of different years does not make them one", async () => {
   const { news, app, get } = site();
   addStory(news, 5, "2026-10-02", {

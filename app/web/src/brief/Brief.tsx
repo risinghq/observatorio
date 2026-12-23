@@ -96,7 +96,8 @@ export function Brief({ query }: { query: Query }) {
             <h2>Qué cambió</h2>
             <p>
               Frente a los días anteriores ({formatDay(before.from)} al{" "}
-              {formatDay(before.to)}), con el mismo tiempo de noticias:
+              {formatDay(before.to)}), con el mismo tiempo de noticias. Son
+              hechos en la prensa: que bajen no prueba que haya menos delitos.
             </p>
             <ul>
               {changes.map((c) => (
@@ -110,7 +111,7 @@ export function Brief({ query }: { query: Query }) {
         )}
         {acts.length > 0 && (
           <>
-            <h2>Hechos con más noticias</h2>
+            <h2>Hechos más graves</h2>
             <ul>
               {acts.map((a) => (
                 <li key={a.id}>

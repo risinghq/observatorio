@@ -1,5 +1,6 @@
 import { armsOf } from "./arms.ts";
 import { PEOPLE, type People } from "./incidents.ts";
+import { namedYear, recallsStep } from "./named-year.ts";
 
 /** What a story tells of a crime, with its place found. */
 export type Telling = {
@@ -60,6 +61,19 @@ function fullest(told: Telling[]): Telling {
   )[0]!;
 }
 
+/**
+ * Whether a step was news when its stories came out, though none dates it. The
+ * summaries that name an old year say so, and one in five is enough: the rest
+ * tell an anniversary without its year. Any other lone story may only recall
+ * an old arrest.
+ */
+function isFresh(told: Telling[]): boolean {
+  const old = told.filter((i) => namedYear(i.summary, i.published));
+  return old.length * 5 >= told.length
+    ? old.some((i) => !recallsStep(i.summary))
+    : storyCount(told) > 1;
+}
+
 /** One moment of a crime: the attack, an arrest, the trial. */
 function describeStep(told: Telling[]) {
   const dates = datesOf(told);
@@ -74,6 +88,7 @@ function describeStep(told: Telling[]) {
     dated: dates.length ? 1 : 0,
     summary: fullest(told).summary,
     stories: storyCount(told),
+    fresh: isFresh(told),
   };
 }
 type Step = ReturnType<typeof describeStep>;
@@ -85,6 +100,17 @@ function joinSameDay(told: Telling[][]): Telling[][] {
     return `${outcome} ${date.slice(0, 10)}`;
   });
   return [...steps.values()].map((same) => same.flat());
+}
+
+/**
+ * The old year that most stories of a crime name, when none gives a date. One
+ * story among many may only recall another crime.
+ */
+function yearsNamed(told: Telling[]): string[] {
+  const years = told.flatMap((i) =>
+    i.date ? [] : (namedYear(i.summary, i.published) ?? []),
+  );
+  return years.length * 2 > told.length ? years : [];
 }
 
 /**
@@ -133,7 +159,7 @@ function lastMove(date: string, steps: Step[]): string | null {
   const moves = steps.filter(
     (s) =>
       POLICE_STEPS.includes(s.outcome) &&
-      (s.dated || s.stories > 1) &&
+      (s.dated || s.fresh) &&
       s.date.slice(0, 10) > fresh,
   );
   return (
@@ -171,10 +197,11 @@ export function describeCrime(
   const named = crimes.filter((c) => !UNEXPLAINED.includes(c));
   const targets = all.flatMap((i) => i.target ?? []);
   const lines = targets.filter((t) => t !== "otro" && t !== "particular");
+  const compared = all.flatMap((i) => happened.get(i.id) ?? []);
   const when = crimeDate(
     attacks,
     steps,
-    all.flatMap((i) => happened.get(i.id) ?? []),
+    compared.length ? compared : yearsNamed(all),
   );
   const method = best.method ?? all.find((i) => i.method)?.method ?? null;
   const weapon = best.weapon ?? all.find((i) => i.weapon)?.weapon ?? null;
