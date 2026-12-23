@@ -60,6 +60,14 @@ export type Ask = <T>(question: {
   input: unknown;
 }) => Promise<T>;
 
+/** Models count days badly, and "el lunes" needs the day the story came out. */
+const weekday = (published: string | null) =>
+  published &&
+  new Date(`${published.slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-PE", {
+    weekday: "long",
+    timeZone: "UTC",
+  });
+
 export const claudeReader =
   (ask: Ask): Reader =>
   async (notes, model) =>
@@ -69,7 +77,7 @@ export const claudeReader =
         system: READING_PROMPT,
         schema: READING_SCHEMA,
         prompt: "Extrae los hechos de cada nota de la entrada estándar.",
-        input: notes,
+        input: notes.map((n) => ({ ...n, weekday: weekday(n.published) })),
       })
     ).stories;
 

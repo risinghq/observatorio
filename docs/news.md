@@ -78,10 +78,36 @@ A number the story does not give is left out. `incident_groups` holds the gangs
 the story names and their role. A missing fact is null, never a guess. Two
 stories about the same act give two rows.
 
+Three columns say how the story stands to the crime. They are null for the
+stories read before version 4.
+
+- `happened` is when the crime took place, as exactly as the story says: a day,
+  a month or a year. `date` is the day of the outcome, such as the arrest.
+- `evidence` is the words of the story that say when.
+- `news` is `nuevo` for a crime that just happened or was just found, `paso` for
+  a new step in an older case, and `recuerdo` when the story only recalls it.
+
 `readings.version` says which version of the prompt read a story. After a change
 to the prompt or its fields, raise `READING_VERSION` and run once with
 `--reread`: the stories an older version read go back to the queue, and their
 old incidents stay until the new ones replace them.
+
+### The answer key
+
+`app/test/reader-key.json` holds the right answers for 324 stories of 2025 and
+2026, without their text. Two models labelled them independently, and the
+answers where they differed were settled one by one or count neither way. Score
+the prompt after every change to it:
+
+```sh
+bun scripts/score-reader.ts --db ~/.local/share/observatorio/news.db \
+  --districts ~/.local/share/observatorio/series/districts.geojson \
+  --account ~/.claude-b --misses
+```
+
+It needs the articles, so it runs on the server, and it uses the subscription.
+It writes nothing to the news file. Ship a new version only when it beats the
+last one.
 
 ## From incidents to acts
 
@@ -115,6 +141,7 @@ What the act says of itself comes from `crime.ts`:
 - `crime` is the one most stories give. `ataque_armado`, shots or explosives
   with no death and no known motive, counts only when no story says more, and
   `otro` comes last.
+- A story that only recalls a crime and does not say when tells no act.
 - `dated` says how much of the date the press gives: 1 the day, 2 the month, 3
   the year. More than half of the incidents have no date, because the story
   never says the day. An act with nothing better takes the publication date and

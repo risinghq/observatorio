@@ -29,6 +29,9 @@ const PLACES = new Places([
 const base: Incident = {
   crime: "homicidio",
   outcome: "ataque",
+  evidence: null,
+  happened: null,
+  news: "nuevo",
   date: null,
   department: "La Libertad",
   province: "Trujillo",
@@ -130,7 +133,7 @@ function addStory(
     );
   news
     .query(
-      "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .run(
       id,
@@ -147,12 +150,59 @@ function addStory(
       i.target,
       i.spot,
       JSON.stringify(i.people),
+      told.happened ?? null,
+      told.evidence ?? null,
+      told.news ?? null,
     );
   for (const g of i.groups)
     news
       .query("INSERT INTO incident_groups VALUES (?, ?, ?)")
       .run(id, g.name, g.role);
 }
+
+test("the reader's answers date a crime, and an undated memory tells no act", () => {
+  const { news } = site();
+  const told = (id: number, story: Partial<Incident>) =>
+    addStory(news, id, "2026-06-10", { province: "Virú", ...story });
+  told(5, {
+    outcome: "condena",
+    happened: "2024-08",
+    news: "paso",
+    summary: "Condenan a un hombre por matar a un pescador en la playa.",
+  });
+  told(6, {
+    happened: "2026-06",
+    news: "nuevo",
+    summary: "Matan a una comerciante en la puerta de su bodega.",
+  });
+  told(7, {
+    news: "recuerdo",
+    summary: "Un alcalde fue asesinado durante una fiesta patronal.",
+  });
+  told(8, {
+    outcome: "captura",
+    happened: "2027-01-01",
+    news: "paso",
+    summary: "Detienen a dos sospechosos del crimen de un ganadero.",
+  });
+  told(9, {
+    outcome: "incautacion",
+    happened: "2026-06-10",
+    news: "nuevo",
+    summary: "Decomisan cartuchos dentro de un camión frutero.",
+  });
+  buildActs(news, PLACES);
+  expect(
+    news
+      .query("SELECT id, date, dated, moved FROM acts WHERE id > 4 ORDER BY id")
+      .values(),
+  ).toEqual([
+    [5, "2024-08-01", 2, "2026-06-10"],
+    [6, "2026-06-10", 0, null],
+    [8, "2026-06-10", 0, null],
+    [9, "2026-06-10", 1, null],
+  ]);
+});
 
 test("stories about one act become one act, and a later look-alike stays apart", async () => {
   const { news, get } = site();
