@@ -286,7 +286,8 @@ export class CrimeMatcher {
         const batch = spent ? undefined : batches.shift();
         if (!batch) return;
         try {
-          done += this.keep(batch, await this.judge(batch));
+          const verdicts = await this.judge(batch);
+          done += this.keep(batch, verdicts);
         } catch (e) {
           if (e instanceof OutOfQuota) spent = e;
           else this.log(`comparison failed: ${(e as Error).message}`);

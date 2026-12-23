@@ -174,6 +174,9 @@ stops before it is spent:
 | Five hour | 80%      | Its reset                                 |
 | Week      | 80%      | Its last day, when it may go on up to 95% |
 
+An account that `--whole-week` names has no weekly stop. When its week is spent
+it is tried again every half hour, so a week reset by hand is found.
+
 An account that lost its login or was refused rests for half an hour. No story
 loses a try to a pause. The log shows both windows after every batch:
 

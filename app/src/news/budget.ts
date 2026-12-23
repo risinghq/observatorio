@@ -21,7 +21,15 @@ export class Budget {
   private readonly usage = new Map<string, Usage>();
   private readonly resting = new Map<string, number>();
 
-  constructor(private readonly accounts: string[]) {}
+  /**
+   * An account in `wholeWeek` keeps no weekly reserve. Its week may also be
+   * reset by hand, so when it is spent the account rests instead of waiting
+   * for the reset it last reported.
+   */
+  constructor(
+    private readonly accounts: string[],
+    private readonly wholeWeek: string[] = [],
+  ) {}
 
   /** The free account with the emptiest week, or null when all must wait. */
   pick(now = Date.now()): string | null {
@@ -35,8 +43,9 @@ export class Budget {
     return Math.min(...this.accounts.map((a) => this.freeAt(a, now)));
   }
 
-  report(account: string, usage: Usage) {
+  report(account: string, usage: Usage, now = Date.now()) {
     this.usage.set(account, usage);
+    if (usage.week.used >= 1) this.refused(account, now);
   }
 
   refused(account: string, now = Date.now()) {
@@ -60,9 +69,11 @@ export class Budget {
     if (usage) {
       const { fiveHour, week } = usage;
       if (fiveHour.used >= FIVE_HOUR_CEILING) waits.push(fiveHour.resets);
-      const lastDay = week.resets - DAY;
-      if (week.used >= LAST_DAY_CEILING) waits.push(week.resets);
-      else if (week.used >= WEEK_CEILING) waits.push(lastDay);
+      if (!this.wholeWeek.includes(account)) {
+        const lastDay = week.resets - DAY;
+        if (week.used >= LAST_DAY_CEILING) waits.push(week.resets);
+        else if (week.used >= WEEK_CEILING) waits.push(lastDay);
+      }
     }
     return Math.max(...waits);
   }

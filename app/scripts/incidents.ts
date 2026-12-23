@@ -23,6 +23,8 @@ const { values: opts } = parseArgs({
       multiple: true,
       default: [join(homedir(), ".claude")],
     },
+    /** An account, named by --account too, that keeps no weekly reserve. */
+    "whole-week": { type: "string", multiple: true, default: [] },
     parallel: { type: "string", default: "2" },
     /** The map's district layer; without it no acts are built. */
     districts: { type: "string" },
@@ -37,7 +39,7 @@ const log = (line: string) =>
   console.log(`${new Date().toISOString()} ${line}`);
 const IDLE = 10 * 60_000;
 
-const budget = new Budget(opts.account);
+const budget = new Budget(opts.account, opts["whole-week"]);
 const { db } = new NewsStore(opts.db, opts.from);
 const ask = claude(opts.claude, tmpdir(), budget);
 const reader = new IncidentReader(db, claudeReader(ask));
