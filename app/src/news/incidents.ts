@@ -231,7 +231,8 @@ export const READING_PROMPT = `Extraes hechos delictivos ocurridos en el Perú d
 - "target" es la víctima del delito, no el detenido. Usa "particular" para una persona sin relación con un rubro. Es null cuando no hay víctima, como en una incautación de droga.
 - "people" cuenta a las personas del hecho. Pon solo los papeles cuyo número da la nota o se puede contar en ella; "varios detenidos" no da un número. "cabecillas" son los presuntos líderes, "menores" los menores de edad señalados como autores y "agentes" los policías, militares o agentes penitenciarios señalados como implicados, no los que intervienen ni las víctimas. Un cabecilla detenido cuenta en los dos papeles.
 - No escribas nombres ni alias de personas, tampoco de autoridades, famosos o víctimas, ni DNI, placas o direcciones. Di "un hombre de 34 años", "una excongresista" o "el presunto cabecilla".
-- El resumen es una oración sobria en español. Una captura no prueba culpa: usa "presunto".`;
+- El resumen es una oración sobria en español. Una captura no prueba culpa: usa "presunto".
+- El resumen se entiende sin leer la nota ni los otros hechos. Di qué empresa, colegio o lugar es, en vez de "la misma empresa", "el mismo local" u "otro ataque". De una persona di solo su papel, su edad o su oficio, también cuando es la víctima de un caso conocido: "el asesinato de un dirigente". Cuenta el hecho, no la nota: no escribas "la nota menciona" ni "como antecedente".`;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS readings (
