@@ -7,9 +7,13 @@ import { join } from "node:path";
 import { strFromU8, unzipSync } from "fflate";
 
 import { createApp } from "../src/api.ts";
-import { buildActs } from "../src/news/acts.ts";
+import { buildActs, describeAgain } from "../src/news/acts.ts";
 import { dayAgo } from "../src/news/acts-query.ts";
-import { OutOfQuota, type Incident } from "../src/news/incidents.ts";
+import {
+  OutOfQuota,
+  READING_VERSION,
+  type Incident,
+} from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
@@ -158,7 +162,27 @@ function addStory(
     news
       .query("INSERT INTO incident_groups VALUES (?, ?, ?)")
       .run(id, g.name, g.role);
+  news
+    .query(
+      "INSERT OR REPLACE INTO readings (article_id, status, read_at, version) VALUES (?, 'read', '', ?)",
+    )
+    .run(id, READING_VERSION);
 }
+
+/** The reader answers again for one of the first stories. */
+function readAgain(news: Database, id: number, told: Partial<Incident> = {}) {
+  news.exec(`DELETE FROM incident_groups WHERE incident_id = ${id};
+    DELETE FROM incidents WHERE id = ${id}; DELETE FROM articles WHERE id = ${id}`);
+  const [published, first] = STORIES[id - 1]!;
+  addStory(news, id, published, { ...first, ...told });
+}
+
+/** What the model says of one story: the case it is of, or none. */
+const verdict = (
+  id: number,
+  caso: number | null = null,
+  por_que = "",
+): Verdict => ({ id, por_que, caso, seguro: true });
 
 test("the reader's answers date a crime, and an undated memory tells no act", () => {
   const { news } = site();
@@ -194,7 +218,10 @@ test("the reader's answers date a crime, and an undated memory tells no act", ()
   buildActs(news, PLACES);
   expect(
     news
-      .query("SELECT id, date, dated, moved FROM acts WHERE id > 4 ORDER BY id")
+      .query(
+        `SELECT incident_id, date, dated, moved FROM acts
+         JOIN act_members ON act_id = acts.id WHERE incident_id > 4 ORDER BY 1`,
+      )
       .values(),
   ).toEqual([
     [5, "2024-08-01", 2, "2026-06-10"],
@@ -265,19 +292,19 @@ test("a trial months later joins its crime, which keeps its date and place", asy
   buildActs(news, PLACES);
 
   const asked: number[][] = [];
-  const answers: Record<number, Partial<Verdict>> = {
-    1: {},
-    3: { ocurrio: "2024-05", mismo: [1] },
-    5: { mismo: [1], ocurrio: "2026-12" },
+  const why = "Los mismos cuatro muertos en Río Seco.";
+  const answers: Record<number, Verdict> = {
+    1: verdict(1),
+    2: verdict(2),
+    // The model may only choose among the cases it was shown.
+    3: verdict(3, 99),
+    5: verdict(5, 1, why),
   };
   const matcher = new CrimeMatcher(news, async (questions) => {
-    asked.push(questions.map((q) => q.hecho.id).sort());
-    return questions.flatMap(({ hecho: { id } }) =>
-      answers[id] ? [{ id, mismo: [], ocurrio: null, ...answers[id] }] : [],
-    );
+    asked.push(questions.map((q) => q.noticia.id).sort());
+    return questions.flatMap(({ noticia: { id } }) => answers[id] ?? []);
   });
-  expect(await matcher.round()).toBe(3);
-  buildActs(news, PLACES);
+  await matcher.round();
 
   const { act, steps, sources } = await get("/acts/5");
   expect(act).toMatchObject({
@@ -289,13 +316,13 @@ test("a trial months later joins its crime, which keeps its date and place", asy
     moved: "2026-09-09",
   });
   expect(steps.map((s: any) => [s.date, s.outcome, s.stories])).toEqual([
-    ["2026-03-02", "captura", 2],
+    ["2026-03-02", "ataque", 1],
+    ["2026-03-05", "captura", 1],
     ["2026-09-09", "condena", 1],
   ]);
-  expect(sources.map((s: any) => s.step)).toEqual([1, 1, 5]);
-  // The model may only choose among the acts it was shown.
-  const older = (await get("/acts/3")).act;
-  expect([older.id, older.date, older.dated]).toEqual([3, "2024-05-01", 2]);
+  expect(sources.map((s: any) => s.step)).toEqual([1, 2, 5]);
+  expect(sources[2]).toMatchObject({ how: "modelo", why, sure: true });
+  expect((await get("/acts/3")).act).toMatchObject({ id: 3, stories: 1 });
 
   const autumn = "from=2026-08-01&to=2026-10-31";
   expect((await get(`/acts?${autumn}`)).acts).toEqual([]);
@@ -303,17 +330,54 @@ test("a trial months later joins its crime, which keeps its date and place", asy
   const { acts } = await get(`/acts?${autumn}&moved=1`);
   expect(acts.map((a: any) => a.id)).toEqual([1]);
 
-  // The act the model skipped is asked about again, and no other.
-  answers[4] = {};
+  // The story the model skipped is asked about again, and no other.
+  answers[4] = verdict(4);
   await matcher.round();
-  expect(asked).toEqual([[1, 3, 4, 5], [4]]);
+  expect(asked.at(-1)).toEqual([4]);
   expect(await matcher.round()).toBe(0);
 
-  // A story read again starts without the links of its old reading.
+  // A story that no longer tells of a crime leaves the case.
   news.exec("DELETE FROM incidents WHERE id = 5");
   buildActs(news, PLACES);
   expect((await get("/acts/1")).act).toMatchObject({ stories: 2, moved: null });
 });
+
+test("a story read again goes back to its case, and the case keeps its number", async () => {
+  const { news, get } = site();
+  // Even the story that opened the case.
+  readAgain(news, 1, { summary: "Mataron a cuatro personas en una casa." });
+  readAgain(news, 3, { crime: "robo" });
+  buildActs(news, PLACES);
+  expect((await get("/acts/1")).act).toMatchObject({ id: 1, stories: 2 });
+  expect((await get("/acts/3")).act).toMatchObject({ id: 3, crime: "robo" });
+});
+
+test("a reason the model gives keeps no name of a person", async () => {
+  const { news, get } = site();
+  addStory(news, 5, "2026-03-06", {
+    outcome: "captura",
+    district: "El Porvenir",
+    summary: "Detienen a otro sospechoso del ataque armado en Río Seco.",
+  });
+  news.exec(
+    "UPDATE articles SET text = 'El detenido fue identificado como Juan Ejemplo Prueba.' WHERE id = 5",
+  );
+  buildActs(news, PLACES);
+  await new CrimeMatcher(news, async (questions) =>
+    questions.map(({ noticia: { id } }) =>
+      verdict(
+        id,
+        id === 5 ? 1 : null,
+        "El detenido, Juan Ejemplo, es el mismo.",
+      ),
+    ),
+  ).round();
+  const { sources } = await get("/acts/1");
+  expect(sources.at(-1).why).toBe(
+    "El detenido, [nombre omitido], es el mismo.",
+  );
+});
+
 test("two tellings of one attack in other words are compared, one of other days is not", async () => {
   const { news } = site();
   const blast = (id: number, published: string, summary: string) =>
@@ -328,9 +392,9 @@ test("two tellings of one attack in other words are compared, one of other days 
   buildActs(news, PLACES);
   const offered = new Map<number, number[]>();
   await new CrimeMatcher(news, async (questions) => {
-    for (const { hecho, candidatos } of questions)
+    for (const { noticia, candidatos } of questions)
       offered.set(
-        hecho.id,
+        noticia.id,
         candidatos.map((c) => c.id),
       );
     return [];
@@ -374,17 +438,21 @@ test("two tellings of one day are one step, and give the day a later story omits
     summary: "Indagan quién exigió cupos a una firma de transportes en Virú.",
   });
   const matcher = new CrimeMatcher(news, async (questions) =>
-    questions.map(({ hecho: { id } }) => ({
-      id,
-      mismo: id === 3 ? [5, 6] : [],
-      ocurrio: id === 3 ? "2024-05" : null,
-    })),
+    questions.map(({ noticia: { id } }) =>
+      verdict(id, { 6: 5, 7: 5 }[id] ?? null),
+    ),
   );
+  addStory(news, 7, "2026-09-12", {
+    outcome: "captura",
+    happened: "2024-05",
+    news: "paso",
+    summary:
+      "Cae el acusado de la granada contra la empresa que no pagó cupos.",
+  });
   buildActs(news, PLACES);
   await matcher.round();
-  buildActs(news, PLACES);
 
-  const { act, steps } = await get("/acts/3");
+  const { act, steps } = await get("/acts/5");
   expect([act.date, act.dated, act.stories]).toEqual(["2024-05-28", 1, 3]);
   expect(steps.map((s: any) => [s.date, s.stories])).toContainEqual([
     "2024-05-28",
@@ -414,85 +482,77 @@ test("an old crime keeps its year, and its arrest today is news of the period", 
   expect(await dates(8, "captura", since)).toEqual(["2026-09-02", 0, null]);
 });
 
-test("an arrest for two crimes of different years does not make them one", async () => {
-  const { news, app, get } = site();
-  addStory(news, 5, "2026-10-02", {
+test("the model joins no crimes of different years, nor two cases when in doubt", async () => {
+  const { news, get } = site();
+  const day = "2026-03-06";
+  const about = "por el ataque armado contra una vivienda en Río Seco";
+  addStory(news, 5, day, {
     outcome: "condena",
-    date: null,
-    summary: "Condenan al cabecilla por matar a una comerciante en un mercado.",
+    happened: "2020-03",
+    news: "paso",
+    summary: `Condenan al cabecilla ${about} de hace años.`,
   });
-  addStory(news, 6, "2026-09-01", {
-    outcome: "captura",
-    date: "2026-09-01",
-    summary: "Detienen en Bolivia al jefe de la banda, con dos procesos.",
-  });
-  news.exec("INSERT INTO compared VALUES (5, '2020-03')");
-  // The model saw the arrest in both crimes, and more often in the attack.
-  news.exec(
-    "INSERT INTO crime_links (incident_id, other_id) VALUES (5, 6), (1, 6), (2, 6)",
-  );
+  // The words make one case of these two.
+  const summary = `Detienen a un sospechoso ${about} de El Porvenir.`;
+  addStory(news, 6, day, { outcome: "captura", summary });
+  addStory(news, 7, day, { outcome: "captura", summary });
   buildActs(news, PLACES);
-  const attack = (await get("/acts/1")).act;
-  expect([attack.stories, attack.outcome]).toEqual([3, "captura"]);
-  expect((await get("/acts/5")).act).toMatchObject({
-    id: 5,
-    date: "2020-03-01",
-    outcome: "condena",
-  });
-
-  // An analyst may know better.
-  await app.request("/api/v1/acts/1/join", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ act: 5 }),
-  });
-  buildActs(news, PLACES);
-  expect((await get("/acts/5")).act).toMatchObject({ id: 1, stories: 4 });
+  expect((await get("/acts/7")).act).toMatchObject({ id: 6, stories: 2 });
+  news.exec("UPDATE act_members SET asked = 0 WHERE incident_id = 6");
+  await new CrimeMatcher(news, async (questions) =>
+    questions.map(({ noticia: { id } }) => ({
+      ...verdict(id, id > 4 ? 1 : null),
+      seguro: id === 5,
+    })),
+  ).round();
+  expect((await get("/acts/5")).act).toMatchObject({ id: 5, stories: 1 });
+  expect((await get("/acts/6")).act).toMatchObject({ id: 6, stories: 2 });
+  expect((await get("/acts/1")).act).toMatchObject({ id: 1, stories: 2 });
 });
 
-test("an analyst's word on what is one case outlives the rebuilds", async () => {
+test("an analyst's word on what is one case acts at once and outlives a new reading", async () => {
   const { news, app, get } = site();
-  const post = async (path: string, body: object) =>
-    (
-      await app.request(`/api/v1${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      })
-    ).status;
+  const post = async (path: string, body: object) => {
+    const res = await app.request(`/api/v1${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return [res.status, ((await res.json()) as any).act];
+  };
   const acts = async () =>
     (await get("/acts")).acts.map((a: any) => [a.id, a.stories]);
-  const leaving = async () =>
-    (await get("/acts/1")).sources.map((s: any) => s.leaving);
   // The case holds stories 1 and 2, and something must stay in it.
-  expect(await post("/acts/1/take-out", { incidents: [1, 2] })).toBe(422);
-  expect(await post("/acts/1/take-out", { incidents: [3] })).toBe(422);
-  expect(await post("/acts/1/take-out", { incidents: [2] })).toBe(200);
-  expect(await leaving()).toEqual([false, true]);
-  expect(await post("/acts/1/join", { act: 1 })).toBe(200);
-  expect(await leaving()).toEqual([false, false]);
-
-  await post("/acts/1/take-out", { incidents: [2] });
-  // A new story like both, and the model, would each bring them together.
-  addStory(news, 5, "2026-03-05", {
-    district: "El Porvenir",
-    summary:
-      "Capturan a dos por el ataque armado contra una vivienda que dejó cuatro muertos en Río Seco.",
-  });
-  news.exec("INSERT INTO crime_links (incident_id, other_id) VALUES (1, 2)");
-  buildActs(news, PLACES);
-  const apart = await acts();
-  expect(apart).toHaveLength(4);
-  const { act, separated } = await get("/acts/2");
-  expect(act.id).toBe(2);
-  expect(separated.map((a: any) => a.id)).toEqual([1]);
-
-  expect(await post("/acts/2/join", { act: 1 })).toBe(200);
-  expect(await post("/acts/1/join", { act: 3 })).toBe(200);
-  buildActs(news, PLACES);
+  for (const incidents of [[1, 2], [3]])
+    expect((await post("/acts/1/take-out", { incidents }))[0]).toBe(422);
+  // Its new number was never used before.
+  expect(await post("/acts/1/take-out", { incidents: [2] })).toEqual([200, 5]);
   expect(await acts()).toEqual([
     [4, 1],
-    [1, 4],
+    [5, 1],
+    [3, 1],
+    [1, 1],
+  ]);
+
+  // Neither the model nor a new reading brings the two together.
+  news.exec("UPDATE act_members SET asked = 0 WHERE incident_id = 2");
+  await new CrimeMatcher(news, async (questions) =>
+    questions.map(({ noticia: { id } }) => verdict(id, id === 2 ? 1 : null)),
+  ).round();
+  readAgain(news, 2);
+  buildActs(news, PLACES);
+  const { act, separated, sources } = await get("/acts/5");
+  expect([act.id, sources[0].how]).toEqual([5, "analista"]);
+  expect(separated.map((a: any) => a.id)).toEqual([1]);
+
+  // The older number stays, and the other leads to it.
+  expect(await post("/acts/5/join", { act: 1 })).toEqual([200, 1]);
+  expect(await post("/acts/3/join", { act: 5 })).toEqual([200, 1]);
+  expect((await post("/acts/3/join", { act: 1 }))[0]).toBe(422);
+  expect((await get("/acts/5")).act).toMatchObject({ id: 1, stories: 3 });
+  expect(await acts()).toEqual([
+    [4, 1],
+    [1, 3],
   ]);
 });
 
@@ -596,15 +656,15 @@ test("a spent quota leaves the acts waiting for the comparison", async () => {
   let spent = true;
   const matcher = new CrimeMatcher(news, async (questions) => {
     if (spent) throw new OutOfQuota();
-    return questions.map((q) => ({
-      id: q.hecho.id,
-      mismo: [],
-      ocurrio: null,
-    }));
+    return questions.map((q) => verdict(q.noticia.id));
   });
+  const waiting = () =>
+    news.query("SELECT count(*) FROM act_members WHERE NOT asked").values()[0];
   await expect(matcher.round()).rejects.toThrow(OutOfQuota);
+  expect(waiting()).not.toEqual([0]);
   spent = false;
-  expect(await matcher.round()).toBe(3);
+  await matcher.round();
+  expect(waiting()).toEqual([0]);
 });
 
 test("the ZIP holds the filtered acts and their original pages, linked", async () => {
@@ -730,9 +790,10 @@ test("a period is counted beside as many days just before it", async () => {
   addStory(news, 5, "2026-03-01", { date: "2027-03-01", crime: "robo" });
   buildActs(news, PLACES);
   news.exec(
-    "INSERT INTO readings (article_id, status, read_at) VALUES (1, 'read', ''), (2, 'unrelated', ''), (5, 'waiting', '')",
+    `DELETE FROM readings;
+     INSERT INTO readings (article_id, status, read_at) VALUES (1, 'read', ''), (2, 'unrelated', ''), (5, 'waiting', '');
+     UPDATE act_members SET asked = act_id = 1`,
   );
-  news.exec("INSERT INTO compared (incident_id) VALUES (1)");
   const period = "from=2026-03-03&to=2026-03-05";
   const { before, ...now } = await get(`/acts/summary?${period}`);
   expect(now.crimes).toEqual([["extorsion", 1]]);
@@ -819,7 +880,6 @@ test("an analyst joins two groups, the join outlives a rebuild, and it can be un
     expect(acts.map((a: any) => a.id)).toEqual([3, 1]);
   }
   expect((await join(splinter.id, null)).status).toBe(200);
-  buildActs(news, PLACES);
   expect((await get("/groups")).groups).toEqual(groups);
 });
 
@@ -834,12 +894,12 @@ test("a person the reader took for a group makes none, and a quoted name does", 
 
   const write = news.query("UPDATE articles SET text = ? WHERE id = 5");
   write.run(`La víctima fue identificada como ${name}.`);
-  buildActs(news, PLACES);
+  describeAgain(news);
   expect(await names()).not.toContain(name);
   expect((await get("/acts/5")).sources[0].quotes).toEqual([]);
 
   write.run(`Firmaron la carta como “${name}”.`);
-  buildActs(news, PLACES);
+  describeAgain(news);
   expect(await names()).toContain(name);
 });
 

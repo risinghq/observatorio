@@ -49,12 +49,7 @@ export function GroupEdit({
           ))}
         </ul>
       )}
-      {split && (
-        <output>
-          {split} volverá a tener sus propios hechos en la próxima
-          actualización.
-        </output>
-      )}
+      {split && <output>{split} ya tiene de nuevo sus propios hechos.</output>}
       <JoinTo
         group={group}
         similar={similar}

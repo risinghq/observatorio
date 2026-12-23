@@ -112,26 +112,37 @@ last one.
 ## From incidents to acts
 
 An act is one crime, however many stories tell it and however long the case goes
-on. `app/src/news/acts.ts` rebuilds the `acts` table from the incidents at least
-every ten minutes. The pages read acts, never incidents.
+on. The site calls it a case. Its number is permanent: `act_ids` holds every
+number ever given, and when two acts become one, the older number stays and the
+other leads to it. The pages read acts, never incidents.
 
-1. Words join the stories of one moment: the attack, an arrest, a hearing.
-   Incidents are one step when they fall within seven days, in the same
-   department, and their summaries share enough of their rare words. Two stories
-   that name different districts need a closer match than two that name the same
-   one. The steps are in `act_steps`.
-2. A model joins the steps of one crime. `same-crime.ts` finds the few acts that
-   may tell the same crime as a new one, by their words, place, groups and
-   deaths, and those of the same days and province even if few words match. It
-   asks Haiku 5.5 which do. The model can only choose among those. Its answers
-   are in `crime_links`, and `compared` holds the incidents asked about, so an
-   act is asked about once. A story read again loses both. The steps of one
-   crime with the same day and outcome then become one. `join-steps.ts` follows
-   the strongest links first and never joins crimes the press puts more than a
-   year apart, because one arrest can belong to two crimes of the same people. A
-   step's year is the one its stories give for the crime, when at least a tenth
-   of them do. An analyst's link (`sure`) comes before all others and joins
-   whatever the years.
+A new incident gets its place in the file once, within ten minutes:
+
+1. `cases.ts` opens an act for it and adds its row to `act_members`. One from a
+   story read again goes back to the act the story was in.
+2. `same-words.ts` joins it to an act when its summary has nearly the words of
+   another story of the same department, at most four days apart. Most outlets
+   print the same agency news, so no model is asked about these.
+3. `candidates.ts` finds the few acts that may be its crime, by their words,
+   place, groups and deaths, and those of the same days and province even if few
+   words match. `same-crime.ts` asks Haiku 5.5 which one is. The model can only
+   choose among those, and each incident is asked about once. Only stories read
+   by the current version of the prompt are asked about.
+
+`act_members` keeps how each story came to its act (`how`), the reason the model
+gave (`why`) and whether it was sure (`sure`). The case shows them beside the
+story. Some acts never join:
+
+- Two that one story tells apart.
+- Two that an analyst separated.
+- By the model, two whose crimes the press puts more than a year apart, because
+  one arrest can belong to two crimes of the same people.
+- By a model in doubt, two that already hold several stories each.
+
+`acts.ts` describes again only the acts whose stories changed. When the service
+starts it describes them all, so a change to the rules reaches every act and no
+story changes its act. `act_steps` holds the moments of an act: the attack is
+one, and so are the arrests, or the hearings, of three days.
 
 What the act says of itself comes from `crime.ts`:
 
@@ -170,18 +181,36 @@ press blames both, which does not prove they work together. `rival` means it
 calls one a rival, or one attacked the other. `mencion` is any other case. Each
 is counted from the acts when the page asks.
 
-An analyst corrects what is one case. Taking a story out writes the pairs it
-must not share an act with to `apart`, and those outrank both the words and the
-model. Joining two acts removes their pairs and adds a row to `crime_links`. The
-change shows at the next rebuild. A story read again loses these corrections,
-because its incidents are new.
+An analyst corrects what is one case, and the change shows at once. A story
+taken out opens an act of its own, and `act_apart` keeps the two apart from the
+words and the model until an analyst joins them again. A story read again keeps
+the correction.
+
+### The answer key for cases
+
+`app/test/case-key.json` holds 218 pairs of stories and whether both tell of one
+crime. Two models labelled them independently, and only the pairs on which both
+were sure and agreed are in it. Score the matching after every change to it:
+
+```sh
+bun scripts/score-cases.ts --db ~/.local/share/observatorio/news.db \
+  --districts ~/.local/share/observatorio/series/districts.geojson \
+  --account ~/.claude-b --readings /tmp/readings.json --misses
+```
+
+It builds the acts of those stories alone, in memory. `wrong` counts the pairs
+it joined and should not have, and `missed` those it left apart. A wrong join is
+worse: it hides a crime inside another. `--readings` keeps what the reader
+answered, so a second run spends only on the matching.
+
+### Groups and similar cases
 
 `similar.ts` suggests other cases with the same crime and province, at most 60
 days away. They share a group, a named place, or two of these: the kind of
 victim, explosives and the district. It is computed when the page asks and
 stored nowhere. It says nothing of who did it.
 
-The rest of the rebuild:
+Places, groups and counts:
 
 - `places.ts` turns the place names into a ubigeo, at the finest level that is
   certain. It reads the map's `districts.geojson` ([series.md](series.md)).
@@ -189,7 +218,7 @@ The rest of the rebuild:
   accents, quotes, articles, plurals or letters that sound alike: "Los Chuckys"
   and "Los Chukis". "II" and "Nueva" keep groups apart. A name one typing slip
   or one word away, in the same department, is only suggested. An analyst joins
-  or hides a group by hand, and a rebuild keeps that.
+  or hides a group by hand, and new stories follow that.
 - The reader sometimes takes a victim, a police officer or a company for a
   group. A name with no article makes a group only when some story puts it in
   quotes or after a word such as "banda".
@@ -197,7 +226,6 @@ The rest of the rebuild:
   from the stored text when the page asks, and no model writes it.
 - When stories count the people of an act differently, the number most of them
   give stays, and the higher one on a tie.
-- An act keeps the id of its first incident, so a link to it stays valid.
 
 ## Running it
 

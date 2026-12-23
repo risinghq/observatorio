@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { requireRole, type AppEnv } from "../auth.ts";
 import { packed, zipStream, type ZipEntry } from "../zip.ts";
+import { linkGroups } from "./act-groups.ts";
 import { exportActs, pageFile } from "./acts-export.ts";
 import {
   actFilter,
@@ -15,8 +16,15 @@ import {
   type ActQuery,
   type ActRow,
 } from "./acts-query.ts";
-import { putTogether, takeOut } from "./apart.ts";
+import { describeActs } from "./acts.ts";
 import { briefActs } from "./brief.ts";
+import {
+  actsApart,
+  currentAct,
+  putTogether,
+  takeOut,
+  type How,
+} from "./cases.ts";
 import {
   actsCompared,
   groupChanges,
@@ -239,13 +247,9 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     });
   });
 
-  /** A rebuild can fold an act into an older one; its first incident leads there. */
+  /** An act joined to another is found there, so an old link stays valid. */
   const actOf = (id: number) =>
-    all<ActRow>(
-      `SELECT * FROM acts WHERE id = coalesce(
-         (SELECT act_id FROM act_incidents WHERE incident_id = ?1), ?1)`,
-      id,
-    )[0];
+    all<ActRow>("SELECT * FROM acts WHERE id = ?", currentAct(db, id))[0];
 
   api.get("/acts/:id{[0-9]+}", (c) => {
     const act = actOf(Number(c.req.param("id")));
@@ -255,17 +259,21 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         (g) => g.key,
       ),
     );
-    const sources = all<{ text: string; named: string; leaving: number }>(
+    const sources = all<{
+      text: string;
+      named: string;
+      how: How;
+      sure: number;
+    }>(
       `SELECT a.id, i.id incident, step_id step, a.url, a.outlet, a.title, a.published, i.summary, i.method, a.text,
-       (SELECT json_group_array(name) FROM incident_groups g WHERE g.incident_id = i.id) named,
-       EXISTS (SELECT 1 FROM apart JOIN act_incidents o ON o.incident_id = other_id
-         WHERE apart.incident_id = i.id AND o.act_id = m.act_id) leaving
-       FROM act_incidents m JOIN incidents i ON i.id = m.incident_id JOIN articles a ON a.id = i.article_id
+       how, why, sure,
+       (SELECT json_group_array(name) FROM incident_groups g WHERE g.incident_id = i.id) named
+       FROM act_members m JOIN incidents i ON i.id = m.incident_id JOIN articles a ON a.id = i.article_id
        WHERE act_id = ? ORDER BY a.published, a.id`,
       act.id,
-    ).map(({ text, named, leaving, ...source }) => ({
+    ).map(({ text, named, sure, ...source }) => ({
       ...source,
-      leaving: !!leaving,
+      sure: !!sure,
       quotes: [
         ...new Set(
           (JSON.parse(named) as string[])
@@ -280,12 +288,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       act.id,
     );
     const separated = all<ActRow>(
-      `SELECT * FROM acts WHERE id <> ?1 AND id IN (
-         SELECT theirs.act_id FROM act_incidents mine
-         JOIN apart ON mine.incident_id IN (apart.incident_id, other_id)
-         JOIN act_incidents theirs ON theirs.incident_id IN (apart.incident_id, other_id)
-         WHERE mine.act_id = ?1)`,
-      act.id,
+      "SELECT * FROM acts WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id",
+      JSON.stringify(actsApart(db, act.id)),
     );
     return c.json({
       act: withGroups(db, [act])[0],
@@ -308,7 +312,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     });
   });
 
-  // The next rebuild shows what these two decide.
+  // The answer names the act that the stories, or both acts, are in now.
   api.post("/acts/:id{[0-9]+}/take-out", requireRole("analyst"), async (c) => {
     const act = actOf(Number(c.req.param("id")));
     if (!act) return c.json({ error: "not_found" }, 404);
@@ -316,9 +320,10 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       .object({ incidents: z.array(z.number().int()).min(1) })
       .safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: "invalid_body" }, 400);
-    return takeOut(db, act.id, body.data.incidents)
-      ? c.json({ ok: true })
-      : c.json({ error: "not_in_act" }, 422);
+    const opened = takeOut(db, act.id, body.data.incidents);
+    if (!opened) return c.json({ error: "not_in_act" }, 422);
+    describeActs(db);
+    return c.json({ ok: true, act: opened });
   });
 
   api.post("/acts/:id{[0-9]+}/join", requireRole("analyst"), async (c) => {
@@ -328,9 +333,11 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       .safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: "invalid_body" }, 400);
     const other = actOf(body.data.act);
-    return act && other && putTogether(db, act.id, other.id)
-      ? c.json({ ok: true })
-      : c.json({ error: "not_found" }, 404);
+    if (!act || !other) return c.json({ error: "not_found" }, 404);
+    if (act.id === other.id) return c.json({ error: "same_act" }, 422);
+    const kept = putTogether(db, act.id, other.id);
+    describeActs(db);
+    return c.json({ ok: true, act: kept });
   });
 
   api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));
@@ -368,8 +375,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       return c.json({ ok: true });
     }
     if (body.data.joined_to === null) {
-      // The next rebuild gives the group its own acts back.
       db.query("UPDATE groups SET joined_to = NULL WHERE id = ?").run(id);
+      linkGroups(db);
       return c.json({ ok: true, id });
     }
     const to = all<{ id: number }>(
@@ -377,15 +384,10 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       body.data.joined_to,
     )[0]?.id;
     if (!to || to === id) return c.json({ error: "same_group" }, 422);
-    db.transaction(() => {
-      db.query(
-        "UPDATE groups SET joined_to = ?1 WHERE id = ?2 OR joined_to = ?2",
-      ).run(to, id);
-      db.query(
-        "UPDATE OR IGNORE act_groups SET group_id = ? WHERE group_id = ?",
-      ).run(to, id);
-      db.query("DELETE FROM act_groups WHERE group_id = ?").run(id);
-    })();
+    db.query(
+      "UPDATE groups SET joined_to = ?1 WHERE id = ?2 OR joined_to = ?2",
+    ).run(to, id);
+    linkGroups(db);
     return c.json({ ok: true, id: to });
   });
 
@@ -442,7 +444,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     )[0];
     if (!story) return c.json({ error: "not_found" }, 404);
     const acts = all<ActRow>(
-      `SELECT DISTINCT acts.* FROM acts JOIN act_incidents ON act_id = acts.id
+      `SELECT DISTINCT acts.* FROM acts JOIN act_members ON act_id = acts.id
        JOIN incidents i ON i.id = incident_id WHERE i.article_id = ?`,
       id,
     );

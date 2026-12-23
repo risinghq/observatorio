@@ -31,6 +31,8 @@ const POLICE_STEPS = [...SOLVED, "incautacion"];
 const UNEXPLAINED = ["ataque_armado", "otro"];
 /** An arrest this soon is part of the crime's own news. */
 const FRESH_DAYS = 7;
+/** Outlets tell one arrest or hearing over this many days. */
+const STEP_DAYS = 3;
 
 export function mostUsed<T>(values: T[]): T {
   const counts = new Map<T, number>();
@@ -84,9 +86,7 @@ function describeStep(told: Telling[]) {
   const dates = datesOf(told);
   return {
     id: Math.min(...told.map((i) => i.id)),
-    outcome: told.some((i) => i.outcome === "captura")
-      ? "captura"
-      : mostUsed(told.map((i) => i.outcome)),
+    outcome: told[0]!.outcome,
     date: dates.length
       ? mostUsed(dates)
       : told.map((i) => i.published).sort()[0]!,
@@ -98,13 +98,51 @@ function describeStep(told: Telling[]) {
 }
 type Step = ReturnType<typeof describeStep>;
 
-/** The arrests of one day in one crime are one step, however each is told. */
-function joinSameDay(told: Telling[][]): Telling[][] {
-  const steps = Map.groupBy(told, (t) => {
-    const { outcome, date } = describeStep(t);
-    return `${outcome} ${date.slice(0, 10)}`;
-  });
-  return [...steps.values()].map((same) => same.flat());
+const dayOf = (i: Telling) =>
+  Date.parse((i.date ?? i.published).slice(0, 10)) / DAY;
+
+/**
+ * The moments of a crime, the attack first. Every telling of the attack is one,
+ * and so are the arrests, or the hearings, of a few days. A story that recalls
+ * the crime without a date tells no moment of its own.
+ */
+function stepsOf(told: Telling[]): Telling[][] {
+  const recalled = told.filter(
+    (i) => i.news === "recuerdo" && i.outcome !== "ataque" && !i.date,
+  );
+  const dated = told.filter((i) => !recalled.includes(i));
+  if (!dated.length) return [told];
+  const attacks = dated.filter((i) => i.outcome === "ataque");
+  const steps = attacks.length ? [attacks] : [];
+  const rest = dated
+    .filter((i) => i.outcome !== "ataque")
+    .sort((a, b) => dayOf(a) - dayOf(b));
+  for (const same of Map.groupBy(rest, (i) => i.outcome).values())
+    for (const i of same) {
+      const step = steps.at(-1);
+      if (
+        step?.[0]!.outcome === i.outcome &&
+        dayOf(i) - dayOf(step[0]!) <= STEP_DAYS
+      )
+        step.push(i);
+      else steps.push([i]);
+    }
+  steps[0]!.push(...recalled);
+  return steps;
+}
+
+/**
+ * When the reader says the crime happened. The month alone says nothing of a
+ * new crime: its story's day is closer.
+ */
+export function crimeTime(
+  i: Pick<Telling, "happened" | "news" | "published">,
+): string | null {
+  const { happened, news, published } = i;
+  if (!happened || happened > published.slice(0, happened.length)) return null;
+  const vague =
+    news === "nuevo" && happened.length < 10 && published.startsWith(happened);
+  return vague ? null : happened;
 }
 
 /**
@@ -176,25 +214,18 @@ function lastMove(date: string, steps: Step[]): string | null {
 }
 
 /**
- * One crime from the steps the press told, each a set of stories. Its date,
- * place and summary come from the attack when a story tells it, never from a
- * later arrest elsewhere.
+ * One crime from the stories that tell it. Its date, place and summary come
+ * from the attack when a story tells it, never from a later arrest elsewhere.
  */
-export function describeCrime(
-  told: Telling[][],
-  happened: Map<number, string>,
-) {
-  const all = told.flat();
-  const joined = joinSameDay(told);
-  const steps = joined.map((t) => ({ ...describeStep(t), told: t }));
-  const byStories = joined.toSorted((a, b) => storyCount(b) - storyCount(a));
-  const main =
-    byStories.find((s) => s.some((i) => i.outcome === "ataque")) ??
-    byStories[0]!;
+export function describeCrime(all: Telling[]) {
+  const steps = stepsOf(all).map((told) => ({ ...describeStep(told), told }));
   const attacks = all.filter((i) => i.outcome === "ataque");
+  const main = attacks.length
+    ? attacks
+    : steps.toSorted((a, b) => b.stories - a.stories)[0]!.told;
   const best = fullest(main);
   const places =
-    [main, attacks, all]
+    [main, all]
       .map((from) => from.flatMap((i) => i.ubigeo ?? []))
       .find((found) => found.length) ?? [];
   const finest = Math.max(0, ...places.map((p) => p.length));
@@ -202,21 +233,20 @@ export function describeCrime(
   const named = crimes.filter((c) => !UNEXPLAINED.includes(c));
   const targets = all.flatMap((i) => i.target ?? []);
   const lines = targets.filter((t) => t !== "otro" && t !== "particular");
-  const compared = all.flatMap((i) => happened.get(i.id) ?? []);
+  const happened = all.flatMap((i) => crimeTime(i) ?? []);
   const when = crimeDate(
     attacks,
     steps,
-    compared.length ? compared : yearsNamed(all),
+    happened.length ? happened : yearsNamed(all),
   );
   const method = best.method ?? all.find((i) => i.method)?.method ?? null;
   const weapon = best.weapon ?? all.find((i) => i.weapon)?.weapon ?? null;
   const act = {
-    id: Math.min(...all.map((i) => i.id)),
     crime: named.length
       ? mostUsed(named)
       : UNEXPLAINED.find((c) => crimes.includes(c))!,
     outcome:
-      SOLVED.find((o) => steps.some((s) => s.outcome === o)) ??
+      SOLVED.find((o) => all.some((i) => i.outcome === o)) ??
       mostUsed(all.map((i) => i.outcome)),
     ...when,
     moved: lastMove(when.date, steps),

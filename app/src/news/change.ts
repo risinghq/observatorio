@@ -46,8 +46,8 @@ export const storiesRead = (db: Database, { from, to }: Range): number =>
 export const actsCompared = (db: Database, { from, to }: Range): number =>
   db
     .query<{ n: number | null }, [string, string]>(
-      `SELECT round(100 * avg(EXISTS (SELECT 1 FROM act_incidents JOIN compared USING (incident_id)
-         WHERE act_id = acts.id))) n FROM acts WHERE date BETWEEN ? AND ?`,
+      `SELECT round(100 * avg(NOT EXISTS (SELECT 1 FROM act_members
+         WHERE act_id = acts.id AND NOT asked))) n FROM acts WHERE date BETWEEN ? AND ?`,
     )
     .get(from, to)!.n ?? 100;
 

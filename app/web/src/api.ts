@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { GroupRef } from "../../src/news/acts-query.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
+import type { How } from "../../src/news/cases.ts";
 import type { People } from "../../src/news/incidents.ts";
 import type { Next } from "../../src/news/next.ts";
 import type { Relation } from "../../src/news/relations.ts";
@@ -70,8 +71,10 @@ export type Source = {
 export type ActSource = Source & {
   incident: number;
   step: number;
-  /** An analyst took it out, and the next rebuild will too. */
-  leaving: boolean;
+  /** How the story came to the act, and why when a model decided it. */
+  how: How;
+  why: string | null;
+  sure: boolean;
 };
 
 /** A group within some acts. */

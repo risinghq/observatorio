@@ -26,7 +26,8 @@ export function SourceList({
           {s.quotes.map((quote) => (
             <blockquote key={quote}>{quote}</blockquote>
           ))}
-          {onTakeOut && !s.leaving && (
+          <Joined source={s} />
+          {onTakeOut && (
             <button
               type="button"
               className="link"
@@ -40,4 +41,25 @@ export function SourceList({
       ))}
     </ul>
   );
+}
+
+/** Why the story is in this case. The one that opened it needs no reason. */
+function Joined({ source: { how, why, sure } }: { source: ActSource }) {
+  switch (how) {
+    case "nuevo":
+      return null;
+    case "palabras":
+      return (
+        <p className="muted">Unida porque cuenta lo mismo que otra noticia.</p>
+      );
+    case "analista":
+      return <p className="muted">La puso aquí un analista.</p>;
+    case "modelo":
+      return (
+        <p className="muted">
+          {sure ? "Unida por IA" : "Unida por IA, con dudas"}
+          {why && `: ${why}`}
+        </p>
+      );
+  }
 }
