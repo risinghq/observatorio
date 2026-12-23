@@ -60,7 +60,8 @@ bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 `app/scripts/incidents.ts` first sorts the stored stories. One with fewer than
 two different crime words is `unrelated` and never reaches a model. The rest
 wait in `readings`, and Claude reads them in batches of ten, newest first.
-`--batches` ends the run after that many batches.
+`--batches` ends the run after that many batches. `--since` leaves the stories
+published before a day waiting.
 
 Two models share the work. A story with a gang word ("banda", "cabecilla") or a
 quoted name such as “Los Ejemplos” goes to Sonnet 5.6. The rest go to Haiku 5.5,

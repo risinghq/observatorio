@@ -309,11 +309,16 @@ type NamedRow = Pick<
 
 /** Turns the corpus's crime stories into incidents, a batch at a time. */
 export class IncidentReader {
+  private readonly batch: number;
+  private readonly since: string;
+
   constructor(
     private readonly db: Database,
     private readonly read: Reader,
-    private readonly batch = 10,
+    { batch = 10, since = "" }: { batch?: number; since?: string } = {},
   ) {
+    this.batch = batch;
+    this.since = since;
     createIncidentTables(db);
   }
 
@@ -357,13 +362,14 @@ export class IncidentReader {
   /** Takes the newest waiting stories that no other call holds, for one model. */
   take(held: Set<number>): Batch {
     const newest = this.db
-      .query<Note, [string, number]>(
+      .query<Note, [string, string, number]>(
         `SELECT a.id, outlet, published, title, substr(text, 1, ${MAX_TEXT}) text
          FROM readings r JOIN articles a ON a.id = r.article_id
          WHERE r.status = 'waiting' AND a.id NOT IN (SELECT value FROM json_each(?))
+           AND coalesce(published, '') >= ?
          ORDER BY r.tries, published DESC, a.id LIMIT ?`,
       )
-      .all(JSON.stringify([...held]), this.batch * 4);
+      .all(JSON.stringify([...held]), this.since, this.batch * 4);
     const model = newest[0] ? modelFor(newest[0]) : PLAIN_MODEL;
     const notes = newest
       .filter((n) => modelFor(n) === model)

@@ -84,6 +84,16 @@ test("crime stories become incidents, and a skipped story is asked again", async
   expect(status()[2]).toBe("3 failed 3");
 });
 
+test("a story published before the first day stays waiting", () => {
+  const { db } = corpus(async () => []);
+  const taken = (since: string) =>
+    new IncidentReader(db, async () => [], { since })
+      .take(new Set())
+      .notes.map((n) => n.id);
+  expect(taken("2026-03-04")).toEqual([]);
+  expect(taken("2026-03-03")).toEqual([1, 3]);
+});
+
 test("a person's name leaves the summary, and a street or gang that has it stays", async () => {
   const { db, reader } = corpus(async () => [
     {
