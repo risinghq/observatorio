@@ -11,7 +11,7 @@ import {
   withGroups,
   type ActRow,
 } from "./acts-query.ts";
-import { alike } from "./group-names.ts";
+import { alike, groupKey, namingSentence } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
 
 const PAGE = 50;
@@ -135,12 +135,27 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       Number(c.req.param("id")),
     )[0];
     if (!act) return c.json({ error: "not_found" }, 404);
-    const sources = all(
-      `SELECT a.id, a.url, a.outlet, a.title, a.published, i.summary, i.method
+    const shown = new Set(
+      all<{ key: string }>("SELECT key FROM groups WHERE NOT hidden").map(
+        (g) => g.key,
+      ),
+    );
+    const sources = all<{ text: string; named: string }>(
+      `SELECT a.id, a.url, a.outlet, a.title, a.published, i.summary, i.method, a.text,
+       (SELECT json_group_array(name) FROM incident_groups g WHERE g.incident_id = i.id) named
        FROM act_incidents JOIN incidents i ON i.id = incident_id JOIN articles a ON a.id = i.article_id
        WHERE act_id = ? ORDER BY a.published, a.id`,
       act.id,
-    );
+    ).map(({ text, named, ...source }) => ({
+      ...source,
+      quotes: [
+        ...new Set(
+          (JSON.parse(named) as string[])
+            .filter((name) => shown.has(groupKey(name)))
+            .flatMap((name) => namingSentence(text, name) ?? []),
+        ),
+      ],
+    }));
     return c.json({ act: withGroups(db, [act])[0], sources });
   });
 

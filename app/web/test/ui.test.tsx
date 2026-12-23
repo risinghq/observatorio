@@ -90,6 +90,7 @@ const ANSWERS: [RegExp, unknown][] = [
           outlet: "Diario",
           title: "Caen dos por cupos",
           published: "2026-11-20",
+          quotes: ["Serían de la banda «Los Pulpos»."],
         },
       ],
     },
@@ -223,6 +224,9 @@ describe("web ui", () => {
     await until(() =>
       expect(texts(".sources a")).toEqual(["Caen dos por cupos", "Original"]),
     );
+    expect(texts(".sources blockquote")).toEqual([
+      "Serían de la banda «Los Pulpos».",
+    ]);
 
     // A month's bar is a filter, and pressing it again lets it go.
     const month = () => el.querySelector<HTMLButtonElement>(".months button")!;

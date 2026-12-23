@@ -111,6 +111,9 @@ function Sources({ act }: { act: number }) {
               Original
             </a>
           </span>
+          {s.quotes.map((quote) => (
+            <blockquote key={quote}>{quote}</blockquote>
+          ))}
         </li>
       ))}
     </ul>
