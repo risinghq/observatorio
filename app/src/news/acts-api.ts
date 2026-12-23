@@ -14,6 +14,7 @@ import {
   type ActQuery,
   type ActRow,
 } from "./acts-query.ts";
+import { groupChanges, storiesRead, twoPeriods } from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
 
@@ -169,38 +170,49 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   // out, so the values a reader could switch to keep their numbers.
   api.get("/acts/summary", (c) => {
     const q: ActQuery = c.req.query();
-    const counts = (column: string, without: ActQuery) => {
-      const { where, args } = actFilter({ ...q, ...without });
+    const counts = (column: string, filter: ActQuery) => {
+      const { where, args } = actFilter(filter);
       return all<{ value: string | null; acts: number }>(
         `SELECT ${column} value, count(*) acts FROM acts WHERE ${where} GROUP BY 1 ORDER BY 2 DESC, 1`,
         ...args,
-      );
+      ).flatMap((r) => (r.value ? [[r.value, r.acts] as const] : []));
     };
-    const known = (rows: { value: string | null; acts: number }[]) =>
-      rows.flatMap((r) => (r.value ? [[r.value, r.acts] as const] : []));
-    const total = ({ where, args }: ReturnType<typeof actFilter>) =>
-      all<{ n: number }>(
+    const total = (filter: ActQuery) => {
+      const { where, args } = actFilter(filter);
+      return all<{ n: number }>(
         `SELECT count(*) n FROM acts WHERE ${where}`,
         ...args,
       )[0]!.n;
+    };
     // A chosen district is seen beside the others of its province.
     const around = { place: q.place?.slice(0, 4) };
+    const tally = (filter: ActQuery) => ({
+      total: total(filter),
+      places: counts("ubigeo", { ...filter, ...around }),
+      crimes: counts("crime", { ...filter, crime: "" }),
+    });
     const groups = groupCounts(db, q);
+    // The list of older cases that moved has no period before it.
+    const periods = q.moved ? null : twoPeriods(q);
+    const earlier = periods && { ...q, days: "", ...periods.before };
     return c.json({
-      total: total(actFilter(q)),
-      around: total(actFilter({ ...q, ...around })),
-      moved: firstDay(q) ? total(actFilter({ ...q, moved: "1" })) : 0,
-      places: known(counts("ubigeo", around)),
-      months: known(
-        counts(`substr(${periodColumn(q)}, 1, 7)`, {
-          from: "",
-          to: "",
-          days: "",
-        }),
-      ).sort(),
-      crimes: known(counts("crime", { crime: "" })),
-      targets: known(counts("target", { target: "" })),
+      ...tally(q),
+      around: total({ ...q, ...around }),
+      moved: firstDay(q) ? total({ ...q, moved: "1" }) : 0,
+      months: counts(`substr(${periodColumn(q)}, 1, 7)`, {
+        ...q,
+        from: "",
+        to: "",
+        days: "",
+      }).sort(),
+      targets: counts("target", { ...q, target: "" }),
       groups: groups.slice(0, SUMMARY_GROUPS),
+      before: earlier && {
+        ...periods.before,
+        ...tally(earlier),
+        groups: groupChanges(groups, groupCounts(db, earlier)),
+        read: [storiesRead(db, periods.now), storiesRead(db, periods.before)],
+      },
     });
   });
 

@@ -65,6 +65,28 @@ const SUMMARY: Summary = {
   crimes: [["extorsion", 1]],
   targets: [["transporte", 1]],
   groups: GROUPS,
+  before: null,
+};
+/** Homicides rose beyond chance and extortion did not. */
+const RISE: Summary = {
+  ...SUMMARY,
+  total: 80,
+  crimes: [
+    ["homicidio", 44],
+    ["extorsion", 36],
+  ],
+  before: {
+    from: "2026-10-02",
+    to: "2026-10-31",
+    total: 50,
+    places: [["130102", 1]],
+    crimes: [
+      ["extorsion", 30],
+      ["homicidio", 20],
+    ],
+    groups: [],
+    read: [1000, 950],
+  },
 };
 
 const SOURCE = {
@@ -90,6 +112,11 @@ const ANSWERS: [RegExp, unknown][] = [
   ],
   [/^\/groups$/, { groups: GROUPS }],
   [/^\/groups\/\d+$/, INFO],
+  [/^\/acts\/summary\?from=2026-11-01/, RISE],
+  [
+    /^\/acts\/summary\?from=2026-10-01/,
+    { ...RISE, before: { ...RISE.before, read: [1000, 300] } },
+  ],
   [/^\/acts\/summary/, SUMMARY],
   [
     /^\/acts\/5$/,
@@ -269,6 +296,24 @@ describe("web ui", () => {
     await until(() => expect(query()).toEqual({ place: "1301" }));
     await button("Quitar Trujillo, La Libertad").click();
     await until(() => expect(query()).toEqual({}));
+  });
+
+  test("a period says what changed, and each change is a filter", async () => {
+    open("/?from=2026-11-01&to=2026-11-30");
+    await shows(page.getByText("Homicidio subió de 20 a 44"));
+    await expect
+      .element(page.getByText(/Extorsión (subió|bajó)/))
+      .not.toBeInTheDocument();
+    await button("Homicidio").click();
+    await until(() => expect(query().crime).toBe("homicidio"));
+  });
+
+  test("no change is told when the days before were hardly read", async () => {
+    open("/?from=2026-10-01&to=2026-10-31");
+    await shows(page.getByText(/Todavía no se puede comparar/));
+    await expect
+      .element(page.getByText("Homicidio subió de 20 a 44"))
+      .not.toBeInTheDocument();
   });
 
   test("an act opens in place with its doubts and its sources", async () => {

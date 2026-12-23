@@ -15,6 +15,7 @@ import { placeName, PlacesContext, type Places } from "../places.ts";
 import { GoContext, queryString, type Query } from "../router.ts";
 import { Segmented } from "../Segmented.tsx";
 import { ActList } from "./ActList.tsx";
+import { Changes } from "./Changes.tsx";
 import css from "./Explore.module.css";
 import { Download } from "./Download.tsx";
 import { Facet } from "./Facet.tsx";
@@ -148,7 +149,10 @@ export function Explore({ query, me }: { query: Query; me: User }) {
         {shows("lista") && (
           <section className={css.list} aria-label="Hechos y noticias">
             {data && !stories && (
-              <Months counts={data.months} query={filters} onPick={change} />
+              <>
+                <Changes summary={data} query={filters} onPick={narrow} />
+                <Months counts={data.months} query={filters} onPick={change} />
+              </>
             )}
             {filters.q && (
               <Segmented

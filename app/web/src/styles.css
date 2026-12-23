@@ -193,6 +193,7 @@ button.link {
   border: none;
   background: none;
   color: var(--accent);
+  text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
