@@ -5,7 +5,7 @@ import { formatCount, formatDay, plural } from "../format.ts";
 import { PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import css from "./Changes.module.css";
-import { changesOf, comparable } from "./changes.ts";
+import { changesOf, comparable, evenlyRead } from "./changes.ts";
 
 /** What rose or fell against the days before, beyond the usual ups and downs. */
 export function Changes({
@@ -53,9 +53,10 @@ export function Changes({
         </>
       ) : (
         <p className="muted">
-          Todavía no se puede comparar con los días anteriores ({days}): hay{" "}
-          {plural(before.read[1], "noticia leída", "noticias leídas")} de esos
-          días y {formatCount(before.read[0])} de este periodo.
+          Todavía no se puede comparar con los días anteriores ({days}):{" "}
+          {evenlyRead(before)
+            ? "falta revisar si varias noticias cuentan el mismo hecho."
+            : `hay ${plural(before.read[1], "noticia leída", "noticias leídas")} de esos días y ${formatCount(before.read[0])} de este periodo.`}
         </p>
       )}
     </section>

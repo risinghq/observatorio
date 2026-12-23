@@ -39,6 +39,18 @@ export const storiesRead = (db: Database, { from, to }: Range): number =>
     )
     .get(from, addDays(to, 1))!.n;
 
+/**
+ * How many of every 100 acts of some days were compared with the rest. The
+ * others may repeat one another, which makes a period look worse than it was.
+ */
+export const actsCompared = (db: Database, { from, to }: Range): number =>
+  db
+    .query<{ n: number | null }, [string, string]>(
+      `SELECT round(100 * avg(EXISTS (SELECT 1 FROM act_incidents JOIN compared USING (incident_id)
+         WHERE act_id = acts.id))) n FROM acts WHERE date BETWEEN ? AND ?`,
+    )
+    .get(from, to)!.n ?? 100;
+
 type GroupCount = { id: number; name: string; acts: number; mentions: number };
 
 /** Each group of either period with the acts that name it in both. */

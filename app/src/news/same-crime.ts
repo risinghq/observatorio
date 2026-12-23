@@ -263,7 +263,7 @@ export class CrimeMatcher {
    * Compares the acts no round has seen, the most told first, and returns how
    * many. Rebuild the acts between rounds, so the next one sees whole crimes.
    */
-  async round(calls = 20, parallel = 4): Promise<number> {
+  async round(calls = 20, parallel = 8): Promise<number> {
     const acts = this.acts();
     const waiting = acts
       .filter((a) => a.waiting)

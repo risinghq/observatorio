@@ -96,6 +96,7 @@ const RISE: Summary = {
     ],
     groups: [],
     read: [1000, 950],
+    compared: [98, 95],
   },
 };
 
@@ -144,6 +145,10 @@ const ANSWERS: [RegExp, unknown][] = [
   [
     /^\/acts\/summary\?from=2026-10-01/,
     { ...RISE, before: { ...RISE.before, read: [1000, 300] } },
+  ],
+  [
+    /^\/acts\/summary\?from=2026-09-01/,
+    { ...RISE, before: { ...RISE.before, compared: [85, 22] } },
   ],
   [/^\/acts\/summary/, SUMMARY],
   [
@@ -394,6 +399,14 @@ describe("web ui", () => {
   test("no change is told when the days before were hardly read", async () => {
     open("/?from=2026-10-01&to=2026-10-31");
     await shows(page.getByText(/Todavía no se puede comparar/));
+    await expect
+      .element(page.getByText("Homicidio subió de 20 a 44"))
+      .not.toBeInTheDocument();
+  });
+
+  test("no change is told while one period may still hold repeats", async () => {
+    open("/?from=2026-09-01&to=2026-09-30");
+    await shows(page.getByText(/varias noticias cuentan el mismo hecho/));
     await expect
       .element(page.getByText("Homicidio subió de 20 a 44"))
       .not.toBeInTheDocument();

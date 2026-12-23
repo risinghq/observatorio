@@ -115,6 +115,8 @@ export type Summary = {
         groups: { id: number; name: string; now: number; before: number }[];
         /** Stories the reader has seen of the period, and of the days before. */
         read: [now: number, before: number];
+        /** Of every 100 acts, those already checked for repeats. */
+        compared: [now: number, before: number];
       })
     | null;
 };
