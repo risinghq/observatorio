@@ -395,6 +395,37 @@ test("a period can be the last days", async () => {
   expect((await get("/acts/summary?days=7")).total).toBe(1);
 });
 
+test("a period is counted beside as many days just before it", async () => {
+  const { news, get } = site();
+  // A date after the story came out is the reader's mistake.
+  addStory(news, 5, "2026-03-01", { date: "2027-03-01", crime: "robo" });
+  buildActs(news, PLACES);
+  news.exec(
+    "INSERT INTO readings (article_id, status, read_at) VALUES (1, 'read', ''), (2, 'unrelated', ''), (5, 'waiting', '')",
+  );
+  const period = "from=2026-03-03&to=2026-03-05";
+  const { before, ...now } = await get(`/acts/summary?${period}`);
+  expect(now.crimes).toEqual([["extorsion", 1]]);
+  expect(before).toMatchObject({
+    from: "2026-02-28",
+    to: "2026-03-02",
+    total: 2,
+    read: [2, 0],
+  });
+  expect(before.crimes.map(([crime]: any) => crime)).toContain("robo");
+  expect(before.groups).toContainEqual({
+    id: expect.any(Number),
+    name: "Los Ejemplos del Norte",
+    now: 0,
+    before: 1,
+  });
+  // A period still running is compared up to today.
+  const running = (await get("/acts/summary?days=2&to=2999-12-31")).before;
+  expect(Date.parse(running.to) - Date.parse(running.from)).toBe(172_800_000);
+  expect((await get("/acts/summary")).before).toBeNull();
+  expect((await get(`/acts/summary?${period}&moved=1`)).before).toBeNull();
+});
+
 test("the workbook holds the filtered acts with their places and sources", async () => {
   const { app } = site();
   const res = await app.request(

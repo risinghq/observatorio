@@ -76,6 +76,12 @@ One screen answers who acts, where, when and in what. `explore` lays it out, and
 its own filter out, so a chosen crime still shows the others beside it. A screen
 too narrow for three columns shows one at a time.
 
+`Changes.tsx` compares the period with as many days just before it, which
+`/acts/summary` returns as `before`. It names a crime, a place or a group only
+when its count moved by more than twice what chance explains. It compares
+nothing when the reader has seen fewer than 80% as many stories of one period as
+of the other, because the difference would show the reading and not the crime.
+
 `app/web/src/router.ts` keeps every filter in the address, so a link reproduces
 what its sender saw, and sends the addresses of older versions to their new
 place. `app/web/src/api.ts` holds the API's types. The folders `acts`, `groups`,

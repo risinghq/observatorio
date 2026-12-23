@@ -1,0 +1,17 @@
+.changes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.changes h2 {
+  font-size: var(--text-base);
+}
+
+.changes ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.changes li {
+  font-variant-numeric: tabular-nums;
+}

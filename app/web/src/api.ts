@@ -82,6 +82,17 @@ export type Summary = {
   crimes: Count[];
   targets: Count[];
   groups: Group[];
+  /** The same counts over as many days just before the period. */
+  before:
+    | (Pick<Summary, "total" | "places" | "crimes"> & {
+        from: string;
+        to: string;
+        /** The groups of either period, counted in both. */
+        groups: { id: number; name: string; now: number; before: number }[];
+        /** Stories the reader has seen of the period, and of the days before. */
+        read: [now: number, before: number];
+      })
+    | null;
 };
 
 export type GroupInfo = {

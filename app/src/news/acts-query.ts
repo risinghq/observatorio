@@ -37,12 +37,13 @@ type Filter = { where: string; args: SQLQueryBindings[] };
 /** Peru keeps UTC-5 all year. */
 const LIMA = 5 * 3_600_000;
 
+/** The day in Peru, some days ago. */
+export const dayAgo = (days: number): string =>
+  new Date(Date.now() - LIMA - days * 86_400_000).toISOString().slice(0, 10);
+
 /** The first day asked for. `days` counts back from today, so a saved link moves on. */
-export function firstDay({ days, from }: ActQuery): string | undefined {
-  if (!days || !/^\d{1,4}$/.test(days)) return from;
-  const start = Date.now() - LIMA - Number(days) * 86_400_000;
-  return new Date(start).toISOString().slice(0, 10);
-}
+export const firstDay = ({ days, from }: ActQuery): string | undefined =>
+  days && /^\d{1,4}$/.test(days) ? dayAgo(Number(days)) : from;
 
 /**
  * The date a period speaks of: the crime's, or with `moved` the last arrest,

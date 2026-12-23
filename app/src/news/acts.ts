@@ -175,7 +175,11 @@ export function buildActs(db: Database, places: Places): number {
       `SELECT i.*, coalesce(a.published, substr(a.fetched_at, 1, 10)) published
        FROM incidents i JOIN articles a ON a.id = i.article_id ORDER BY i.id`,
     )
-    .all();
+    .all()
+    // No story tells a crime from after it came out: the reader got it wrong.
+    .map((r) =>
+      r.date && day(r.date) > day(r.published) + 1 ? { ...r, date: null } : r,
+    );
   const incidents = rows.map((r) => ({
     ...r,
     ubigeo: places.find(r),
