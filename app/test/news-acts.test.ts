@@ -714,6 +714,28 @@ test("spellings that sound alike are one group, and close names are suggested", 
   expect((await get(`/groups/${place.id}`)).similar).toEqual([90]);
 });
 
+test("a number in a name reads the same however it is written", async () => {
+  const { news, get } = site();
+  const names = [
+    "Los 80",
+    "Los Ochenta",
+    "Los Raqueteros del 05 de Octubre",
+    "Los Raqueteros del 5 de Octubre",
+    "Hombre de 24 años",
+  ];
+  names.forEach((name, i) =>
+    addStory(news, 5 + i, `2026-06-0${i + 1}`, {
+      groups: [{ name, role: "autor" }],
+    }),
+  );
+  buildActs(news, PLACES);
+  const { groups } = await get("/groups");
+  const told = groups.map((g: any) => g.name.toLowerCase());
+  expect(told.filter((n: string) => /80|ochenta/.test(n))).toHaveLength(1);
+  expect(told.filter((n: string) => n.includes("octubre"))).toHaveLength(1);
+  expect(told.filter((n: string) => n.includes("años"))).toEqual([]);
+});
+
 test("the search finds a story by its text and opens it whole", async () => {
   const { get } = site();
   const found = await get("/stories?q=granada");
