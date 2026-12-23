@@ -116,10 +116,10 @@ export function Explore({ query, me }: { query: Query; me: User }) {
         {shows("lista") && (
           <section className={css.list} aria-label="Hechos y noticias">
             {data && !stories && (
-              <>
+              <div className={css.counts}>
                 <Changes summary={data} query={filters} onPick={narrow} />
                 <Months counts={data.months} query={filters} onPick={change} />
-              </>
+              </div>
             )}
             {filters.q && (
               <Segmented
