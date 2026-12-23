@@ -16,6 +16,7 @@ import {
 } from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
+import { SplitMatcher, type Pair } from "../src/news/split-crime.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const district = (ubigeo: string, nombre: string, provincia: string) => ({
@@ -582,6 +583,82 @@ test("the model joins no crimes of different years, nor two cases when in doubt"
   expect((await get("/acts/5")).act).toMatchObject({ id: 5, stories: 1 });
   expect((await get("/acts/6")).act).toMatchObject({ id: 6, stories: 2 });
   expect((await get("/acts/1")).act).toMatchObject({ id: 1, stories: 2 });
+});
+
+test("cases a story tells apart are one when the model is sure, a round-up's are not asked", async () => {
+  const { news, app, get } = site();
+  const told = {
+    crime: "secuestro",
+    date: "2026-03-02",
+    district: "El Porvenir",
+    summary: "Se llevaron a un empresario tras matar a sus acompañantes.",
+  } as const;
+  for (const id of [5, 6]) addStory(news, id, "2026-03-03", told);
+  buildActs(news, PLACES);
+  // Story 5 also tells the attack of case 1, and story 1 a crime no other tells.
+  const tellToo = (id: number, story: number, act: number | null) => {
+    news.exec(`INSERT INTO incidents SELECT ${id}, ${story}, crime, outcome, date,
+      department, province, district, summary, method, weapon, target, spot,
+      people, happened, evidence, news FROM incidents WHERE id = 1`);
+    if (act)
+      news.exec(
+        `INSERT INTO act_members (incident_id, act_id, ubigeo) VALUES (${id}, ${act}, '130102')`,
+      );
+  };
+  tellToo(8, 5, 1);
+  tellToo(9, 1, null);
+  buildActs(news, PLACES);
+
+  const asked: Pair[] = [];
+  let seguro = false;
+  const matcher = new SplitMatcher(news, async (pairs) => {
+    asked.push(...pairs);
+    return pairs.map(({ id }) => ({ id, por_que: "", mismo: true, seguro }));
+  });
+  expect(await matcher.round()).toBe(1);
+  expect(asked.map(({ a, b }) => [a.delito, b.delito])).toEqual([
+    ["homicidio", "secuestro"],
+  ]);
+  expect((await get("/acts/5")).act.id).toBe(5);
+  expect(await matcher.round()).toBe(0);
+
+  seguro = true;
+  news.exec("DELETE FROM act_pairs");
+  expect(await matcher.round()).toBe(1);
+  expect((await get("/acts/5")).act).toMatchObject({ id: 1, stories: 4 });
+
+  // Nine more such pairs take two calls at once, and every one is counted.
+  for (let n = 0; n < 9; n += 1) {
+    const [a, b] = [20 + 2 * n, 21 + 2 * n];
+    const day = `2025-${String(n + 1).padStart(2, "0")}-10`;
+    addStory(news, a, day, { ...told, date: day, summary: `Rapto ${a}.` });
+    addStory(news, b, day, { date: day, summary: `Muerte ${b}.` });
+    buildActs(news, PLACES);
+    const actOf = (id: number) =>
+      (
+        news
+          .query("SELECT act_id a FROM act_members WHERE incident_id = ?")
+          .get(id) as { a: number }
+      ).a;
+    const [x, y] = [actOf(a), actOf(b)];
+    addStory(news, 60 + n, day, { date: day, summary: `Balance ${n}.` });
+    tellToo(80 + n, 60 + n, y);
+    news.exec(
+      `INSERT INTO act_members (incident_id, act_id, ubigeo) VALUES (${60 + n}, ${x}, '1301')`,
+    );
+  }
+  buildActs(news, PLACES);
+  seguro = false;
+  expect(await matcher.round()).toBe(9);
+
+  // An analyst who parts them again has the last word.
+  const parted = await app.request("/api/v1/acts/1/take-out", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ incidents: [5, 6] }),
+  });
+  expect(parted.status).toBe(200);
+  expect(await matcher.round()).toBe(0);
 });
 
 test("an analyst's word on what is one case acts at once and outlives a new reading", async () => {
