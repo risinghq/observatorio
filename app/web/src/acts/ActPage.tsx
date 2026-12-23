@@ -1,6 +1,7 @@
 import { useContext } from "react";
 
 import { useApi, type Act } from "../api.ts";
+import { PickButton } from "../desk/PickButton.tsx";
 import { actTitle, formatWhen } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { placeName, PlacesContext } from "../places.ts";
@@ -23,13 +24,16 @@ export function ActPage({ id }: { id: number }) {
         {formatWhen(act)}
       </p>
       <p>{act.summary}</p>
+      <p>
+        <PickButton act={act} />
+      </p>
       <GroupList groups={act.groups} />
       <ActDetails act={act} />
       {act.ubigeo && (
         <p>
           <Link
             to={{
-              page: "inicio",
+              page: "explorar",
               query: { crime: act.crime, place: act.ubigeo.slice(0, 4) },
             }}
           >

@@ -34,13 +34,13 @@ export function NextPage({ query }: { query: Query }) {
     .map((p) => p.text)
     .join(", ");
   const acts = (ubigeo: string) => ({
-    page: "inicio" as const,
+    page: "explorar" as const,
     query: { ...filters, place: ubigeo, days: "90" },
   });
   return (
     <>
       <header className={css.heading}>
-        <Link to={{ page: "inicio", query }}>Volver a los hechos</Link>
+        <Link to={{ page: "explorar", query }}>Volver a los hechos</Link>
         <h1>Dónde puede repetirse</h1>
         {about && <p>{about}</p>}
         <p className="muted">

@@ -94,6 +94,8 @@ export type Group = {
 /** Counts over the filtered acts. Each list leaves its own filter out. */
 export type Summary = {
   total: number;
+  /** The total with the common crimes that the lists leave out. */
+  all: number;
   /** The acts of the whole province when a district is chosen. */
   around: number;
   /** Crimes from before the period with an arrest or a sentence inside it. */

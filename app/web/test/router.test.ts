@@ -6,8 +6,9 @@ describe("router", () => {
   test("every place survives a trip through its URL", () => {
     const places: Place[] = [
       { page: "inicio" },
-      { page: "inicio", query: { place: "1301", from: "2026-01-01" } },
-      { page: "inicio", query: { q: "La Nueva Jauría", ver: "noticias" } },
+      { page: "explorar" },
+      { page: "explorar", query: { place: "1301", from: "2026-01-01" } },
+      { page: "explorar", query: { q: "La Nueva Jauría", ver: "noticias" } },
       { page: "hechos", id: 7 },
       { page: "noticias", id: 9 },
       { page: "mapa", query: { modalidad: "Extorsión" } },
@@ -20,16 +21,20 @@ describe("router", () => {
   });
 
   test("a link saved from an older page opens the same filters", () => {
+    expect(parsePlace("/", "?place=1301")).toEqual({
+      page: "explorar",
+      query: { place: "1301" },
+    });
     expect(parsePlace("/grupos/42", "")).toEqual({
-      page: "inicio",
+      page: "explorar",
       query: { group: "42" },
     });
     expect(parsePlace("/hechos", "?crime=extorsion")).toEqual({
-      page: "inicio",
+      page: "explorar",
       query: { crime: "extorsion" },
     });
     expect(parsePlace("/buscar", "?q=cupos")).toEqual({
-      page: "inicio",
+      page: "explorar",
       query: { q: "cupos", ver: "noticias" },
     });
   });

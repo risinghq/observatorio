@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 
 import { hasRole, useApi, type GroupInfo, type Summary } from "../api.ts";
 import type { User } from "../auth/session.ts";
+import { FollowButton } from "../desk/FollowButton.tsx";
 import { GroupEdit } from "../groups/GroupEdit.tsx";
 import { GoContext, queryString, withFilters, type Query } from "../router.ts";
 import { Segmented } from "../Segmented.tsx";
@@ -11,6 +12,7 @@ import css from "./Explore.module.css";
 import { Download } from "./Download.tsx";
 import { Facets } from "./Facets.tsx";
 import { Heading } from "./Heading.tsx";
+import { HowMuch } from "./HowMuch.tsx";
 import { Months } from "./Months.tsx";
 import { StoryList } from "./StoryList.tsx";
 import { useMedia } from "./useMedia.ts";
@@ -43,7 +45,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
   const group = info.data?.group;
 
   const change = (values: Query) =>
-    go({ page: "inicio", query: withFilters(query, values) });
+    go({ page: "explorar", query: withFilters(query, values) });
   /** Only the list of acts obeys these, so it comes to the front. */
   const narrow = (values: Query) => {
     setEditing(false);
@@ -68,6 +70,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
             : undefined
         }
       >
+        {!stories && <FollowButton query={filters} />}
         {wide && <Download query={filters} />}
       </Heading>
       {editing && info.data && (
@@ -117,6 +120,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
           <section className={css.list} aria-label="Hechos y noticias">
             {data && !stories && (
               <div className={css.counts}>
+                <HowMuch query={filters} />
                 <Changes summary={data} query={filters} onPick={narrow} />
                 <Months counts={data.months} query={filters} onPick={change} />
               </div>
@@ -137,7 +141,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
             ) : (
               <ActList
                 query={filters}
-                onClear={filter ? () => go({ page: "inicio" }) : undefined}
+                onClear={filter ? () => go({ page: "explorar" }) : undefined}
               />
             )}
           </section>

@@ -3,8 +3,18 @@ import { createContext, useCallback, useEffect, useState } from "react";
 // Every screen, with its filters, has a URL: a link in a report or a chat opens
 // the same view, and the browser's back button steps back through it.
 
-const SCREENS = ["inicio", "informe", "donde", "mapa", "usuarios"] as const;
-/** "inicio" holds the lists; "hechos" and "noticias" are one act or story. */
+const SCREENS = [
+  "inicio",
+  "explorar",
+  "informe",
+  "donde",
+  "mapa",
+  "usuarios",
+] as const;
+/**
+ * "inicio" is what is new and "explorar" the lists. "hechos" and "noticias"
+ * are one act or story.
+ */
 export type Page = (typeof SCREENS)[number] | "hechos" | "noticias";
 
 export type Query = Record<string, string>;
@@ -14,7 +24,8 @@ export type Go = (place: Place) => void;
 
 /**
  * The place an address names. Groups, acts and the search had pages of their
- * own once, and a saved link to one opens the same filters here.
+ * own once, and the lists were at "/". A saved link to one opens the same
+ * filters in the lists.
  */
 export function parsePlace(pathname: string, search: string): Place {
   const [name, last] = pathname.split("/").filter(Boolean);
@@ -25,7 +36,8 @@ export function parsePlace(pathname: string, search: string): Place {
   if (id && name === "grupos") query.group = String(id);
   if (name === "buscar" && query.q) query.ver = "noticias";
   const page = SCREENS.find((s) => s === name) ?? "inicio";
-  return Object.keys(query).length ? { page, query } : { page };
+  if (!Object.keys(query).length) return { page };
+  return { page: page === "inicio" ? "explorar" : page, query };
 }
 
 /** The filters with some changed. What speaks of a group goes when it does. */
