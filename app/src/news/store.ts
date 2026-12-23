@@ -66,7 +66,6 @@ export class NewsStore {
       "PRAGMA busy_timeout = 300000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;",
     );
     this.db.exec(SCHEMA);
-    this.db.exec("PRAGMA busy_timeout = 10000;");
   }
 
   hasListing(outlet: string, page: string): boolean {
