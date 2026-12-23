@@ -17,7 +17,12 @@ import {
 } from "./acts-query.ts";
 import { putTogether, takeOut } from "./apart.ts";
 import { briefActs } from "./brief.ts";
-import { groupChanges, storiesRead, twoPeriods } from "./change.ts";
+import {
+  actsCompared,
+  groupChanges,
+  storiesRead,
+  twoPeriods,
+} from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
 import { nextPlaces } from "./next.ts";
 import type { PageStore } from "./pages.ts";
@@ -226,6 +231,10 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         ...tally(earlier),
         groups: groupChanges(groups, groupCounts(db, earlier)),
         read: [storiesRead(db, periods.now), storiesRead(db, periods.before)],
+        compared: [
+          actsCompared(db, periods.now),
+          actsCompared(db, periods.before),
+        ],
       },
     });
   });

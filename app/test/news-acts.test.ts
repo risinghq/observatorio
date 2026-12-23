@@ -600,6 +600,7 @@ test("a period is counted beside as many days just before it", async () => {
   news.exec(
     "INSERT INTO readings (article_id, status, read_at) VALUES (1, 'read', ''), (2, 'unrelated', ''), (5, 'waiting', '')",
   );
+  news.exec("INSERT INTO compared (incident_id) VALUES (1)");
   const period = "from=2026-03-03&to=2026-03-05";
   const { before, ...now } = await get(`/acts/summary?${period}`);
   expect(now.crimes).toEqual([["extorsion", 1]]);
@@ -608,6 +609,7 @@ test("a period is counted beside as many days just before it", async () => {
     to: "2026-03-02",
     total: 2,
     read: [2, 0],
+    compared: [0, 50],
   });
   expect(before.crimes.map(([crime]: any) => crime)).toContain("robo");
   expect(before.groups).toContainEqual({

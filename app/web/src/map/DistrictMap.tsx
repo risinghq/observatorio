@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { NONE } from "./data.ts";
 import css from "./DistrictMap.module.css";
+import { spread } from "./spread.ts";
 
 export type District = {
   ubigeo: string;
@@ -173,18 +174,28 @@ export default function DistrictMap(props: {
     const m = map.current;
     if (!ready || !m || !marks) return;
     const all = new LngLatBounds();
-    const markers = marks.map((ubigeo, at) => {
+    const markers = marks.flatMap((ubigeo, at) => {
       const box = boundsOf(districts, ubigeo);
-      if (box.isEmpty()) return null;
+      if (box.isEmpty()) return [];
       all.extend(box);
       const element = document.createElement("span");
       element.className = css.mark!;
       element.textContent = String(at + 1);
       return new Marker({ element }).setLngLat(box.getCenter()).addTo(m);
     });
+    // The districts of a city are closer together than their numbers are wide.
+    const settle = () => {
+      const points = markers.map((k) => m.project(k.getLngLat()));
+      spread(points).forEach((move, at) => markers[at]!.setOffset(move));
+    };
+    m.on("zoom", settle);
     if (!all.isEmpty())
       m.fitBounds(all, { padding: 24, maxZoom: 11, duration: 0 });
-    return () => markers.forEach((marker) => marker?.remove());
+    settle();
+    return () => {
+      m.off("zoom", settle);
+      markers.forEach((marker) => marker.remove());
+    };
   }, [ready, marks, districts]);
 
   useEffect(() => {

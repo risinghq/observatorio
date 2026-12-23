@@ -4,7 +4,7 @@ import { areaCounts, areaName, type Places } from "../places.ts";
 import type { Query } from "../router.ts";
 
 const SHOWN = 6;
-/** Below this share of the other period's stories, a count says nothing. */
+/** Below this share of the other period's work, a count says nothing. */
 const EVEN = 0.8;
 /** Fewer acts than this in both periods together show no trend. */
 const ENOUGH = 10;
@@ -12,9 +12,15 @@ const ENOUGH = 10;
 export type Before = NonNullable<Summary["before"]>;
 type Change = { label: string; filter: Query; now: number; before: number };
 
-/** Whether the press of both periods was read about equally. */
-export const comparable = ({ read: [now, then] }: Before): boolean =>
+const even = ([now, then]: [number, number]): boolean =>
   then > 0 && Math.min(now, then) >= EVEN * Math.max(now, then);
+
+/** Whether the press of both periods was read about equally. */
+export const evenlyRead = ({ read }: Before): boolean => even(read);
+
+/** Whether the counts of both periods can be set side by side. */
+export const comparable = (before: Before): boolean =>
+  evenlyRead(before) && even(before.compared);
 
 /** Twice what chance alone moves a count: 23 to 38 is not, 20 to 44 is. */
 const isChange = ({ now, before }: Change): boolean =>
