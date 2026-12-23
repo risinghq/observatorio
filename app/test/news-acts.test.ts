@@ -354,6 +354,42 @@ test("a story read again goes back to its case, and the case keeps its number", 
   expect((await get("/acts/3")).act).toMatchObject({ id: 3, crime: "robo" });
 });
 
+test("a case joins another, or is split, while one of its stories is read again", async () => {
+  const { news, app, get } = site();
+  const told = {
+    outcome: "condena",
+    district: "El Porvenir",
+    summary: "Condenan a un sospechoso por el ataque armado en Río Seco.",
+  } as const;
+  for (const id of [5, 6, 7]) addStory(news, id, "2026-03-06", told);
+  buildActs(news, PLACES);
+  expect((await get("/acts/7")).act).toMatchObject({ id: 5, stories: 3 });
+
+  news.exec("DELETE FROM incidents WHERE id = 7");
+  const split = await app.request("/api/v1/acts/5/take-out", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ incidents: [5] }),
+  });
+  expect(split.status).toBe(200);
+
+  news.exec("UPDATE act_members SET asked = 0 WHERE incident_id = 6");
+  const failed: string[] = [];
+  await new CrimeMatcher(
+    news,
+    async (questions) =>
+      questions.map(({ noticia: { id } }) => verdict(id, id === 6 ? 1 : null)),
+    (line) => failed.push(line),
+  ).round();
+  expect(failed).toEqual([]);
+  expect((await get("/acts/5")).act).toMatchObject({ id: 1, stories: 3 });
+
+  news.exec("DELETE FROM articles WHERE id = 7");
+  addStory(news, 7, "2026-03-06", told);
+  buildActs(news, PLACES);
+  expect((await get("/acts/5")).act).toMatchObject({ id: 1, stories: 4 });
+});
+
 test("a reason the model gives keeps no name of a person", async () => {
   const { news, get } = site();
   addStory(news, 5, "2026-03-06", {

@@ -89,8 +89,9 @@ export function describeActs(db: Database): number {
     `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, arms, target, spot, people, stories, moved, told)
      VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $arms, $target, $spot, $people, $stories, $moved, $told)`,
   );
+  // A step an analyst took out of an act that waits is still in that act.
   const addStep = db.query(
-    `INSERT INTO act_steps (id, act_id, outcome, date, dated, summary, stories)
+    `INSERT OR REPLACE INTO act_steps (id, act_id, outcome, date, dated, summary, stories)
      VALUES ($id, $act_id, $outcome, $date, $dated, $summary, $stories)`,
   );
   const setStep = db.query(
@@ -98,11 +99,13 @@ export function describeActs(db: Database): number {
   );
   return db
     .transaction(() => {
-      // A story just read again is not back in its act until the next takeIn.
+      // A story just read again is not back in its act until the next takeIn,
+      // so the act waits. One joined to another meanwhile goes: its steps are
+      // the other's now.
       const ids = db
         .query<{ id: number }, []>(
-          `SELECT id FROM act_ids WHERE changed
-           AND id NOT IN (SELECT act_id FROM act_left WHERE act_id IS NOT NULL)`,
+          `SELECT id FROM act_ids WHERE changed AND (into_id IS NOT NULL
+           OR id NOT IN (SELECT act_id FROM act_left WHERE act_id IS NOT NULL))`,
         )
         .all()
         .map((r) => r.id);

@@ -22,20 +22,26 @@ export class Budget {
   private readonly resting = new Map<string, number>();
 
   /**
-   * An account in `wholeWeek` keeps no weekly reserve. Its week may also be
-   * reset by hand, so when it is spent the account rests instead of waiting
-   * for the reset it last reported.
+   * An account in `wholeWeek` goes first and keeps no reserve. Its week may
+   * also be reset by hand, so when it is spent the account rests instead of
+   * waiting for the reset it last reported.
    */
   constructor(
     private readonly accounts: string[],
     private readonly wholeWeek: string[] = [],
   ) {}
 
-  /** The free account with the emptiest week, or null when all must wait. */
+  /**
+   * The free account to spend: one with no reserve, then the one with the
+   * emptiest week. Null when all must wait.
+   */
   pick(now = Date.now()): string | null {
     const free = this.accounts.filter((a) => this.freeAt(a, now) <= now);
     const week = (a: string) => this.usage.get(a)?.week.used ?? 0;
-    return free.sort((a, b) => week(a) - week(b))[0] ?? null;
+    const later = (a: string) => Number(!this.wholeWeek.includes(a));
+    return (
+      free.sort((a, b) => later(a) - later(b) || week(a) - week(b))[0] ?? null
+    );
   }
 
   /** When the first account is free again. */
@@ -74,8 +80,10 @@ export class Budget {
     const usage = this.usage.get(account);
     if (usage) {
       const { fiveHour, week } = usage;
-      if (fiveHour.used >= FIVE_HOUR_CEILING) waits.push(fiveHour.resets);
-      if (!this.wholeWeek.includes(account)) {
+      const whole = this.wholeWeek.includes(account);
+      if (fiveHour.used >= (whole ? 1 : FIVE_HOUR_CEILING))
+        waits.push(fiveHour.resets);
+      if (!whole) {
         const lastDay = week.resets - DAY;
         if (week.used >= LAST_DAY_CEILING) waits.push(week.resets);
         else if (week.used >= WEEK_CEILING) waits.push(lastDay);
