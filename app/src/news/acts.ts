@@ -8,7 +8,7 @@ import { calledGroup, groupKey } from "./group-names.ts";
 import { fold, type Places } from "./places.ts";
 import { createLinkTables, readCompared } from "./same-crime.ts";
 import { Sets } from "./sets.ts";
-import { SOURCES } from "./sources.ts";
+import { OFFICIAL } from "./sources.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS places (
@@ -78,9 +78,6 @@ const WINDOW_DAYS = 7;
 const SAME_ACT = 0.3;
 const SAME_ACT_SAME_DISTRICT = 0.2;
 const SAME_ACT_OTHER_DISTRICT = 0.45;
-
-/** State bodies that publish their own news. */
-const OFFICIAL = SOURCES.filter((s) => s.kind === "gobpe").map((s) => s.outlet);
 
 /** Strongest first: an act keeps one role for each group. */
 const ROLE_RANK = ["autor", "presunto_autor", "victima", "rival", "mencionado"];
@@ -355,6 +352,6 @@ function settleRole(said: Link[]): [role: string, backing: Backing] {
       .filter((l) => l.role === role || (accuses(role) && accuses(l.role)))
       .map((l) => l.outlet),
   );
-  if (OFFICIAL.some((o) => outlets.has(o))) return [role, "oficial"];
+  if ([...outlets].some((o) => OFFICIAL.has(o))) return [role, "oficial"];
   return [role, outlets.size > 1 ? "varios" : "uno"];
 }

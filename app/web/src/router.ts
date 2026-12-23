@@ -3,8 +3,9 @@ import { createContext, useCallback, useEffect, useState } from "react";
 // Every screen, with its filters, has a URL: a link in a report or a chat opens
 // the same view, and the browser's back button steps back through it.
 
+const SCREENS = ["inicio", "informe", "mapa", "usuarios"] as const;
 /** "inicio" holds the lists; "hechos" and "noticias" are one act or story. */
-export type Page = "inicio" | "hechos" | "noticias" | "mapa" | "usuarios";
+export type Page = (typeof SCREENS)[number] | "hechos" | "noticias";
 
 export type Query = Record<string, string>;
 export type Place = { page: Page; id?: number; query?: Query };
@@ -23,7 +24,7 @@ export function parsePlace(pathname: string, search: string): Place {
   const query: Query = Object.fromEntries(new URLSearchParams(search));
   if (id && name === "grupos") query.group = String(id);
   if (name === "buscar" && query.q) query.ver = "noticias";
-  const page = name === "mapa" || name === "usuarios" ? name : "inicio";
+  const page = SCREENS.find((s) => s === name) ?? "inicio";
   return Object.keys(query).length ? { page, query } : { page };
 }
 

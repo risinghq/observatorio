@@ -16,6 +16,7 @@ import {
   type ActRow,
 } from "./acts-query.ts";
 import { putTogether, takeOut } from "./apart.ts";
+import { briefActs } from "./brief.ts";
 import { groupChanges, storiesRead, twoPeriods } from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
@@ -164,6 +165,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       "content-disposition": `attachment; filename="hechos.zip"`,
     });
   });
+
+  api.get("/acts/brief", (c) => c.json({ acts: briefActs(db, c.req.query()) }));
 
   // What the screen shows beside the list. Each count leaves its own filter
   // out, so the values a reader could switch to keep their numbers.

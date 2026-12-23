@@ -420,6 +420,23 @@ test("a group shows whom it appears with, how, and who accuses it", async () => 
   expect(await acts("backing=uno")).toEqual([7, 5]);
 });
 
+test("a brief tells the most reported acts, a state body's story first", async () => {
+  const { news, get } = site();
+  // Act 1 has the stories 1 and 2, and the older one is the police's.
+  news.exec("UPDATE articles SET outlet = 'Policía Nacional' WHERE id = 1");
+  const brief = async (filter: string) =>
+    (await get(`/acts/brief${filter}`)).acts;
+  const [first, ...rest] = await brief("");
+  expect(first.id).toBe(1);
+  expect(first.sources.map((s: any) => s.url)).toEqual([
+    "https://diario.test/1",
+    "https://diario.test/2",
+  ]);
+  expect(rest.map((a: any) => a.id)).toEqual([4, 3]);
+  const left = await brief("?sin=1,4&crime=extorsion");
+  expect(left.map((a: any) => a.id)).toEqual([3]);
+});
+
 test("a spent quota leaves the acts waiting for the comparison", async () => {
   const { news } = site();
   let spent = true;

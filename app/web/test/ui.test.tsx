@@ -173,6 +173,7 @@ const ANSWERS: [RegExp, unknown][] = [
       separated: [ALIKE],
     },
   ],
+  [/^\/acts\/brief/, { acts: [{ ...ACT, sources: [SOURCE] }] }],
   [/^\/acts\?.*moved=1/, { acts: [CASE], page: 50 }],
   [/^\/acts/, { acts: [ACT], page: 50 }],
   [
@@ -341,6 +342,27 @@ describe("web ui", () => {
       .not.toBeInTheDocument();
     await button("Homicidio").click();
     await until(() => expect(query().crime).toBe("homicidio"));
+  });
+
+  test("a brief tells the period with its sources and is copied clean", async () => {
+    const write = vi.fn(async (_items: ClipboardItem[]) => {});
+    vi.stubGlobal("navigator", { clipboard: { write } });
+    open("/?from=2026-11-01&to=2026-11-30");
+    await button("Descargar").click();
+    await page.getByRole("link", { name: /^Informe breve/ }).click();
+    await shows(page.getByText("Homicidio subió de 20 a 44."));
+    await shows(page.getByText("noviembre de 2026"));
+    await button("Copiar").click();
+    await shows(page.getByText("Copiado"));
+    const [item] = write.mock.calls[0]![0];
+    for (const type of ["text/html", "text/plain"]) {
+      const text = await (await item!.getType(type)).text();
+      expect(text).toContain(ACT.summary);
+      expect(text).toContain(SOURCE.outlet);
+      expect(text).not.toContain("Quitar");
+    }
+    await button(`Quitar del informe: ${ACT.summary}`).click();
+    await until(() => expect(query().sin).toBe(String(ACT.id)));
   });
 
   test("no change is told when the days before were hardly read", async () => {

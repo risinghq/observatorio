@@ -52,6 +52,16 @@ main {
   padding: var(--space-6);
 }
 
+@media print {
+  body {
+    background: none;
+  }
+
+  main {
+    padding: 0;
+  }
+}
+
 h1,
 h2,
 h3,

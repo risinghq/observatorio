@@ -1,0 +1,74 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.brief {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.brief h2 {
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.brief ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
+  list-style: disc;
+}
+
+.brief button {
+  user-select: none;
+}
+
+.period {
+  color: var(--ink-2);
+}
+
+.limits {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 40rem) {
+  .brief {
+    padding: var(--space-4);
+  }
+}
+
+@media print {
+  .page {
+    max-width: none;
+  }
+
+  .actions,
+  .brief button {
+    display: none;
+  }
+
+  .brief {
+    gap: var(--space-2);
+    padding: 0;
+    border: none;
+    font-size: 10pt;
+    line-height: 1.35;
+  }
+}

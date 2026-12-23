@@ -30,6 +30,14 @@ export function placeName(places: Places, ubigeo: string, within = ""): string {
   );
 }
 
+/** A part of a larger place, told apart when both share a name. */
+export function areaName(places: Places, code: string): string {
+  const name = places.get(code) ?? code;
+  const parent = places.get(code.slice(0, -2));
+  if (!parent || fold(parent) !== fold(name)) return name;
+  return `${name} (${code.length === 6 ? "distrito" : "provincia"})`;
+}
+
 /** The place whose parts are counted. A district is seen beside its neighbours. */
 export const placeInView = (place: string): string => place.slice(0, 4);
 
