@@ -185,8 +185,10 @@ test("stories about one act become one act, and a later look-alike stays apart",
       id: expect.any(Number),
       name: expect.any(String),
       role: "presunto_autor",
+      backing: "uno",
     },
   ]);
+  expect(act.arms).toBe("fuego");
   expect(sources.map((s: any) => s.url)).toEqual([
     "https://diario.test/1",
     "https://diario.test/2",
@@ -372,6 +374,52 @@ test("the state of a case is a count and a filter", async () => {
   expect(acts.map((a: any) => a.id)).toEqual([4, 3]);
 });
 
+test("a group shows whom it appears with, how, and who accuses it", async () => {
+  const { news, get } = site();
+  const tell = (
+    id: number,
+    day: string,
+    outlet: string,
+    groups: Incident["groups"],
+  ) => {
+    // One day is one act, and different days are not.
+    addStory(news, id, day, { summary: `Atentado del ${day}`, groups });
+    news.query("UPDATE articles SET outlet = ? WHERE id = ?").run(outlet, id);
+  };
+  const by = (name: string, role = "presunto_autor") =>
+    ({ name, role }) as Incident["groups"][number];
+  const [x, y] = ["Los Equis", "Los Ye"];
+  tell(5, "2026-01-01", "Correo", [by(x), by(y)]);
+  tell(6, "2026-01-01", "Correo", [by(x)]);
+  tell(7, "2026-02-01", "Correo", [by(x), by(y, "rival")]);
+  // The second outlet names the group without blaming it, so one accuses it.
+  tell(8, "2026-02-01", "RPP", [by(x, "mencionado")]);
+  tell(9, "2026-04-01", "Correo", [by(x), by(y, "mencionado")]);
+  tell(10, "2026-04-01", "RPP", [by(x, "autor")]);
+  tell(11, "2026-06-01", "Policía Nacional", [by(x)]);
+  buildActs(news, PLACES);
+  const { groups } = await get("/groups");
+  const [equis, ye] = [x, y].map(
+    (name) => groups.find((g: any) => g.name === name).id,
+  );
+  const { relations, backing } = await get(`/acts/summary?group=${equis}`);
+  expect(relations.map((r: any) => [r.kind, r.name, r.acts])).toEqual([
+    ["junto", y, 1],
+    ["mencion", y, 1],
+    ["rival", y, 1],
+  ]);
+  expect(backing).toEqual([
+    ["uno", 2],
+    ["oficial", 1],
+    ["varios", 1],
+  ]);
+  const acts = async (filter: string) =>
+    (await get(`/acts?group=${equis}&${filter}`)).acts.map((a: any) => a.id);
+  expect(await acts(`with=rival-${ye}`)).toEqual([7]);
+  expect(await acts("backing=varios")).toEqual([9]);
+  expect(await acts("backing=uno")).toEqual([7, 5]);
+});
+
 test("a spent quota leaves the acts waiting for the comparison", async () => {
   const { news } = site();
   let spent = true;
@@ -516,7 +564,7 @@ test("the workbook holds the filtered acts with their places and sources", async
   for (const cell of [
     "Extorsión",
     "Virú",
-    "Ejemplos Norte II (presunto autor)",
+    "Ejemplos Norte II, presunto autor (un solo medio)",
     "https://diario.test/3",
   ])
     expect(text).toContain(cell);

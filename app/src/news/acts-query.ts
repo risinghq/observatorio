@@ -1,5 +1,6 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
 
+import type { Arms } from "./arms.ts";
 import type { People } from "./incidents.ts";
 
 export type Act = {
@@ -14,13 +15,21 @@ export type Act = {
   weapon: string | null;
   target: string | null;
   spot: string | null;
+  arms: Arms | null;
   people: People;
   stories: number;
   moved: string | null;
 };
 /** SQLite keeps the counts as JSON. */
 export type ActRow = Omit<Act, "people"> & { people: string | null };
-export type GroupRef = { id: number; name: string; role: string };
+/** Who gives the group its role: a state body, several outlets, or one. */
+export type Backing = "oficial" | "varios" | "uno";
+export type GroupRef = {
+  id: number;
+  name: string;
+  role: string;
+  backing: Backing;
+};
 
 /** Every word must appear, and the last one may be half typed. */
 export function matchQuery(q: string): string | null {
@@ -56,6 +65,21 @@ export const periodColumn = (q: ActQuery) =>
 export const STATE =
   "CASE WHEN acts.outcome IN ('captura', 'condena') THEN acts.outcome ELSE 'abierto' END";
 
+/** A link to a group that was joined to another shows the other. */
+export const THE_GROUP =
+  "(SELECT coalesce(joined_to, id) FROM groups WHERE id = ?)";
+
+/** The press says the group did the act, or that it is believed to have. */
+export const ACCUSED = "role IN ('autor', 'presunto_autor')";
+
+/** What joins the groups `mine` and `other` in one act, a `RelationKind`. */
+export const RELATION = `CASE
+  WHEN 'mencionado' IN (mine.role, other.role) THEN 'mencion'
+  WHEN 'rival' IN (mine.role, other.role) THEN 'rival'
+  WHEN mine.role = 'victima' AND other.role = 'victima' THEN 'mencion'
+  WHEN 'victima' IN (mine.role, other.role) THEN 'rival'
+  ELSE 'junto' END`;
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -81,14 +105,31 @@ export function actFilter(q: ActQuery): Filter {
        WHERE g.act_id = acts.id AND NOT hidden)`,
     );
   } else if (q.group) {
-    // A link to a group that was joined to another shows the other.
+    const id = Number(q.group);
     add(
-      `acts.id IN (SELECT act_id FROM act_groups WHERE group_id =
-       coalesce((SELECT joined_to FROM groups WHERE id = ?), ?))`,
-      Number(q.group),
-      Number(q.group),
+      `acts.id IN (SELECT act_id FROM act_groups WHERE group_id = ${THE_GROUP})`,
+      id,
     );
+    if (q.backing)
+      add(
+        `acts.id IN (SELECT act_id FROM act_groups
+         WHERE group_id = ${THE_GROUP} AND ${ACCUSED} AND backing = ?)`,
+        id,
+        q.backing,
+      );
+    const other = q.with?.match(/^(junto|rival|mencion)-(\d+)$/);
+    if (other)
+      add(
+        `acts.id IN (SELECT mine.act_id FROM act_groups mine JOIN act_groups other
+         ON other.act_id = mine.act_id AND other.group_id <> mine.group_id
+         WHERE mine.group_id = ${THE_GROUP} AND other.group_id = ${THE_GROUP}
+         AND ${RELATION} = ?)`,
+        id,
+        Number(other[2]),
+        other[1]!,
+      );
   }
+  if (q.arms) add("acts.arms = ?", q.arms);
   const match = q.q && matchQuery(q.q);
   if (match) {
     add(
@@ -105,7 +146,7 @@ export function withGroups<T extends ActRow>(db: Database, acts: T[]) {
   const groups = Map.groupBy(
     db
       .query<GroupRef & { act: number }, [string]>(
-        `SELECT act_id act, groups.id, name, role FROM act_groups JOIN groups ON groups.id = group_id
+        `SELECT act_id act, groups.id, name, role, backing FROM act_groups JOIN groups ON groups.id = group_id
          WHERE NOT hidden AND act_id IN (SELECT value FROM json_each(?)) ORDER BY name`,
       )
       .all(JSON.stringify(acts.map((a) => a.id))),
@@ -114,10 +155,6 @@ export function withGroups<T extends ActRow>(db: Database, acts: T[]) {
   return acts.map((a) => ({
     ...a,
     people: JSON.parse(a.people ?? "{}") as People,
-    groups: (groups.get(a.id) ?? []).map(({ id, name, role }) => ({
-      id,
-      name,
-      role,
-    })),
+    groups: (groups.get(a.id) ?? []).map(({ act: _act, ...g }) => g),
   }));
 }

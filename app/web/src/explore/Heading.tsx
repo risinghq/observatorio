@@ -1,7 +1,14 @@
 import { useContext, type ReactNode } from "react";
 
 import type { GroupInfo, Summary } from "../api.ts";
-import { crimeName, plural, stateName, targetName } from "../format.ts";
+import {
+  armsName,
+  backingName,
+  crimeName,
+  plural,
+  stateName,
+  targetName,
+} from "../format.ts";
 import { placeName, PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import css from "./Heading.module.css";
@@ -26,14 +33,22 @@ export function Heading({
   children?: ReactNode;
 }) {
   const places = useContext(PlacesContext);
-  const { group, crime, state, target, place, q, moved } = query;
+  const { group, crime, state, arms, target, place, q, moved } = query;
+  // These two speak of the chosen group.
+  const { backing, with: other } = Number(group) ? query : {};
   const parts = [
     group && {
       filter: "group",
       text: group === "any" ? "Con algún grupo" : (info?.group.name ?? "Grupo"),
     },
+    backing && {
+      filter: "backing",
+      text: `Según ${backingName(backing).toLowerCase()}`,
+    },
+    other && { filter: "with", text: withText(other, summary) },
     crime && { filter: "crime", text: crimeName(crime) },
     state && { filter: "state", text: stateName(state) },
+    arms && { filter: "arms", text: armsName(arms) },
     target && { filter: "target", text: `Contra ${targetName(target)}` },
     place && { filter: "place", text: placeName(places, place) },
     q && { filter: "q", text: `«${q}»` },
@@ -99,6 +114,15 @@ export function Heading({
       </div>
     </header>
   );
+}
+
+/** "Rival de La Jauría", from a filter such as "rival-12". */
+function withText(filter: string, summary: Summary | null): string {
+  const [kind, id] = filter.split("-");
+  const name =
+    summary?.relations.find((r) => r.id === Number(id))?.name ?? "otro grupo";
+  if (kind === "rival") return `Rival de ${name}`;
+  return kind === "junto" ? `Junto a ${name}` : `Mencionado con ${name}`;
 }
 
 function countText({ total, groups }: Summary, group?: number): string {

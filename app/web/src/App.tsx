@@ -9,7 +9,13 @@ import { Explore } from "./explore/Explore.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
 import { PlacesContext } from "./places.ts";
-import { GoContext, queryString, usePlace, type Place } from "./router.ts";
+import {
+  GoContext,
+  queryString,
+  usePlace,
+  withFilters,
+  type Place,
+} from "./router.ts";
 import { Search } from "./search/Search.tsx";
 import { StoryPage } from "./stories/StoryPage.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -49,7 +55,7 @@ export function App({
                 page: "inicio",
                 query:
                   place.page === "inicio"
-                    ? { ...place.query, ver: "", ...sets }
+                    ? withFilters({ ...place.query, ver: "" }, sets)
                     : sets,
               })
             }

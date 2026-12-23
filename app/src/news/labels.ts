@@ -1,3 +1,5 @@
+import type { Backing, GroupRef } from "./acts-query.ts";
+import type { Arms } from "./arms.ts";
 import type {
   CRIMES,
   OUTCOMES,
@@ -62,6 +64,23 @@ export const ROLE_NAMES: Record<(typeof ROLES)[number], string> = {
   rival: "rival",
   mencionado: "mencionado",
 };
+
+export const ARMS_NAMES: Record<Arms, string> = {
+  fuego: "Armas de fuego",
+  explosivos: "Explosivos",
+  blanca: "Armas blancas",
+};
+
+export const BACKING_NAMES: Record<Backing, string> = {
+  oficial: "Una entidad del Estado",
+  varios: "Dos o más medios",
+  uno: "Un solo medio",
+};
+
+/** "presunto autor (un solo medio)": the claim an analyst must check first. */
+export const roleText = ({ role, backing }: GroupRef): string =>
+  ((ROLE_NAMES as Record<string, string>)[role] ?? role) +
+  (/autor$/.test(role) && backing === "uno" ? " (un solo medio)" : "");
 
 const PEOPLE_NAMES: Record<(typeof PEOPLE)[number], [string, string]> = {
   muertos: ["muerto", "muertos"],

@@ -116,6 +116,19 @@ What the act says of itself comes from `crime.ts`:
 The state of a case is `captura` or `condena` when `outcome` is, and `abierto`
 otherwise. `abierto` means the press told of no arrest, not that there was none.
 
+`arms` is `explosivos`, `fuego` or `blanca`, from words in the weapon and then
+in the method. It is null when the press names no arm.
+
+`act_groups` holds the role of each group in an act and its `backing`, who gives
+it that role: `oficial` when a state body does in its own news, `varios` for two
+or more outlets, `uno` for one. Outlets that name the group in a weaker role do
+not count.
+
+`relations.ts` compares the roles of two groups in one act. `junto` means the
+press blames both, which does not prove they work together. `rival` means it
+calls one a rival, or one attacked the other. `mencion` is any other case. Each
+is counted from the acts when the page asks.
+
 An analyst corrects what is one case. Taking a story out writes the pairs it
 must not share an act with to `apart`, and those outrank both the words and the
 model. Joining two acts removes their pairs and adds a row to `crime_links`. The

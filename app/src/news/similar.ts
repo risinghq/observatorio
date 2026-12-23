@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 
-import type { ActRow } from "./acts-query.ts";
+import { ACCUSED, type ActRow } from "./acts-query.ts";
 import { fold } from "./places.ts";
 
 /** What two acts can have in common, beyond the crime, the province and the time. */
@@ -11,7 +11,6 @@ const DAYS = 60;
 const MOST = 5;
 /** Says nothing of the victim that sets the act apart. */
 const VAGUE = ["particular", "otro"];
-const EXPLOSIVE = /dinamit|explosi|granada|emulsi|detona/;
 
 type Row = ActRow & { authors: string };
 
@@ -19,8 +18,7 @@ type Row = ActRow & { authors: string };
 function traits(a: ActRow, authors: number[]): [Shared, string][] {
   const found: [Shared, string][] = authors.map((id) => ["grupo", String(id)]);
   if (a.target && !VAGUE.includes(a.target)) found.push(["victima", a.target]);
-  if (EXPLOSIVE.test(fold(`${a.weapon ?? ""} ${a.method ?? ""}`)))
-    found.push(["explosivos", ""]);
+  if (a.arms === "explosivos") found.push(["explosivos", ""]);
   if (a.spot) found.push(["sitio", fold(a.spot)]);
   if (a.ubigeo?.length === 6) found.push(["distrito", a.ubigeo]);
   return found;
@@ -36,7 +34,7 @@ export function similarActs(db: Database, id: number): Similar[] {
     .query<Row, [number]>(
       `SELECT a.*, (SELECT json_group_array(group_id) FROM act_groups
          JOIN groups ON groups.id = group_id
-         WHERE act_id = a.id AND NOT hidden AND role IN ('autor', 'presunto_autor')) authors
+         WHERE act_id = a.id AND NOT hidden AND ${ACCUSED}) authors
        FROM acts me JOIN acts a ON a.crime = me.crime
        AND substr(a.ubigeo, 1, 4) = substr(me.ubigeo, 1, 4)
        AND abs(julianday(substr(a.date, 1, 10)) - julianday(substr(me.date, 1, 10))) <= ${DAYS}

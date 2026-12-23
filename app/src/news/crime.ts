@@ -1,3 +1,4 @@
+import { armsOf } from "./arms.ts";
 import { PEOPLE, type People } from "./incidents.ts";
 
 /** What a story tells of a crime, with its place found. */
@@ -172,6 +173,8 @@ export function describeCrime(
     steps,
     all.flatMap((i) => happened.get(i.id) ?? []),
   );
+  const method = best.method ?? all.find((i) => i.method)?.method ?? null;
+  const weapon = best.weapon ?? all.find((i) => i.weapon)?.weapon ?? null;
   const act = {
     id: Math.min(...all.map((i) => i.id)),
     crime: named.length ? mostUsed(named) : "otro",
@@ -182,8 +185,9 @@ export function describeCrime(
     moved: lastMove(when.date, steps),
     ubigeo: finest ? mostUsed(places.filter((p) => p.length === finest)) : null,
     summary: best.summary,
-    method: best.method ?? all.find((i) => i.method)?.method ?? null,
-    weapon: best.weapon ?? all.find((i) => i.weapon)?.weapon ?? null,
+    method,
+    weapon,
+    arms: armsOf(weapon, method),
     // One story may say "un hombre" where another says "un transportista".
     target: targets.length ? mostUsed(lines.length ? lines : targets) : null,
     spot: best.spot ?? all.find((i) => i.spot)?.spot ?? null,

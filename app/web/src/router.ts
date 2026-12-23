@@ -27,6 +27,13 @@ export function parsePlace(pathname: string, search: string): Place {
   return Object.keys(query).length ? { page, query } : { page };
 }
 
+/** The filters with some changed. What speaks of a group goes when it does. */
+export const withFilters = (query: Query, values: Query): Query => ({
+  ...query,
+  ...("group" in values && { with: "", backing: "" }),
+  ...values,
+});
+
 /** The query as a string with its leading "?", without the empty values. */
 export function queryString(query: Record<string, string | undefined>): string {
   const params = new URLSearchParams();

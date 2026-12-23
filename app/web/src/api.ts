@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
+import type { GroupRef } from "../../src/news/acts-query.ts";
 import type { People } from "../../src/news/incidents.ts";
+import type { Relation } from "../../src/news/relations.ts";
 import { request, type Role, type User } from "./auth/session.ts";
 
 /** A value and how many acts hold it, most first. */
 export type Count = [value: string, acts: number];
 
-export type GroupRef = { id: number; name: string; role: string };
+export type { GroupRef };
 
 export type Act = {
   id: number;
@@ -75,8 +77,6 @@ export type Group = {
   acts: number;
   /** The acts where it appears otherwise. */
   mentions: number;
-  /** The acts where it, or another group, is somebody's rival. */
-  rival: number;
   last: string;
   /** Its most frequent crime and province. */
   crime: string;
@@ -96,7 +96,11 @@ export type Summary = {
   targets: Count[];
   /** "abierto", "captura" or "condena": how far the press says each case got. */
   states: Count[];
+  arms: Count[];
   groups: Group[];
+  /** Of the chosen group: whom it appears with, and who says it did its acts. */
+  relations: Relation[];
+  backing: Count[];
   /** The same counts over as many days just before the period. */
   before:
     | (Pick<Summary, "total" | "places" | "crimes"> & {

@@ -1,24 +1,15 @@
 import { useContext, useState } from "react";
 
-import {
-  hasRole,
-  useApi,
-  type Count,
-  type Group,
-  type GroupInfo,
-  type Summary,
-} from "../api.ts";
+import { hasRole, useApi, type GroupInfo, type Summary } from "../api.ts";
 import type { User } from "../auth/session.ts";
-import { crimeName, stateName, targetName } from "../format.ts";
 import { GroupEdit } from "../groups/GroupEdit.tsx";
-import { placeName, PlacesContext, type Places } from "../places.ts";
-import { GoContext, queryString, type Query } from "../router.ts";
+import { GoContext, queryString, withFilters, type Query } from "../router.ts";
 import { Segmented } from "../Segmented.tsx";
 import { ActList } from "./ActList.tsx";
 import { Changes } from "./Changes.tsx";
 import css from "./Explore.module.css";
 import { Download } from "./Download.tsx";
-import { Facet } from "./Facet.tsx";
+import { Facets } from "./Facets.tsx";
 import { Heading } from "./Heading.tsx";
 import { Months } from "./Months.tsx";
 import { StoryList } from "./StoryList.tsx";
@@ -38,7 +29,6 @@ const VIEWS: { value: View; label: string }[] = [
  */
 export function Explore({ query, me }: { query: Query; me: User }) {
   const go = useContext(GoContext);
-  const places = useContext(PlacesContext);
   const wide = useMedia("(min-width: 72rem)");
   const [view, setView] = useState<View>("lista");
   const [editing, setEditing] = useState(false);
@@ -54,7 +44,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
   const group = info.data?.group;
 
   const change = (values: Query) =>
-    go({ page: "inicio", query: { ...query, ...values } });
+    go({ page: "inicio", query: withFilters(query, values) });
   /** Only the list of acts obeys these, so it comes to the front. */
   const narrow = (values: Query) => {
     setEditing(false);
@@ -110,50 +100,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
       <div className={css.columns} aria-busy={loading}>
         {shows("filtros") && data && (
           <aside className={css.facets} aria-label="Grupos y delitos">
-            <Facet
-              title={group ? "Aparece junto a" : "Grupos"}
-              rows={data.groups
-                .filter((g) => g.id !== group?.id)
-                .map((g) => ({
-                  value: String(g.id),
-                  label: g.name,
-                  note: group
-                    ? g.rival > 0 && "Como rival"
-                    : groupNote(g, places),
-                  count: g.acts + g.mentions,
-                }))}
-              onPick={(id) => narrow({ group: id })}
-            />
-            <Facet
-              title="Delitos"
-              rows={otherLast(data.crimes).map(([value, count]) => ({
-                value,
-                label: crimeName(value),
-                count,
-              }))}
-              chosen={filters.crime}
-              onPick={(crime) => narrow({ crime })}
-            />
-            <Facet
-              title="Estado del caso"
-              rows={data.states.map(([value, count]) => ({
-                value,
-                label: stateName(value),
-                count,
-              }))}
-              chosen={filters.state}
-              onPick={(state) => narrow({ state })}
-            />
-            <Facet
-              title="Víctimas"
-              rows={data.targets.map(([value, count]) => ({
-                value,
-                label: targetName(value),
-                count,
-              }))}
-              chosen={filters.target}
-              onPick={(target) => narrow({ target })}
-            />
+            <Facets summary={data} query={filters} onPick={narrow} />
           </aside>
         )}
         {shows("lista") && (
@@ -202,13 +149,3 @@ export function Explore({ query, me }: { query: Query; me: User }) {
     </>
   );
 }
-
-/** "Otro delito" says the least, however many acts it holds. */
-const otherLast = (crimes: Count[]): Count[] => [
-  ...crimes.filter(([crime]) => crime !== "otro"),
-  ...crimes.filter(([crime]) => crime === "otro"),
-];
-
-/** "Extorsión en Trujillo": what the group mostly does, and where. */
-const groupNote = ({ crime, place }: Group, places: Places): string =>
-  crimeName(crime) + (place ? ` en ${placeName(places, place, place)}` : "");
