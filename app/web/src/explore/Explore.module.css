@@ -5,7 +5,8 @@
   margin-top: var(--space-6);
 }
 /* The counts are those of the filters before, so they must not be read. */
-.columns[aria-busy="true"] > aside {
+.columns[aria-busy="true"] > aside,
+.columns[aria-busy="true"] .counts {
   opacity: 0.35;
 }
 
@@ -20,7 +21,8 @@
   gap: var(--space-6);
 }
 
-.list {
+.list,
+.counts {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
