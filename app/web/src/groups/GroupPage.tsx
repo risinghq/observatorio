@@ -10,7 +10,7 @@ import {
 import { request, type User } from "../auth/session.ts";
 import { ActRow } from "../acts/ActRow.tsx";
 import { Bars, Months } from "../Bars.tsx";
-import { crimeName, fold, formatDay, plural } from "../format.ts";
+import { crimeName, fold, formatDay, plural, targetName } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { CountMap } from "../map/CountMap.tsx";
 import { placeName, PlacesContext } from "../places.ts";
@@ -105,6 +105,24 @@ export function GroupPage({ id, me }: { id: number; me: User }) {
                   )}
                 />
               </section>
+              {data.targets.length > 0 && (
+                <section>
+                  <h2>A quién ataca</h2>
+                  <Bars
+                    counts={data.targets}
+                    label={(code) => (
+                      <Link
+                        to={{
+                          page: "hechos",
+                          query: { group: String(group.id), target: code },
+                        }}
+                      >
+                        {targetName(code)}
+                      </Link>
+                    )}
+                  />
+                </section>
+              )}
             </>
           )}
           {data.related.length > 0 && (

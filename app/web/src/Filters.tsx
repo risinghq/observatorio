@@ -1,7 +1,7 @@
 import { Field } from "./Field.tsx";
 import { useContext } from "react";
 
-import { CRIME_NAMES } from "../../src/news/labels.ts";
+import { CRIME_NAMES, TARGET_NAMES } from "../../src/news/labels.ts";
 import { formatDay } from "./format.ts";
 import { monthName } from "./map/data.ts";
 import { PlacesContext, placesUnder } from "./places.ts";
@@ -105,6 +105,24 @@ export function CrimeSelect({ query, change }: Props) {
       >
         <option value="">Todos los delitos</option>
         {Object.entries(CRIME_NAMES).map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+export function TargetSelect({ query, change }: Props) {
+  return (
+    <Field label="Víctima">
+      <select
+        value={query.target ?? ""}
+        onChange={(e) => change({ target: e.target.value })}
+      >
+        <option value="">Todas las víctimas</option>
+        {Object.entries(TARGET_NAMES).map(([code, name]) => (
           <option key={code} value={code}>
             {name}
           </option>

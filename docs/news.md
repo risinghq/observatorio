@@ -56,9 +56,16 @@ says which one read a story. It is null for the stories read before the split,
 all by Sonnet 5.6.
 
 A row of `incidents` is one act or police operation in one story: crime,
-outcome, date, place, summary, method and weapon. `incident_groups` holds the
-gangs the story names and their role. A missing fact is null, never a guess. Two
-stories about the same act give two rows.
+outcome, date, place, summary, method, weapon, the victim's line of work
+(`target`) and the named public place where it happened (`spot`, such as a
+market or a prison). `incident_groups` holds the gangs the story names and their
+role. A missing fact is null, never a guess. Two stories about the same act give
+two rows.
+
+`readings.version` says which version of the prompt read a story. After a change
+to the prompt or its fields, raise `READING_VERSION` and run once with
+`--reread`: the stories an older version read go back to the queue, and their
+old incidents stay until the new ones replace them.
 
 ## From incidents to acts
 

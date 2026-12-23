@@ -1,7 +1,13 @@
 import { useContext, useState } from "react";
 
 import { useApi, type Act, type Source } from "../api.ts";
-import { actTitle, formatDay, plural, roleName } from "../format.ts";
+import {
+  actTitle,
+  formatDay,
+  plural,
+  roleName,
+  targetName,
+} from "../format.ts";
 import { Link } from "../Link.tsx";
 import { placeName, PlacesContext } from "../places.ts";
 
@@ -33,10 +39,16 @@ export function ActRow({
         <Heading>
           {actTitle(act)}
           <span className="act-place">
+            {act.spot && `${act.spot}. `}
             {act.ubigeo ? placeName(places, act.ubigeo) : "Lugar no indicado"}
           </span>
         </Heading>
         <p>{act.summary}</p>
+        {act.target && (
+          <p className="act-method">
+            <b>Víctima:</b> {targetName(act.target)}
+          </p>
+        )}
         {act.method && (
           <p className="act-method">
             <b>Modalidad:</b> {act.method}

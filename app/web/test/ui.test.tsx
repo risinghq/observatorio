@@ -17,6 +17,8 @@ const ACT: Act = {
   summary: "Capturan a dos personas que cobraban cupos.",
   method: "Amenazas por WhatsApp",
   weapon: null,
+  target: "transporte",
+  spot: "Mercado Modelo",
   stories: 2,
   groups: [{ id: 1, name: "Los Pulpos", role: "autor" }],
 };
@@ -37,6 +39,7 @@ const PROFILE: Profile = {
   spellings: [{ id: 3, name: "Pulpos de Trujillo" }],
   places: [["130102", 1]],
   crimes: [["extorsion", 1]],
+  targets: [["transporte", 1]],
   months: [["2026-11", 1]],
   related: [{ id: 2, name: "La Nueva Jauría", acts: 1, rival: 1 }],
   acts: [{ ...ACT, role: "autor" }],
@@ -202,7 +205,7 @@ describe("web ui", () => {
     await until(() => expect(texts(".act h3")).toHaveLength(1));
     await until(() =>
       expect(texts(".act h3")[0]).toContain(
-        "El Porvenir, Trujillo, La Libertad",
+        "Mercado Modelo. El Porvenir, Trujillo, La Libertad",
       ),
     );
     expect(texts(".act-date")[0]).toContain("publicación");

@@ -7,6 +7,7 @@ import {
   CrimeSelect,
   PeriodSelect,
   PlaceSelect,
+  TargetSelect,
   type Change,
 } from "../Filters.tsx";
 import { formatCount, plural } from "../format.ts";
@@ -35,6 +36,7 @@ export function ActsPage({ query }: { query: Query }) {
       <h1>Hechos</h1>
       <div className="filters">
         <CrimeSelect query={query} change={change} />
+        <TargetSelect query={query} change={change} />
         <PlaceSelect query={query} change={change} />
         <PeriodSelect query={query} change={change} />
         <GroupSelect query={query} change={change} />

@@ -19,6 +19,8 @@ const incident: Incident = {
   summary: "Capturan a dos presuntos extorsionadores.",
   method: null,
   weapon: "granada",
+  target: "transporte",
+  spot: " ",
   groups: [{ name: "Los Ejemplos", role: "presunto_autor" }],
 };
 
@@ -78,6 +80,33 @@ test("crime stories become incidents, and a skipped story is asked again", async
   await reader.readNotes(reader.take(new Set()));
   expect(asked).toEqual([[1, 3], [3], [3]]);
   expect(status()[2]).toBe("3 failed 3");
+});
+
+test("a story read by an older version is read again and its incidents replaced", async () => {
+  const told = ["Primera lectura.", "Segunda lectura."];
+  const { db, reader } = corpus(async (notes) => {
+    const summary = told.shift()!;
+    return notes.map((n) => ({
+      id: n.id,
+      incidents: [{ ...incident, summary }],
+    }));
+  });
+  await reader.readNotes(reader.take(new Set()));
+  expect(reader.requeue()).toBe(0);
+  // Readings from before versions were kept have none.
+  db.query("UPDATE readings SET version = NULL WHERE article_id = 1").run();
+  expect(reader.requeue()).toBe(1);
+  await reader.readNotes(reader.take(new Set()));
+  expect(
+    db
+      .query(
+        "SELECT article_id, summary, count(name) names FROM incidents JOIN incident_groups ON incident_id = id GROUP BY id ORDER BY article_id",
+      )
+      .all(),
+  ).toEqual([
+    { article_id: 1, summary: "Segunda lectura.", names: 1 },
+    { article_id: 3, summary: "Primera lectura.", names: 1 },
+  ]);
 });
 
 test("a spent quota costs the stories no try", async () => {
