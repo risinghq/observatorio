@@ -44,7 +44,14 @@ function value(f: Figures | undefined, measure: Measure): number | null {
   return measure === "rate" ? f.rate : f.reports;
 }
 
-export default function MapPage({ initial }: { initial?: string }) {
+export default function MapPage({
+  initial,
+  place = "",
+}: {
+  initial?: string;
+  /** The code of the department, province or district the map opens on. */
+  place?: string;
+}) {
   const [base, setBase] = useState<Base | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +72,10 @@ export default function MapPage({ initial }: { initial?: string }) {
     ])
       .then(([index, population, districts]) => {
         setBase({ index, population, districts });
+        const chosen = districts.features.find(
+          (f) => f.properties?.ubigeo === place,
+        );
+        if (chosen) setPinned(chosen.properties as District);
         setModality((m) =>
           index.modalities.some((x) => x.name === m)
             ? m
@@ -78,7 +89,7 @@ export default function MapPage({ initial }: { initial?: string }) {
               "No se pudieron cargar los datos del mapa. Recarga la página.",
             ),
       );
-  }, []);
+  }, [place]);
 
   const file = base?.index.modalities.find((m) => m.name === modality)?.file;
   useEffect(() => {
@@ -251,6 +262,7 @@ export default function MapPage({ initial }: { initial?: string }) {
             districts={base.districts}
             colour={colour}
             selected={shown?.ubigeo ?? null}
+            focus={place.slice(0, 4)}
             onHover={setHovered}
             onPick={setPinned}
           />

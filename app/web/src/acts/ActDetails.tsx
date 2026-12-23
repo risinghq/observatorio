@@ -1,21 +1,26 @@
 import { peopleText } from "../../../src/news/labels.ts";
-import { useApi, type Act, type Source } from "../api.ts";
-import { formatDay, targetName } from "../format.ts";
-import { Link } from "../Link.tsx";
+import { useApi, type Act, type ActSources } from "../api.ts";
+import { targetName } from "../format.ts";
 import css from "./ActDetails.module.css";
+import { SourceList } from "./SourceList.tsx";
+import { Timeline } from "./Timeline.tsx";
+
+/** What a date without its day means, by `dated`. */
+const DATE_NOTES: Record<number, string> = {
+  0: "La noticia no dice el día: es la fecha de publicación",
+  2: "Las noticias solo dicen el mes",
+  3: "Las noticias solo dicen el año",
+};
 
 /** How the act went, and the stories that say so. */
 export function ActDetails({ act }: { act: Act }) {
-  const { data, error } = useApi<{ sources: Source[] }>(`/acts/${act.id}`);
+  const { data, error } = useApi<ActSources>(`/acts/${act.id}`);
   const facts = [
     ["Lugar", act.spot],
     ["Víctima", act.target && targetName(act.target)],
     ["Personas", peopleText(act.people)],
     ["Modalidad", act.method],
-    [
-      "Fecha",
-      !act.dated && "La noticia no dice el día: es la fecha de publicación",
-    ],
+    ["Fecha", DATE_NOTES[act.dated]],
   ].filter(([, value]) => value);
   return (
     <div className={css.details}>
@@ -31,22 +36,12 @@ export function ActDetails({ act }: { act: Act }) {
       )}
       {error && <p className="error">{error}</p>}
       {!data && !error && <p className="muted">Cargando noticias…</p>}
-      <ul className={css.sources}>
-        {data?.sources.map((s) => (
-          <li key={s.id}>
-            <Link to={{ page: "noticias", id: s.id }}>{s.title}</Link>
-            <p className="muted">
-              {s.outlet}, {formatDay(s.published)} ·{" "}
-              <a href={s.url} target="_blank" rel="noreferrer">
-                Ver en el medio
-              </a>
-            </p>
-            {s.quotes.map((quote) => (
-              <blockquote key={quote}>{quote}</blockquote>
-            ))}
-          </li>
+      {data &&
+        (data.steps.length > 1 ? (
+          <Timeline steps={data.steps} sources={data.sources} />
+        ) : (
+          <SourceList sources={data.sources} />
         ))}
-      </ul>
     </div>
   );
 }

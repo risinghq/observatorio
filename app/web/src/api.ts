@@ -13,7 +13,10 @@ export type Act = {
   crime: string;
   outcome: string;
   date: string;
-  /** 0 when no story gives the day, so `date` is the publication's. */
+  /**
+   * How much of the date the press gives: 1 the day, 2 the month, 3 the year,
+   * 0 nothing, so `date` is the publication's.
+   */
   dated: number;
   ubigeo: string | null;
   summary: string;
@@ -24,7 +27,21 @@ export type Act = {
   spot: string | null;
   people: People;
   stories: number;
+  /** The last arrest, seizure or sentence, when it came after the crime. */
+  moved: string | null;
   groups: GroupRef[];
+};
+
+/** One moment of a crime: the attack, an arrest, the trial. */
+export type Step = Pick<
+  Act,
+  "id" | "outcome" | "date" | "dated" | "summary" | "stories"
+>;
+
+export type ActSources = {
+  act: Act;
+  steps: Step[];
+  sources: (Source & { step: number })[];
 };
 
 export type Source = {
@@ -58,6 +75,8 @@ export type Summary = {
   total: number;
   /** The acts of the whole province when a district is chosen. */
   around: number;
+  /** Crimes from before the period with an arrest or a sentence inside it. */
+  moved: number;
   places: Count[];
   months: Count[];
   crimes: Count[];

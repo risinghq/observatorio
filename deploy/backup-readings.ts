@@ -7,7 +7,13 @@ const db = new Database(from);
 db.exec("PRAGMA busy_timeout = 10000");
 db.query("ATTACH ? AS copy").run(to);
 db.transaction(() => {
-  for (const table of ["incidents", "incident_groups", "groups"])
+  for (const table of [
+    "incidents",
+    "incident_groups",
+    "groups",
+    "crime_links",
+    "compared",
+  ])
     db.exec(`CREATE TABLE copy.${table} AS SELECT * FROM main.${table}`);
   db.exec(`CREATE TABLE copy.readings AS
     SELECT r.*, a.url FROM main.readings r JOIN main.articles a ON a.id = r.article_id

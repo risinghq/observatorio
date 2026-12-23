@@ -8,8 +8,9 @@ import { strFromU8, unzipSync } from "fflate";
 
 import { createApp } from "../src/api.ts";
 import { buildActs } from "../src/news/acts.ts";
-import type { Incident } from "../src/news/incidents.ts";
+import { OutOfQuota, type Incident } from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
+import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const district = (ubigeo: string, nombre: string, provincia: string) => ({
@@ -198,6 +199,115 @@ test("stories about one act become one act, and a later look-alike stays apart",
     ),
   ]);
   expect(cut[0].length).toBeLessThan(400);
+});
+
+test("a trial months later joins its crime, which keeps its date and place", async () => {
+  const { news, get } = site();
+  addStory(news, 5, "2026-09-10", {
+    outcome: "condena",
+    date: "2026-09-09",
+    summary:
+      "Condenan a los autores del ataque armado que dejó cuatro muertos en Río Seco.",
+  });
+  buildActs(news, PLACES);
+
+  const asked: number[][] = [];
+  const answers: Record<number, Partial<Verdict>> = {
+    1: {},
+    3: { ocurrio: "2024-05", mismo: [1] },
+    5: { mismo: [1], ocurrio: "2026-12" },
+  };
+  const matcher = new CrimeMatcher(news, async (questions) => {
+    asked.push(questions.map((q) => q.hecho.id).sort());
+    return questions.flatMap(({ hecho: { id } }) =>
+      answers[id] ? [{ id, mismo: [], ocurrio: null, ...answers[id] }] : [],
+    );
+  });
+  expect(await matcher.round()).toBe(3);
+  buildActs(news, PLACES);
+
+  const { act, steps, sources } = await get("/acts/5");
+  expect(act).toMatchObject({
+    id: 1,
+    outcome: "condena",
+    date: "2026-03-02",
+    ubigeo: "130102",
+    stories: 3,
+    moved: "2026-09-09",
+  });
+  expect(steps.map((s: any) => [s.date, s.outcome, s.stories])).toEqual([
+    ["2026-03-02", "captura", 2],
+    ["2026-09-09", "condena", 1],
+  ]);
+  expect(sources.map((s: any) => s.step)).toEqual([1, 1, 5]);
+  // The model may only choose among the acts it was shown.
+  const older = (await get("/acts/3")).act;
+  expect([older.id, older.date, older.dated]).toEqual([3, "2024-05-01", 2]);
+
+  const autumn = "from=2026-08-01&to=2026-10-31";
+  expect((await get(`/acts?${autumn}`)).acts).toEqual([]);
+  expect((await get(`/acts/summary?${autumn}`)).moved).toBe(1);
+  const { acts } = await get(`/acts?${autumn}&moved=1`);
+  expect(acts.map((a: any) => a.id)).toEqual([1]);
+
+  // The act the model skipped is asked about again, and no other.
+  answers[4] = {};
+  await matcher.round();
+  expect(asked).toEqual([[1, 3, 4, 5], [4]]);
+  expect(await matcher.round()).toBe(0);
+
+  // A story read again starts without the links of its old reading.
+  news.exec("DELETE FROM incidents WHERE id = 5");
+  buildActs(news, PLACES);
+  expect((await get("/acts/1")).act).toMatchObject({ stories: 2, moved: null });
+});
+
+test("two tellings of one day are one step, and give the day a later story omits", async () => {
+  const { news, get } = site();
+  addStory(news, 5, "2026-09-10", {
+    outcome: "investigacion",
+    date: "2024-05-28",
+    summary:
+      "Una granada estalló frente a la empresa que se negó a pagar cupos.",
+  });
+  addStory(news, 6, "2026-09-10", {
+    outcome: "investigacion",
+    date: "2024-05-28",
+    summary: "Indagan quién exigió cupos a una firma de transportes en Virú.",
+  });
+  const matcher = new CrimeMatcher(news, async (questions) =>
+    questions.map(({ hecho: { id } }) => ({
+      id,
+      mismo: id === 3 ? [5, 6] : [],
+      ocurrio: id === 3 ? "2024-05" : null,
+    })),
+  );
+  buildActs(news, PLACES);
+  await matcher.round();
+  buildActs(news, PLACES);
+
+  const { act, steps } = await get("/acts/3");
+  expect([act.date, act.dated, act.stories]).toEqual(["2024-05-28", 1, 3]);
+  expect(steps.map((s: any) => [s.date, s.stories])).toContainEqual([
+    "2024-05-28",
+    2,
+  ]);
+});
+
+test("a spent quota leaves the acts waiting for the comparison", async () => {
+  const { news } = site();
+  let spent = true;
+  const matcher = new CrimeMatcher(news, async (questions) => {
+    if (spent) throw new OutOfQuota();
+    return questions.map((q) => ({
+      id: q.hecho.id,
+      mismo: [],
+      ocurrio: null,
+    }));
+  });
+  await expect(matcher.round()).rejects.toThrow(OutOfQuota);
+  spent = false;
+  expect(await matcher.round()).toBe(3);
 });
 
 test("the ZIP holds the filtered acts and their original pages, linked", async () => {

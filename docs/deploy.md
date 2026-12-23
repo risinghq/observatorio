@@ -50,7 +50,8 @@ DB_PATH=~/.local/share/observatorio/accounts.db \
 The Drive folder `observatorio-backups` keeps:
 
 - `accounts` and `readings`, daily, for seven days. `readings` holds the
-  incidents, the groups and which story each reading came from.
+  incidents, the groups, which incidents tell one crime, and which story each
+  reading came from.
 - `news`, the whole file, from the last two Sundays.
 
 `pages.db` has no backup, because of its size. The collector can fetch the pages

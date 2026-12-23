@@ -16,6 +16,7 @@ export type Act = {
   spot: string | null;
   people: People;
   stories: number;
+  moved: string | null;
 };
 /** SQLite keeps the counts as JSON. */
 export type ActRow = Omit<Act, "people"> & { people: string | null };
@@ -43,6 +44,13 @@ export function firstDay({ days, from }: ActQuery): string | undefined {
   return new Date(start).toISOString().slice(0, 10);
 }
 
+/**
+ * The date a period speaks of: the crime's, or with `moved` the last arrest,
+ * seizure or sentence of an older one.
+ */
+export const periodColumn = (q: ActQuery) =>
+  q.moved ? "acts.moved" : "acts.date";
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -55,8 +63,12 @@ export function actFilter(q: ActQuery): Filter {
   if (q.place && /^\d+$/.test(q.place))
     add("acts.ubigeo GLOB ?", `${q.place}*`);
   const from = firstDay(q);
-  if (from) add("acts.date >= ?", from);
-  if (q.to) add("acts.date <= ?", q.to);
+  const when = periodColumn(q);
+  if (from) add(`${when} >= ?`, from);
+  if (q.to) add(`${when} <= ?`, q.to);
+  // The crimes of the period itself are in the plain list.
+  if (q.moved) add("acts.moved IS NOT NULL");
+  if (q.moved && from) add("acts.date < ?", from);
   if (q.group === "any") {
     add(
       `EXISTS (SELECT 1 FROM act_groups g JOIN groups ON groups.id = g.group_id

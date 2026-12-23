@@ -84,17 +84,39 @@ old incidents stay until the new ones replace them.
 
 ## From incidents to acts
 
-`app/src/news/acts.ts` rebuilds the `acts` table from the incidents every ten
-minutes. The pages read acts, never incidents.
+An act is one crime, however many stories tell it and however long the case goes
+on. `app/src/news/acts.ts` rebuilds the `acts` table from the incidents at least
+every ten minutes. The pages read acts, never incidents.
 
-- Incidents are one act when they fall within seven days, in the same
-  department, and their summaries share enough of their rare words. Two stories
-  that name different districts need a closer match than two that name the same
-  one.
+1. Words join the stories of one moment: the attack, an arrest, a hearing.
+   Incidents are one step when they fall within seven days, in the same
+   department, and their summaries share enough of their rare words. Two stories
+   that name different districts need a closer match than two that name the same
+   one. The steps are in `act_steps`.
+2. A model joins the steps of one crime. `same-crime.ts` finds the few acts that
+   may tell the same crime as a new one, by their words, place, groups and
+   deaths, and asks Haiku 5.5 which do. It can only choose among those. Its
+   answers are in `crime_links`, and `compared` holds the incidents asked about,
+   so an act is asked about once. A story read again loses both. The steps of
+   one crime with the same day and outcome then become one.
+
+What the act says of itself comes from `crime.ts`:
+
+- The date, place and summary come from the attack when a story tells it, never
+  from a later arrest elsewhere. `outcome` is the furthest the case got: a
+  sentence, then an arrest.
+- `dated` says how much of the date the press gives: 1 the day, 2 the month, 3
+  the year. More than half of the incidents have no date, because the story
+  never says the day. An act with nothing better takes the publication date and
+  has `dated = 0`.
+- `moved` is the day of the last arrest, seizure or sentence, when it came more
+  than seven days after the crime. The main screen lists these older cases apart
+  from the crimes of the period.
+
+The rest of the rebuild:
+
 - `places.ts` turns the place names into a ubigeo, at the finest level that is
   certain. It reads the map's `districts.geojson` ([series.md](series.md)).
-- More than half of the incidents have no date, because the story never says the
-  day. Their act takes the publication date and has `dated = 0`.
 - `group-names.ts` makes one group of the spellings that differ in case,
   accents, quotes, articles, plurals or letters that sound alike: "Los Chuckys"
   and "Los Chukis". "II" and "Nueva" keep groups apart. A name one typing slip
@@ -114,7 +136,8 @@ minutes. The pages read acts, never incidents.
 The host runs it as the service `observatorio-incidents`. It spends Claude
 subscriptions, not an API key. `--account` names a signed-in Claude Code config
 folder; repeat it to share the work, and each batch goes to the account with the
-emptiest week. `--parallel` sets how many batches run at once.
+emptiest week. `--parallel` sets how many batches run at once. The comparison of
+acts runs beside the reading and spends the same accounts.
 
 Every answer says how full the account's quota is, and `app/src/news/budget.ts`
 stops before it is spent:

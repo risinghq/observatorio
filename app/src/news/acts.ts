@@ -1,9 +1,11 @@
 import type { Database } from "bun:sqlite";
 
 import { addColumns } from "./columns.ts";
+import { describeCrime, mostUsed, type Telling } from "./crime.ts";
 import { calledGroup, groupKey } from "./group-names.ts";
-import { PEOPLE, type People } from "./incidents.ts";
 import { fold, type Places } from "./places.ts";
+import { createLinkTables, readCompared } from "./same-crime.ts";
+import { Sets } from "./sets.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS places (
@@ -23,15 +25,27 @@ CREATE TABLE IF NOT EXISTS acts (
   target TEXT,
   spot TEXT,
   people TEXT,
-  stories INTEGER NOT NULL
+  stories INTEGER NOT NULL,
+  moved TEXT
 );
 CREATE INDEX IF NOT EXISTS acts_date ON acts (date);
 CREATE INDEX IF NOT EXISTS acts_ubigeo ON acts (ubigeo);
 CREATE TABLE IF NOT EXISTS act_incidents (
   incident_id INTEGER PRIMARY KEY REFERENCES incidents (id),
-  act_id INTEGER NOT NULL
+  act_id INTEGER NOT NULL,
+  step_id INTEGER
 );
 CREATE INDEX IF NOT EXISTS act_incidents_act ON act_incidents (act_id);
+CREATE TABLE IF NOT EXISTS act_steps (
+  id INTEGER PRIMARY KEY,
+  act_id INTEGER NOT NULL,
+  outcome TEXT NOT NULL,
+  date TEXT NOT NULL,
+  dated INTEGER NOT NULL,
+  summary TEXT NOT NULL,
+  stories INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS act_steps_act ON act_steps (act_id);
 CREATE TABLE IF NOT EXISTS groups (
   id INTEGER PRIMARY KEY,
   key TEXT NOT NULL UNIQUE,
@@ -48,24 +62,11 @@ CREATE TABLE IF NOT EXISTS act_groups (
 CREATE INDEX IF NOT EXISTS act_groups_group ON act_groups (group_id);
 `;
 
-type Row = {
-  id: number;
-  article_id: number;
-  published: string;
-  crime: string;
-  outcome: string;
-  date: string | null;
+type Row = Omit<Telling, "ubigeo"> & {
   department: string | null;
   province: string | null;
-  district: string | null;
-  summary: string;
-  method: string | null;
-  weapon: string | null;
-  target: string | null;
-  spot: string | null;
-  people: string | null;
 };
-type Incident = Row & { ubigeo: string | null; day: number; words: string[] };
+type Incident = Telling & { day: number; words: string[] };
 
 const WINDOW_DAYS = 7;
 /** Weight of a word two summaries share, against all the words they use. */
@@ -112,7 +113,7 @@ function sameAct(a: Incident, b: Incident, weight: Map<string, number>) {
   return likeness(a, b, weight) >= needed;
 }
 
-/** Sets of incidents that tell the same act. */
+/** Sets of incidents that tell the same moment of a crime. */
 function cluster(incidents: Incident[]): Incident[][] {
   const uses = new Map<string, number>();
   for (const i of incidents)
@@ -120,15 +121,7 @@ function cluster(incidents: Incident[]): Incident[][] {
   const weight = new Map(
     [...uses].map(([w, n]) => [w, Math.log(1 + incidents.length / n)]),
   );
-  const parent = new Map(incidents.map((i) => [i.id, i.id]));
-  const root = (id: number): number => {
-    let at = id;
-    while (parent.get(at) !== at) {
-      parent.set(at, parent.get(parent.get(at)!)!);
-      at = parent.get(at)!;
-    }
-    return at;
-  };
+  const sets = new Sets();
   const byDepartment = Map.groupBy(
     incidents,
     (i) => i.ubigeo?.slice(0, 2) ?? "",
@@ -139,75 +132,41 @@ function cluster(incidents: Incident[]): Incident[][] {
       for (let j = at + 1; j < rows.length; j++) {
         const b = rows[j]!;
         if (b.day - a.day > WINDOW_DAYS) break;
-        if (!sameAct(a, b, weight)) continue;
-        const [x, y] = [root(a.id), root(b.id)];
-        parent.set(Math.max(x, y), Math.min(x, y));
+        if (sameAct(a, b, weight)) sets.join(a.id, b.id);
       }
     });
   }
-  return [...Map.groupBy(incidents, (i) => root(i.id)).values()];
+  return [...Map.groupBy(incidents, (i) => sets.root(i.id)).values()];
 }
 
-function mostUsed<T>(values: T[]): T {
-  const counts = new Map<T, number>();
-  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1])[0]![0];
-}
-
-/** Stories disagree on a count: most of them win, and the higher on a tie. */
-function countPeople(incidents: Incident[]): People {
-  const told = incidents.map((i) => JSON.parse(i.people ?? "{}") as People);
-  return Object.fromEntries(
-    PEOPLE.flatMap((part) => {
-      const counts = told.flatMap((p) => p[part] ?? []).sort((a, b) => b - a);
-      return counts.length ? [[part, mostUsed(counts)]] : [];
-    }),
-  );
-}
-
-function describe(incidents: Incident[]) {
-  const facts = (i: Incident) =>
-    [i.date, i.method, i.weapon, i.district].filter(Boolean).length;
-  const best = incidents.toSorted(
-    (a, b) => facts(b) - facts(a) || b.summary.length - a.summary.length,
-  )[0]!;
-  const dates = incidents.flatMap((i) => i.date ?? []).sort();
-  const places = incidents.flatMap((i) => i.ubigeo ?? []);
-  const finest = Math.max(0, ...places.map((p) => p.length));
-  const named = incidents.map((i) => i.crime).filter((c) => c !== "otro");
-  const targets = incidents.flatMap((i) => i.target ?? []);
-  const lines = targets.filter((t) => t !== "otro" && t !== "particular");
-  return {
-    id: Math.min(...incidents.map((i) => i.id)),
-    crime: named.length ? mostUsed(named) : "otro",
-    outcome: incidents.some((i) => i.outcome === "captura")
-      ? "captura"
-      : mostUsed(incidents.map((i) => i.outcome)),
-    date: dates.length
-      ? mostUsed(dates)
-      : incidents.map((i) => i.published).sort()[0]!,
-    dated: dates.length ? 1 : 0,
-    ubigeo: finest ? mostUsed(places.filter((p) => p.length === finest)) : null,
-    summary: best.summary,
-    method: best.method ?? incidents.find((i) => i.method)?.method ?? null,
-    weapon: best.weapon ?? incidents.find((i) => i.weapon)?.weapon ?? null,
-    // One story may say "un hombre" where another says "un transportista".
-    target: targets.length ? mostUsed(lines.length ? lines : targets) : null,
-    spot: best.spot ?? incidents.find((i) => i.spot)?.spot ?? null,
-    people: JSON.stringify(countPeople(incidents)),
-    stories: new Set(incidents.map((i) => i.article_id)).size,
-  };
+/** Puts the steps of one crime together, as the comparison linked them. */
+function joinSteps(steps: Incident[][], links: [number, number][]) {
+  const sets = new Sets();
+  for (const step of steps) for (const i of step) sets.join(step[0]!.id, i.id);
+  for (const [a, b] of links) sets.join(a, b);
+  return [...Map.groupBy(steps, ([first]) => sets.root(first!.id)).values()];
 }
 
 export function createActTables(db: Database) {
   db.exec(SCHEMA);
-  addColumns(db, "acts", { target: "TEXT", spot: "TEXT", people: "TEXT" });
+  addColumns(db, "acts", {
+    target: "TEXT",
+    spot: "TEXT",
+    people: "TEXT",
+    moved: "TEXT",
+  });
+  addColumns(db, "act_incidents", { step_id: "INTEGER" });
+  createLinkTables(db);
 }
 
+const named = (row: object) =>
+  Object.fromEntries(Object.entries(row).map(([k, v]) => [`$${k}`, v]));
+
 /**
- * Rebuilds the acts from the incidents: stories about one act become one row,
- * places become ubigeos and spellings become one group. An act takes the id of
- * its first incident and a group keeps its row, so links stay valid.
+ * Rebuilds the acts from the incidents: stories about one crime become one row
+ * with its steps, places become ubigeos and spellings become one group. An act
+ * takes the id of its first incident and a group keeps its row, so links stay
+ * valid.
  */
 export function buildActs(db: Database, places: Places): number {
   createActTables(db);
@@ -223,28 +182,36 @@ export function buildActs(db: Database, places: Places): number {
     day: day(r.date ?? r.published),
     words: words(r.summary),
   }));
-  const clusters = cluster(incidents);
+  const { links, happened } = readCompared(db);
+  const crimes = joinSteps(cluster(incidents), links);
   db.transaction(() => {
     db.exec(
-      "DELETE FROM acts; DELETE FROM act_incidents; DELETE FROM act_groups;",
+      "DELETE FROM acts; DELETE FROM act_steps; DELETE FROM act_incidents; DELETE FROM act_groups;",
     );
     const addAct = db.query(
-      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, target, spot, people, stories)
-       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $target, $spot, $people, $stories)`,
+      `INSERT INTO acts (id, crime, outcome, date, dated, ubigeo, summary, method, weapon, target, spot, people, stories, moved)
+       VALUES ($id, $crime, $outcome, $date, $dated, $ubigeo, $summary, $method, $weapon, $target, $spot, $people, $stories, $moved)`,
     );
-    const link = db.query("INSERT INTO act_incidents VALUES (?, ?)");
-    for (const told of clusters) {
-      const act = describe(told);
-      addAct.run(
-        Object.fromEntries(Object.entries(act).map(([k, v]) => [`$${k}`, v])),
-      );
-      for (const i of told) link.run(i.id, act.id);
+    const addStep = db.query(
+      `INSERT INTO act_steps (id, act_id, outcome, date, dated, summary, stories)
+       VALUES ($id, $act_id, $outcome, $date, $dated, $summary, $stories)`,
+    );
+    const link = db.query(
+      "INSERT INTO act_incidents (incident_id, act_id, step_id) VALUES (?, ?, ?)",
+    );
+    for (const told of crimes) {
+      const { act, steps } = describeCrime(told, happened);
+      addAct.run(named(act));
+      for (const { told: telling, ...step } of steps) {
+        addStep.run(named({ ...step, act_id: act.id }));
+        for (const i of telling) link.run(i.id, act.id, step.id);
+      }
     }
     linkGroups(db);
     const name = db.query("INSERT OR REPLACE INTO places VALUES (?, ?)");
     for (const p of places.spelled(incidents)) name.run(...p);
   })();
-  return clusters.length;
+  return crimes.length;
 }
 
 /**

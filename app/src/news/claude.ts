@@ -13,7 +13,7 @@ type Window = { utilization: number; resetsAt: number };
 type Result = {
   type: "result";
   result?: string;
-  structured_output?: { stories: Reading[] };
+  structured_output?: unknown;
 };
 type Event =
   | Result
@@ -50,13 +50,42 @@ function parse(out: string): { result?: Result; usage?: Usage } {
   return found;
 }
 
+/** One question to a model, answered in the shape of the schema. */
+export type Ask = <T>(question: {
+  model: string;
+  system: string;
+  schema: object;
+  prompt: string;
+  /** What the prompt is about. The session reads it as JSON. */
+  input: unknown;
+}) => Promise<T>;
+
+export const claudeReader =
+  (ask: Ask): Reader =>
+  async (notes, model) =>
+    (
+      await ask<{ stories: Reading[] }>({
+        model,
+        system: READING_PROMPT,
+        schema: READING_SCHEMA,
+        prompt: "Extrae los hechos de cada nota de la entrada estándar.",
+        input: notes,
+      })
+    ).stories;
+
 /**
- * Reads notes with a Claude Code session on an account the budget picks; an
- * account is its CLAUDE_CONFIG_DIR. The session has no tools, MCP servers or
- * settings, so nothing a note says can act on the host.
+ * Asks in a Claude Code session on an account the budget picks; an account is
+ * its CLAUDE_CONFIG_DIR. The session has no tools, MCP servers or settings, so
+ * nothing a note says can act on the host.
  */
-export function claudeReader(bin: string, cwd: string, budget: Budget): Reader {
-  return async (notes, model) => {
+export function claude(bin: string, cwd: string, budget: Budget): Ask {
+  return async <T>({
+    model,
+    system,
+    schema,
+    prompt,
+    input,
+  }: Parameters<Ask>[0]) => {
     const account = budget.pick();
     if (!account) throw new OutOfQuota("every account is at its ceiling");
     const proc = Bun.spawn(
@@ -77,15 +106,15 @@ export function claudeReader(bin: string, cwd: string, budget: Budget): Reader {
         "--setting-sources",
         "",
         "--system-prompt",
-        READING_PROMPT,
+        system,
         "--json-schema",
-        JSON.stringify(READING_SCHEMA),
-        "Extrae los hechos de cada nota de la entrada estándar.",
+        JSON.stringify(schema),
+        prompt,
       ],
       {
         cwd,
         env: { ...process.env, CLAUDE_CONFIG_DIR: account },
-        stdin: new Blob([JSON.stringify(notes)]),
+        stdin: new Blob([JSON.stringify(input)]),
         stdout: "pipe",
         stderr: "pipe",
         timeout: TIMEOUT,
@@ -107,6 +136,6 @@ export function claudeReader(bin: string, cwd: string, budget: Budget): Reader {
       }
       throw new Error(`claude: ${why}`);
     }
-    return result.structured_output.stories;
+    return result.structured_output as T;
   };
 }

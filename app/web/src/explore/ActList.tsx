@@ -1,12 +1,15 @@
 import { ActRow } from "../acts/ActRow.tsx";
 import { usePages, type Act } from "../api.ts";
-import { formatDay } from "../format.ts";
+import { formatDay, formatWhen } from "../format.ts";
 import { dayAgo } from "../period.ts";
 import { queryString, type Query } from "../router.ts";
 import css from "./ActList.module.css";
 import { Paged } from "./Paged.tsx";
 
-/** The acts, newest first, under the day of each. */
+/**
+ * The acts, newest first, under the day of each. Older crimes that moved are
+ * under the day of the arrest or sentence, and their rows give the crime's.
+ */
 export function ActList({
   query,
   onClear,
@@ -21,7 +24,12 @@ export function ActList({
   const last = list.pages.at(-1);
   const days = Map.groupBy(
     list.pages.flatMap((p) => p.acts),
-    (a) => a.date.slice(0, 10),
+    (a) =>
+      query.moved && a.moved
+        ? dayName(a.moved)
+        : a.dated > 1
+          ? formatWhen(a)
+          : dayName(a.date),
   );
   return (
     <Paged
@@ -42,9 +50,14 @@ export function ActList({
     >
       {[...days].map(([day, acts]) => (
         <section key={day} className={css.day}>
-          <h2 className={css.name}>{dayName(day)}</h2>
+          <h2 className={css.name}>{day}</h2>
           {acts.map((a) => (
-            <ActRow key={a.id} act={a} within={query.place} />
+            <ActRow
+              key={a.id}
+              act={a}
+              within={query.place}
+              dated={!!query.moved}
+            />
           ))}
         </section>
       ))}
@@ -52,5 +65,8 @@ export function ActList({
   );
 }
 
-const dayName = (day: string): string =>
-  day === dayAgo(0) ? "Hoy" : day === dayAgo(1) ? "Ayer" : formatDay(day);
+function dayName(date: string): string {
+  const day = date.slice(0, 10);
+  if (day === dayAgo(0)) return "Hoy";
+  return day === dayAgo(1) ? "Ayer" : formatDay(day);
+}

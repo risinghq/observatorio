@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 
 import type { Act } from "../api.ts";
-import { actTitle, formatDay } from "../format.ts";
+import { actTitle, formatWhen } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { placeName, PlacesContext } from "../places.ts";
 import { ActDetails } from "./ActDetails.tsx";
@@ -39,7 +39,7 @@ export function ActRow({
             {act.ubigeo
               ? placeName(places, act.ubigeo, within)
               : "Lugar no indicado"}
-            {dated && `, ${formatDay(act.date)}`}
+            {dated && `, ${formatWhen(act)}`}
           </span>
         </button>
       </h3>

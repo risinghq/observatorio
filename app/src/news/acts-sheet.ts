@@ -12,7 +12,8 @@ import {
 const COLUMNS: [string, number][] = [
   ["N.º de hecho", 12],
   ["Fecha", 12],
-  ["Fecha exacta", 12],
+  ["Fecha exacta", 24],
+  ["Última captura, incautación o condena posterior", 24],
   ["Delito", 20],
   ["Hecho", 14],
   ["Departamento", 16],
@@ -29,6 +30,9 @@ const COLUMNS: [string, number][] = [
   ["Noticias", 9],
   ["Fuentes", 80],
 ];
+
+/** How much of the date the press gives, by `dated`. */
+const EXACT = ["No, es la de publicación", "Sí", "Solo el mes", "Solo el año"];
 
 const STORY_COLUMNS: [string, number][] = [
   ["N.º de hecho", 12],
@@ -75,7 +79,8 @@ export function actsWorkbook(
       rows: acts.map((a): Cell[] => [
         a.id,
         a.date,
-        a.dated ? "Sí" : "No, es la de publicación",
+        EXACT[a.dated],
+        a.moved,
         name(CRIME_NAMES, a.crime),
         name(OUTCOME_NAMES, a.outcome),
         place(a.ubigeo, 2),

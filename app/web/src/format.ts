@@ -13,11 +13,24 @@ const DAY = new Intl.DateTimeFormat("es-PE", {
   year: "numeric",
   timeZone: "UTC",
 });
+const MONTH = new Intl.DateTimeFormat("es-PE", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 export const formatCount = (n: number): string => NUMBER.format(n);
 
 export const formatDay = (iso: string): string =>
   DAY.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+
+/** The date of an act, with no more detail than the press gives. */
+export const formatWhen = ({ date, dated }: Pick<Act, "date" | "dated">) =>
+  dated === 3
+    ? date.slice(0, 4)
+    : dated === 2
+      ? MONTH.format(new Date(date))
+      : formatDay(date);
 
 export const plural = (n: number, one: string, many: string): string =>
   `${formatCount(n)} ${n === 1 ? one : many}`;
@@ -27,12 +40,13 @@ const named = (names: Record<string, string>, code: string) =>
 export const crimeName = (code: string): string => named(CRIME_NAMES, code);
 export const roleName = (code: string): string => named(ROLE_NAMES, code);
 export const targetName = (code: string): string => named(TARGET_NAMES, code);
+export const outcomeName = (code: string): string => named(OUTCOME_NAMES, code);
 
 /** "Extorsión, captura": the crime, then what the story reports about it. */
 export const actTitle = (act: Act): string =>
   act.outcome === "otro"
     ? crimeName(act.crime)
-    : `${crimeName(act.crime)}, ${named(OUTCOME_NAMES, act.outcome).toLowerCase()}`;
+    : `${crimeName(act.crime)}, ${outcomeName(act.outcome).toLowerCase()}`;
 
 export const countList = (
   counts: Count[],
