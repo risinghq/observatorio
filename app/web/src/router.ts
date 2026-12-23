@@ -3,32 +3,28 @@ import { createContext, useCallback, useEffect, useState } from "react";
 // Every screen, with its filters, has a URL: a link in a report or a chat opens
 // the same view, and the browser's back button steps back through it.
 
-export const PAGES = [
-  "grupos",
-  "hechos",
-  "buscar",
-  "noticias",
-  "mapa",
-  "usuarios",
-] as const;
-export type Page = (typeof PAGES)[number];
+/** "inicio" holds the lists; "hechos" and "noticias" are one act or story. */
+export type Page = "inicio" | "hechos" | "noticias" | "mapa" | "usuarios";
 
 export type Query = Record<string, string>;
 export type Place = { page: Page; id?: number; query?: Query };
 
-export type Go = (place: Place, how?: "push" | "replace") => void;
+export type Go = (place: Place) => void;
 
-const WITH_ID = new Set<Page>(["grupos", "hechos", "noticias"]);
-
+/**
+ * The place an address names. Groups, acts and the search had pages of their
+ * own once, and a saved link to one opens the same filters here.
+ */
 export function parsePlace(pathname: string, search: string): Place {
-  const [name, id] = pathname.split("/").filter(Boolean);
-  const page = PAGES.find((p) => p === name) ?? "grupos";
-  if (WITH_ID.has(page) && id && /^[1-9]\d*$/.test(id))
-    return { page, id: Number(id) };
-  const query = Object.fromEntries(new URLSearchParams(search));
-  const place: Place = { page: page === "noticias" ? "buscar" : page };
-  if (Object.keys(query).length) place.query = query;
-  return place;
+  const [name, last] = pathname.split("/").filter(Boolean);
+  const id = last && /^[1-9]\d*$/.test(last) ? Number(last) : undefined;
+  if (id && (name === "hechos" || name === "noticias"))
+    return { page: name, id };
+  const query: Query = Object.fromEntries(new URLSearchParams(search));
+  if (id && name === "grupos") query.group = String(id);
+  if (name === "buscar" && query.q) query.ver = "noticias";
+  const page = name === "mapa" || name === "usuarios" ? name : "inicio";
+  return Object.keys(query).length ? { page, query } : { page };
 }
 
 /** The query as a string with its leading "?", without the empty values. */
@@ -41,7 +37,7 @@ export function queryString(query: Record<string, string | undefined>): string {
 
 export function placeUrl({ page, id, query = {} }: Place): string {
   if (id) return `/${page}/${id}`;
-  return (page === "grupos" ? "/" : `/${page}`) + queryString(query);
+  return (page === "inicio" ? "/" : `/${page}`) + queryString(query);
 }
 
 function current(): Place {
@@ -58,16 +54,12 @@ export function usePlace(): [Place, Go] {
     return () => window.removeEventListener("popstate", back);
   }, []);
 
-  const go = useCallback<Go>((next, how = "push") => {
+  const go = useCallback<Go>((next) => {
     const url = placeUrl(next);
-    if (how === "replace") {
-      history.replaceState(null, "", url);
-    } else {
-      if (url !== window.location.pathname + window.location.search)
-        history.pushState(null, "", url);
-      window.scrollTo(0, 0);
-    }
-    setPlace(next);
+    if (url !== window.location.pathname + window.location.search)
+      history.pushState(null, "", url);
+    window.scrollTo(0, 0);
+    setPlace(current());
   }, []);
 
   return [place, go];

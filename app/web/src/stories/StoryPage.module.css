@@ -1,0 +1,16 @@
+.page {
+  display: grid;
+  gap: var(--space-8);
+  max-width: 44rem;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.text {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}

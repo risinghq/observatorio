@@ -1,0 +1,8 @@
+.list[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.more {
+  display: block;
+  margin: var(--space-4) auto;
+}

@@ -31,7 +31,7 @@ files `news.db`, `pages.db` and `accounts.db`, and the folder `series`.
 3. Restore the files from a backup, or start without them.
 4. Write `TUNNEL_TOKEN=...` to `~/.config/observatorio/prod.env`, mode 600.
 5. Run `loginctl enable-linger`, then `repo/deploy/deploy.sh`.
-6. Run `systemctl --user start observatorio-series` for the Denuncias page.
+6. Run `systemctl --user start observatorio-series` for the official reports.
 
 ## Give someone access
 

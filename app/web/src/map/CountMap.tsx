@@ -10,10 +10,15 @@ import {
 
 import type { Count } from "../api.ts";
 import { plural } from "../format.ts";
-import { placeName, PlacesContext } from "../places.ts";
-import { breaks, NONE, RAMP, rampColour } from "./data.ts";
+import {
+  areaCounts,
+  placeInView,
+  placeName,
+  PlacesContext,
+} from "../places.ts";
+import css from "./CountMap.module.css";
+import { breaks, RAMP, rampColour } from "./data.ts";
 import type { District } from "./DistrictMap.tsx";
-import { Ramp } from "./Ramp.tsx";
 import { getSeries } from "./series.ts";
 
 const DistrictMap = lazy(() => import("./DistrictMap.tsx"));
@@ -61,27 +66,20 @@ export function CountMap({
       .catch(() => setFailed(true));
   }, []);
 
-  const inView = place.slice(0, 4);
+  const inView = placeInView(place);
   const digits = inView.length + 2;
-  const areas = useMemo(() => {
-    const sums = new Map<string, number>();
-    for (const [code, n] of counts ?? []) {
-      if (code.length < digits || !code.startsWith(inView)) continue;
-      const area = code.slice(0, digits);
-      sums.set(area, (sums.get(area) ?? 0) + n);
-    }
-    return sums;
-  }, [counts, digits, inView]);
-  const cuts = useMemo(() => breaks([...areas.values()], RAMP.length), [areas]);
-  const colour = useMemo(
-    () =>
-      counts &&
-      ((ubigeo: string) =>
-        ubigeo.startsWith(inView)
-          ? rampColour(areas.get(ubigeo.slice(0, digits)) ?? 0, cuts)
-          : OUTSIDE),
-    [counts, areas, cuts, digits, inView],
+  const areas = useMemo(
+    () => new Map(areaCounts(counts ?? [], place)),
+    [counts, place],
   );
+  const colour = useMemo(() => {
+    if (!counts) return null;
+    const cuts = breaks([...areas.values()], RAMP.length);
+    return (ubigeo: string) =>
+      ubigeo.startsWith(inView)
+        ? rampColour(areas.get(ubigeo.slice(0, digits)) ?? 0, cuts)
+        : OUTSIDE;
+  }, [counts, areas, digits, inView]);
 
   if (failed)
     return (
@@ -91,42 +89,45 @@ export function CountMap({
   const area = hovered?.ubigeo.startsWith(inView)
     ? hovered.ubigeo.slice(0, digits)
     : null;
-  const placed = [...areas.values()].reduce((a, b) => a + b, 0);
-  const unplaced = total - placed;
+  const unplaced = total - [...areas.values()].reduce((a, b) => a + b, 0);
   return (
-    <figure className="count-map">
-      {districts ? (
-        <Suspense fallback={<div className="map-canvas" />}>
-          <DistrictMap
-            districts={districts}
-            colour={colour}
-            selected={place.length === 6 ? place : null}
-            focus={inView}
-            onHover={setHovered}
-            onPick={(d) =>
-              onPick(
-                d?.ubigeo.slice(0, d.ubigeo.startsWith(inView) ? digits : 2) ??
-                  "",
-              )
-            }
-          />
-        </Suspense>
-      ) : (
-        <div className="map-canvas" />
-      )}
-      <figcaption>
-        <p className="count-map-area">
+    <figure className={css.map}>
+      <div className={css.frame}>
+        {!districts && <p className="muted">Cargando el mapa</p>}
+        {districts && (
+          <Suspense>
+            <DistrictMap
+              districts={districts}
+              colour={colour}
+              selected={place.length === 6 ? place : null}
+              focus={inView}
+              faint={digits < 6}
+              onHover={setHovered}
+              onPick={(d) =>
+                onPick(
+                  d?.ubigeo.slice(
+                    0,
+                    d.ubigeo.startsWith(inView) ? digits : 2,
+                  ) ?? "",
+                )
+              }
+            />
+          </Suspense>
+        )}
+      </div>
+      <figcaption className={css.caption}>
+        <p>
           {area
-            ? `${placeName(places, area)}: ${plural(areas.get(area) ?? 0, "hecho", "hechos")}`
-            : `Toca ${digits === 4 ? "una" : "un"} ${LEVELS[digits]} para filtrar.`}
+            ? `${placeName(places, area, area)}: ${plural(areas.get(area) ?? 0, "hecho", "hechos")}`
+            : `Toca ${digits === 4 ? "una" : "un"} ${LEVELS[digits]}`}
         </p>
-        <ul className="legend" aria-label="Hechos por color">
-          <Ramp cuts={cuts} format={String} first="1" />
-          <li>
-            <i style={{ background: NONE }} />
-            Ninguno
-          </li>
-        </ul>
+        <p className={css.scale}>
+          Menos
+          {RAMP.map((c) => (
+            <i key={c} style={{ background: c }} />
+          ))}
+          Más
+        </p>
         {counts && unplaced > 0 && (
           <p className="muted">
             {plural(
@@ -134,7 +135,7 @@ export function CountMap({
               "hecho no está en el mapa",
               "hechos no están en el mapa",
             )}
-            : la noticia no dice el {LEVELS[digits]}.
+            : la noticia no dice {digits === 4 ? "la" : "el"} {LEVELS[digits]}.
           </p>
         )}
       </figcaption>

@@ -1,5 +1,4 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import "./map.css";
 
 import type { FeatureCollection, Position } from "geojson";
 import {
@@ -13,6 +12,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 
 import { NONE } from "./data.ts";
+import css from "./DistrictMap.module.css";
 
 export type District = {
   ubigeo: string;
@@ -56,6 +56,8 @@ export default function DistrictMap(props: {
   selected: string | null;
   /** The code of the place in view, or "" for the country. */
   focus?: string;
+  /** Fades the borders when a colour covers more than one district. */
+  faint?: boolean;
   onHover: (d: District | null) => void;
   onPick: (d: District | null) => void;
 }) {
@@ -146,7 +148,13 @@ export default function DistrictMap(props: {
     };
   }, []);
 
-  const { districts, colour, focus = "" } = props;
+  const { districts, colour, focus = "", faint = false } = props;
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    m.setPaintProperty("borde", "line-opacity", faint ? 0.25 : 1);
+  }, [ready, faint]);
+
   useEffect(() => {
     const m = map.current;
     if (!ready || !m || !colour) return;
@@ -173,6 +181,6 @@ export default function DistrictMap(props: {
   }, [ready, props.selected]);
 
   return (
-    <section ref={box} className="map-canvas" aria-label="Mapa de distritos" />
+    <section ref={box} className={css.canvas} aria-label="Mapa de distritos" />
   );
 }

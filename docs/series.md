@@ -1,6 +1,6 @@
 # Map series
 
-The **Denuncias** page shades police reports by district. It reads static files
+**Denuncias oficiales** shades police reports by district. It reads static files
 that `pipelines/series` builds. The app does not compute series or store report
 rows in the database.
 

@@ -37,7 +37,7 @@ with the time of the copy and its SHA-256. A story read from the WordPress API,
 or stored before pages were kept, has only its text. When it has crime words,
 the collector asks for its page too, up to 250 in a pass.
 
-An analyst downloads one page from its story, or a ZIP from Hechos: the Excel
+An analyst downloads one page from its story, or a ZIP from Descargar: the Excel
 file and up to 5,000 pages, which its sheet "Noticias" links. A page opens
 offline with its text, but its images and styles stay on the outlet's site.
 

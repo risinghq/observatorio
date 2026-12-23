@@ -1,0 +1,9 @@
+.page {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 44rem;
+}
+
+.when {
+  color: var(--ink-2);
+}

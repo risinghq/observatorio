@@ -1,0 +1,14 @@
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+/* Above the row's own press area. */
+.groups a {
+  position: relative;
+  display: inline-block;
+  padding-block: 3px;
+  font-weight: 600;
+}

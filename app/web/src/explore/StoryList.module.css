@@ -1,0 +1,16 @@
+.hit {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 44rem;
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.title a {
+  display: inline-block;
+  padding-block: 2px;
+}
+
+.title {
+  font-size: var(--text-base);
+}

@@ -1,0 +1,59 @@
+.act {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.act:not(.open):hover {
+  background: var(--surface-chosen);
+}
+
+.open {
+  background: var(--surface-raised);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-align: start;
+}
+
+/* The whole closed row opens it. An open one leaves its text to be selected. */
+.act:not(.open) .head::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.place {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.summary {
+  max-width: 44rem;
+  text-wrap: pretty;
+}
+
+.act:not(.open) .summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.link {
+  font-size: var(--text-sm);
+}

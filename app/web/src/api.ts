@@ -37,35 +37,39 @@ export type Source = {
   quotes: string[];
 };
 
-export type Summary = {
-  total: number;
-  places: Count[];
-  months: Count[];
-  crimes: Count[];
-};
-
+/** A group within some acts. */
 export type Group = {
   id: number;
   name: string;
+  /** The acts the press says it did. */
   acts: number;
+  /** The acts where it appears otherwise. */
   mentions: number;
-  first: string;
+  /** The acts where it, or another group, is somebody's rival. */
+  rival: number;
   last: string;
-  crimes: Count[];
-  places: Count[];
+  /** Its most frequent crime and province. */
+  crime: string;
+  place: string | null;
 };
 
-export type Profile = {
+/** Counts over the filtered acts. Each list leaves its own filter out. */
+export type Summary = {
+  total: number;
+  /** The acts of the whole province when a district is chosen. */
+  around: number;
+  places: Count[];
+  months: Count[];
+  crimes: Count[];
+  targets: Count[];
+  groups: Group[];
+};
+
+export type GroupInfo = {
   group: { id: number; name: string; hidden: number };
   spellings: { id: number; name: string }[];
   /** Groups that may be this one under another spelling. */
   similar: number[];
-  places: Count[];
-  crimes: Count[];
-  targets: Count[];
-  months: Count[];
-  related: { id: number; name: string; acts: number; rival: number }[];
-  acts: (Act & { role: string })[];
 };
 
 export type Status = {
@@ -120,8 +124,58 @@ export function useApi<T>(path: string | null): Loaded<T> {
   const reload = useCallback(() => setTurn((n) => n + 1), []);
   return {
     data: path ? state.data : null,
-    error: state.error,
+    error: path ? state.error : null,
     loading: path !== null && state.path !== path,
     reload,
+  };
+}
+
+/**
+ * Reads a list one page at a time. The last list stays while the first page of
+ * another path loads.
+ */
+export function usePages<T>(path: string) {
+  const [asked, setAsked] = useState({ path, count: 1 });
+  const [loaded, setLoaded] = useState<{
+    path: string;
+    pages: T[];
+    error: string | null;
+  }>({ path: "", pages: [], error: null });
+  const current = loaded.path === path;
+  const wanted = asked.path === path ? asked.count : 1;
+  const have = current ? loaded.pages.length : 0;
+
+  useEffect(() => {
+    if (have >= wanted) return;
+    let live = true;
+    request<T>(`${path}${path.includes("?") ? "&" : "?"}page=${have}`)
+      .then(
+        (page) =>
+          live &&
+          setLoaded((l) => ({
+            path,
+            pages: have ? [...l.pages, page] : [page],
+            error: null,
+          })),
+      )
+      .catch(
+        (err: Error) =>
+          live &&
+          setLoaded((l) => ({
+            path,
+            pages: have ? l.pages : [],
+            error: err.message,
+          })),
+      );
+    return () => {
+      live = false;
+    };
+  }, [path, have, wanted]);
+
+  return {
+    pages: loaded.pages,
+    error: current ? loaded.error : null,
+    loading: have < wanted && !(current && loaded.error),
+    more: () => setAsked({ path, count: have + 1 }),
   };
 }

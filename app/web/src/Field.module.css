@@ -1,0 +1,7 @@
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}

@@ -1,0 +1,45 @@
+.menu {
+  position: relative;
+}
+
+.menu > button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface-raised);
+}
+
+.menu > button {
+  min-height: 2.5rem;
+}
+
+.panel {
+  position: absolute;
+  z-index: var(--z-overlay);
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-1));
+  display: grid;
+  width: max-content;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+.panel > a,
+.panel > button {
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: start;
+  text-decoration: none;
+}
+
+.panel > a:hover,
+.panel > button:hover {
+  background: var(--surface-chosen);
+}

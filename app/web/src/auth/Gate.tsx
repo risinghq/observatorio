@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import "./auth.css";
+import css from "./Gate.module.css";
 import {
   passkeysSupported,
   registerPasskey,
@@ -115,7 +115,7 @@ function useAction(action: () => Promise<void>) {
 
 function Unsupported() {
   return (
-    <p className="auth-error" role="alert">
+    <p className="error" role="alert">
       Este navegador no puede usar llaves de acceso. Abre el observatorio en
       Chrome, Safari, Edge o Firefox actualizados.
     </p>
@@ -125,7 +125,7 @@ function Unsupported() {
 function ErrorLine({ error }: { error: string | null }) {
   return (
     error && (
-      <p className="auth-error" role="alert">
+      <p className="error" role="alert">
         {error}
       </p>
     )
@@ -138,20 +138,25 @@ function Login({ onDone }: { onDone: (user: User) => void }) {
   );
 
   return (
-    <div className="auth">
+    <div className={css.card}>
       <h1>Observatorio</h1>
       <p>Entra con la llave de acceso que creaste con tu invitación.</p>
       {passkeysSupported() ? (
         <>
           <ErrorLine error={error} />
-          <button type="button" onClick={run} disabled={busy}>
+          <button
+            type="button"
+            className="primary"
+            onClick={run}
+            disabled={busy}
+          >
             {busy ? "Esperando a tu dispositivo…" : "Entrar"}
           </button>
         </>
       ) : (
         <Unsupported />
       )}
-      <p className="auth-hint">
+      <p className="muted">
         ¿Es un dispositivo nuevo? Pide un enlace a quien administra el
         observatorio.
       </p>
@@ -183,13 +188,13 @@ function Invite({
 
   if (invalid) {
     return (
-      <div className="auth">
+      <div className={css.card}>
         <h1>Observatorio</h1>
         <p>
           Este enlace ya no sirve. Pide uno nuevo a quien administra el
           observatorio.
         </p>
-        <button type="button" onClick={onLogin}>
+        <button type="button" className="primary" onClick={onLogin}>
           Ir a entrar
         </button>
       </div>
@@ -198,17 +203,22 @@ function Invite({
   if (!email) return null;
 
   return (
-    <div className="auth">
+    <div className={css.card}>
       <h1>Crea tu llave de acceso</h1>
       <p>
         Tu teléfono o tu computadora la guardan, y con ella entrarás desde
         ahora. No hay contraseña.
       </p>
-      <p className="auth-hint">Para {email}. El enlace sirve una vez.</p>
+      <p className="muted">Para {email}. El enlace sirve una vez.</p>
       {passkeysSupported() ? (
         <>
           <ErrorLine error={error} />
-          <button type="button" onClick={run} disabled={busy}>
+          <button
+            type="button"
+            className="primary"
+            onClick={run}
+            disabled={busy}
+          >
             {busy ? "Esperando a tu dispositivo…" : "Crear y entrar"}
           </button>
         </>

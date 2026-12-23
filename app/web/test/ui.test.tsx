@@ -1,9 +1,11 @@
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
 
-import type { Act, Group, Profile } from "../src/api.ts";
+import type { Act, Group, GroupInfo, Summary } from "../src/api.ts";
 import { App } from "../src/App.tsx";
 import type { Role } from "../src/auth/session.ts";
+import "../src/styles.css";
 
 type Req = { method: string; url: string; body?: unknown };
 
@@ -24,27 +26,40 @@ const ACT: Act = {
   groups: [{ id: 1, name: "Los Pulpos", role: "autor" }],
 };
 
-const group = (id: number, name: string, last: string): Group => ({
+const group = (id: number, name: string): Group => ({
   id,
   name,
   acts: 10 - id,
   mentions: 1,
-  first: "2025-01-02",
-  last,
-  crimes: [["extorsion", 3]],
-  places: [["130102", 3]],
+  rival: id - 1,
+  last: "2026-11-20",
+  crime: "extorsion",
+  place: "1301",
 });
+const GROUPS = [group(1, "Los Pulpos"), group(2, "La Nueva Jauría")];
 
-const PROFILE: Profile = {
+const INFO: GroupInfo = {
   group: { id: 1, name: "Los Pulpos", hidden: 0 },
   spellings: [{ id: 3, name: "Pulpos de Trujillo" }],
   similar: [2],
+};
+
+const SUMMARY: Summary = {
+  total: 1,
+  around: 1,
   places: [["130102", 1]],
+  months: [["2026-11", 1]],
   crimes: [["extorsion", 1]],
   targets: [["transporte", 1]],
-  months: [["2026-11", 1]],
-  related: [{ id: 2, name: "La Nueva Jauría", acts: 1, rival: 1 }],
-  acts: [{ ...ACT, role: "autor" }],
+  groups: GROUPS,
+};
+
+const SOURCE = {
+  id: 8,
+  url: "https://diario.example/nota",
+  outlet: "Diario",
+  title: "Caen dos por cupos",
+  published: "2026-11-20",
 };
 
 // The outlines of the map are left out, so no test needs WebGL.
@@ -60,49 +75,34 @@ const ANSWERS: [RegExp, unknown][] = [
       ],
     },
   ],
-  [
-    /^\/groups(\?|$)/,
-    {
-      groups: [
-        group(1, "Los Pulpos", "2026-10-01"),
-        group(2, "La Nueva Jauría", "2026-12-01"),
-      ],
-    },
-  ],
-  [/^\/groups\/\d+$/, PROFILE],
-  [
-    /^\/acts\/summary/,
-    {
-      total: 1,
-      places: [["130102", 1]],
-      months: [["2026-11", 1]],
-      crimes: [["extorsion", 1]],
-    },
-  ],
+  [/^\/groups$/, { groups: GROUPS }],
+  [/^\/groups\/\d+$/, INFO],
+  [/^\/acts\/summary/, SUMMARY],
   [
     /^\/acts\/5$/,
     {
       act: ACT,
-      sources: [
-        {
-          id: 8,
-          url: "https://diario.example/nota",
-          outlet: "Diario",
-          title: "Caen dos por cupos",
-          published: "2026-11-20",
-          quotes: ["Serían de la banda «Los Pulpos»."],
-        },
-      ],
+      sources: [{ ...SOURCE, quotes: ["Serían de la banda «Los Pulpos»."] }],
     },
   ],
   [/^\/acts/, { acts: [ACT], page: 50 }],
+  [
+    /^\/stories\?/,
+    {
+      total: 1,
+      stories: [
+        { ...SOURCE, snippet: "cobraban \u0002cupos\u0003 a choferes" },
+      ],
+    },
+  ],
 ];
 
 let requests: Req[];
 let root: Root;
 let el: HTMLElement;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await page.viewport(1440, 900);
   requests = [];
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -137,126 +137,139 @@ function open(path: string, role: Role = "reader") {
   );
 }
 
-const texts = (selector: string) =>
-  [...el.querySelectorAll(selector)].map((n) => n.textContent);
-const click = (selector: string, text: string) =>
-  [...el.querySelectorAll<HTMLElement>(selector)]
-    .find((n) => n.textContent === text)!
-    .click();
+const button = (name: string | RegExp) =>
+  page.getByRole("button", { name, exact: true });
+const heading = (name: string) =>
+  page.getByRole("heading", { level: 1, name, exact: true });
+const shows = (locator: ReturnType<typeof button>) =>
+  expect.element(locator).toBeVisible();
+const search = (text: string) => page.getByRole("combobox").fill(text);
+const enter = () =>
+  el.querySelector<HTMLFormElement>("search form")!.requestSubmit();
 const until = (check: () => void) => vi.waitFor(check);
-
-function choose(label: string, value: string) {
-  const field = [...el.querySelectorAll("label")].find((l) =>
-    l.textContent!.startsWith(label),
-  )!;
-  const select = field.querySelector("select")!;
-  select.value = value;
-  select.dispatchEvent(new Event("change", { bubbles: true }));
-}
+const query = () => Object.fromEntries(new URLSearchParams(location.search));
 
 describe("web ui", () => {
   test("a role sees the pages and actions it can use", async () => {
+    // A link to a page beyond the role lands on the main screen.
     open("/usuarios");
-    // A link to a page beyond the role lands on Grupos, not on a refusal.
-    await until(() => expect(texts("h1")).toEqual(["Grupos criminales"]));
-    expect(texts(".nav a")).toEqual([
-      "Grupos",
-      "Hechos",
-      "Buscar",
-      "Denuncias",
-    ]);
-    await until(() =>
-      expect(texts(".coverage")[0]).toMatch(
-        /21 dic.* 2026 · 1,200 por analizar/,
-      ),
-    );
+    await shows(heading("Crimen organizado en el Perú"));
+    await button("Menú").click();
+    await shows(page.getByRole("link", { name: "Denuncias oficiales" }));
+    expect(el.textContent).not.toContain("Usuarios");
+    await shows(page.getByText(/21 dic.* 2026\. Faltan analizar 1,200/));
 
-    await until(() => expect(texts(".name a")).toContain("Los Pulpos"));
-    click("a", "Los Pulpos");
-    await until(() => expect(texts("h1")).toEqual(["Los Pulpos"]));
-    expect(location.pathname).toBe("/grupos/1");
-    expect(texts("button")).not.toContain("No es un grupo");
+    await button(/^Los Pulpos/).click();
+    await shows(heading("Los Pulpos"));
+    expect(query()).toEqual({ group: "1" });
+    await shows(page.getByText(/^La prensa le atribuye 9 hechos\. En 1 más/));
+    await shows(page.getByText("También escrito: Pulpos de Trujillo."));
+    expect(el.textContent).not.toContain("Corregir");
   });
 
-  test("groups are filtered, ordered and found by name", async () => {
+  test("the box finds a group, a crime in a place, or the words", async () => {
+    open("/?days=30");
+    await search("jauria");
+    await shows(page.getByRole("option", { name: /La Nueva Jauría/ }));
+    enter();
+    // The period in force stays.
+    await until(() => expect(query()).toEqual({ days: "30", group: "2" }));
+
+    await search("extorsion en trujillo");
+    enter();
+    await until(() =>
+      expect(query()).toEqual({
+        days: "30",
+        group: "2",
+        crime: "extorsion",
+        place: "1301",
+      }),
+    );
+
+    await search("cupos");
+    enter();
+    await until(() =>
+      expect(query()).toEqual({
+        days: "30",
+        group: "2",
+        crime: "extorsion",
+        place: "1301",
+        q: "cupos",
+        ver: "noticias",
+      }),
+    );
+    await shows(page.getByRole("link", { name: "Caen dos por cupos" }));
+    expect(el.querySelector("mark")!.textContent).toBe("cupos");
+  });
+
+  test("each count is a filter, and its press or its title lets it go", async () => {
+    open("/?place=130102");
+    await shows(heading("El Porvenir, Trujillo, La Libertad"));
+    await button(/^Transporte/).click();
+    await until(() =>
+      expect(query()).toEqual({ place: "130102", target: "transporte" }),
+    );
+    await button(/^Transporte/).click();
+    await until(() => expect(query()).toEqual({ place: "130102" }));
+
+    const month = button("nov 2026: 1 hecho");
+    await month.click();
+    await until(() =>
+      expect(query()).toEqual({
+        place: "130102",
+        from: "2026-11-01",
+        to: "2026-11-30",
+      }),
+    );
+    await expect.element(month).toHaveAttribute("aria-pressed", "true");
+    await month.click();
+    await until(() => expect(query()).toEqual({ place: "130102" }));
+
+    // Letting a district go leaves its province in view.
+    await button(/^El Porvenir/).click();
+    await until(() => expect(query()).toEqual({ place: "1301" }));
+    await button("Quitar Trujillo, La Libertad").click();
+    await until(() => expect(query()).toEqual({}));
+  });
+
+  test("an act opens in place with its doubts and its sources", async () => {
+    open("/?place=1301");
+    await button(/^Extorsión, captura/).click();
+    await shows(page.getByText("2 detenidos, 1 presunto cabecilla"));
+    await shows(page.getByText("Mercado Modelo"));
+    await shows(page.getByText(/es la fecha de publicación/));
+    await shows(page.getByText("Serían de la banda «Los Pulpos»."));
+    await expect
+      .element(page.getByRole("link", { name: "Ver en el medio" }))
+      .toHaveAttribute("href", SOURCE.url);
+    expect(query()).toEqual({ place: "1301" });
+  });
+
+  test("a phone shows one part at a time", async () => {
+    await page.viewport(390, 844);
     open("/");
-    await until(() =>
-      expect(texts(".name")).toEqual(["Los Pulpos", "La Nueva Jauría"]),
-    );
-    await until(() => expect(texts("option")).toContain("La Libertad"));
-    choose("Departamento", "13");
-    await until(() =>
-      expect(requests.map((r) => r.url)).toContain("/groups?place=13"),
-    );
-    choose("Orden", "last");
-    await until(() =>
-      expect(texts(".name")).toEqual(["La Nueva Jauría", "Los Pulpos"]),
-    );
-    expect(location.search).toBe("?place=13&order=last");
-
-    const name = el.querySelector<HTMLInputElement>("input[type=search]")!;
-    Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      "value",
-    )!.set!.call(name, "jauria");
-    name.dispatchEvent(new Event("input", { bubbles: true }));
-    await until(() => expect(texts(".name")).toEqual(["La Nueva Jauría"]));
+    const act = button(/^Extorsión, captura/);
+    await shows(act);
+    // The outlines of the map weigh 2.8 MB, so they wait for the map.
+    const outlines = () =>
+      requests.some((r) => r.url === "/series/districts.geojson");
+    expect(outlines()).toBe(false);
+    await button("Grupos y delitos").click();
+    await shows(button(/^La Nueva Jauría/));
+    await expect.element(act).not.toBeInTheDocument();
+    await button("Mapa").click();
+    await until(() => expect(outlines()).toBe(true));
   });
 
-  test("an act shows its place, its doubt about the date and its sources", async () => {
-    open("/hechos?place=130102");
-    await until(() => expect(texts(".act h3")).toHaveLength(1));
-    await until(() =>
-      expect(texts(".act h3")[0]).toContain(
-        "Mercado Modelo. El Porvenir, Trujillo, La Libertad",
-      ),
-    );
-    expect(texts(".act-method")).toContain(
-      "Personas: 2 detenidos, 1 presunto cabecilla",
-    );
-    expect(texts(".act-date")[0]).toContain("publicación");
-    // The map asks for the whole province, the list for the district.
-    const asked = requests.map((r) => r.url);
-    expect(asked).toContain("/acts/summary?place=1301");
-    expect(asked).toContain("/acts/summary?place=130102");
-
-    click(".act button", "Ver 2 noticias");
-    await until(() =>
-      expect(texts(".sources a")).toEqual(["Caen dos por cupos", "Original"]),
-    );
-    expect(texts(".sources blockquote")).toEqual([
-      "Serían de la banda «Los Pulpos».",
-    ]);
-
-    // A month's bar is a filter, and pressing it again lets it go.
-    const month = () => el.querySelector<HTMLButtonElement>(".months button")!;
-    month().click();
-    await until(() =>
-      expect(location.search).toBe(
-        "?place=130102&from=2026-11-01&to=2026-11-30",
-      ),
-    );
-    await until(() =>
-      expect(month().getAttribute("aria-pressed")).toBe("true"),
-    );
-    month().click();
-    await until(() => expect(location.search).toBe("?place=130102"));
-  });
-
-  test("an analyst joins, separates and hides a group", async () => {
+  test("an analyst separates, joins and hides a group", async () => {
     const patches = () => requests.filter((r) => r.method === "PATCH");
     open("/grupos/1", "analyst");
-    await until(() => expect(texts("h1")).toEqual(["Los Pulpos"]));
-
-    click("button", "Separar");
-    await until(() =>
-      expect(texts("output")[0]).toContain("Pulpos de Trujillo"),
-    );
-    click("button", "No es un grupo");
-    click("button", "Unir con otro grupo");
-    await until(() => expect(texts(".join li button")).toHaveLength(1));
-    expect(texts(".join p")).toEqual(["Nombres parecidos"]);
-    el.querySelector<HTMLButtonElement>(".join li button")!.click();
+    await button("Corregir este grupo").click();
+    await button("Separar Pulpos de Trujillo").click();
+    await shows(page.getByText(/^Pulpos de Trujillo volverá/));
+    await button("No es un grupo").click();
+    await shows(page.getByText("Nombres parecidos"));
+    await button(/^Unir con La Nueva Jauría/).click();
     await until(() =>
       expect(patches()).toEqual([
         { method: "PATCH", url: "/groups/3", body: { joined_to: null } },

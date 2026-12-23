@@ -7,14 +7,17 @@ import { packed, zipStream, type ZipEntry } from "../zip.ts";
 import { exportActs, pageFile } from "./acts-export.ts";
 import {
   actFilter,
+  firstDay,
   matchQuery,
   withGroups,
+  type ActQuery,
   type ActRow,
 } from "./acts-query.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
 import type { PageStore } from "./pages.ts";
 
 const PAGE = 50;
+const SUMMARY_GROUPS = 100;
 
 const count = <T extends string>(values: T[]): [T, number][] => {
   const seen = new Map<T, number>();
@@ -47,7 +50,56 @@ function similarGroups(db: Database, id: number): number[] {
     .map((uses) => uses[0]!.id);
 }
 
-/** The groups, acts and stories the three pages read. */
+/** Every group in the filtered acts, the ones in most of them first. */
+function groupCounts(db: Database, q: ActQuery) {
+  const { where, args } = actFilter(q);
+  const rows = db
+    .query<
+      {
+        act: number;
+        id: number;
+        name: string;
+        role: string;
+        date: string;
+        crime: string;
+        ubigeo: string | null;
+      },
+      SQLQueryBindings[]
+    >(
+      `SELECT acts.id act, groups.id, name, role, date, crime, ubigeo
+       FROM acts JOIN act_groups ON act_id = acts.id JOIN groups ON groups.id = group_id
+       WHERE NOT hidden AND ${where}`,
+    )
+    .all(...args);
+  const contested = new Set(
+    rows.filter((r) => r.role === "rival").map((r) => r.act),
+  );
+  return [...Map.groupBy(rows, (r) => r.id).values()]
+    .map((uses) => {
+      const acted = uses.filter((u) => /autor$/.test(u.role));
+      const shown = acted.length ? acted : uses;
+      return {
+        id: uses[0]!.id,
+        name: uses[0]!.name,
+        acts: acted.length,
+        mentions: uses.length - acted.length,
+        /** Acts where a story sets it, or another group, as the rival. */
+        rival: uses.filter((u) => contested.has(u.act)).length,
+        last: shown.reduce((last, u) => (u.date > last ? u.date : last), ""),
+        crime: count(shown.map((u) => u.crime))[0]![0],
+        place:
+          count(shown.flatMap((u) => u.ubigeo?.slice(0, 4) ?? []))[0]?.[0] ??
+          null,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.acts + b.mentions - (a.acts + a.mentions) ||
+        a.name.localeCompare(b.name, "es"),
+    );
+}
+
+/** The groups, acts and stories the web reads. */
 export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   const api = new Hono<AppEnv>();
   const all = <T>(sql: string, ...args: SQLQueryBindings[]) =>
@@ -112,18 +164,37 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     });
   });
 
-  // The map, the bars and the total of the same filter as the list.
+  // What the screen shows beside the list. Each count leaves its own filter
+  // out, so the values a reader could switch to keep their numbers.
   api.get("/acts/summary", (c) => {
-    const { where, args } = actFilter(c.req.query());
-    const rows = all<{ ubigeo: string | null; month: string; crime: string }>(
-      `SELECT ubigeo, substr(date, 1, 7) month, crime FROM acts WHERE ${where}`,
-      ...args,
-    );
+    const q: ActQuery = c.req.query();
+    const counts = (column: string, without: ActQuery) => {
+      const { where, args } = actFilter({ ...q, ...without });
+      return all<{ value: string | null; acts: number }>(
+        `SELECT ${column} value, count(*) acts FROM acts WHERE ${where} GROUP BY 1 ORDER BY 2 DESC, 1`,
+        ...args,
+      );
+    };
+    const known = (rows: { value: string | null; acts: number }[]) =>
+      rows.flatMap((r) => (r.value ? [[r.value, r.acts] as const] : []));
+    const total = ({ where, args }: ReturnType<typeof actFilter>) =>
+      all<{ n: number }>(
+        `SELECT count(*) n FROM acts WHERE ${where}`,
+        ...args,
+      )[0]!.n;
+    // A chosen district is seen beside the others of its province.
+    const around = { place: q.place?.slice(0, 4) };
+    const groups = groupCounts(db, q);
     return c.json({
-      total: rows.length,
-      places: count(rows.flatMap((r) => r.ubigeo ?? [])),
-      months: count(rows.map((r) => r.month)).sort(),
-      crimes: count(rows.map((r) => r.crime)),
+      total: total(actFilter(q)),
+      around: total(actFilter({ ...q, ...around })),
+      places: known(counts("ubigeo", around)),
+      months: known(
+        counts("substr(date, 1, 7)", { from: "", to: "", days: "" }),
+      ).sort(),
+      crimes: known(counts("crime", { crime: "" })),
+      targets: known(counts("target", { target: "" })),
+      groups: groups.slice(0, SUMMARY_GROUPS),
     });
   });
 
@@ -159,47 +230,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     return c.json({ act: withGroups(db, [act])[0], sources });
   });
 
-  api.get("/groups", (c) => {
-    const q = c.req.query();
-    const { where, args } = actFilter({ ...q, group: "", q: "" });
-    const rows = all<{
-      id: number;
-      name: string;
-      role: string;
-      date: string;
-      crime: string;
-      ubigeo: string | null;
-    }>(
-      `SELECT groups.id, name, role, date, crime, ubigeo
-       FROM act_groups JOIN groups ON groups.id = group_id JOIN acts ON acts.id = act_id
-       WHERE NOT hidden AND ${where}`,
-      ...args,
-    );
-    const groups = [...Map.groupBy(rows, (r) => r.id).values()].map((uses) => {
-      const acted = uses.filter((u) => /autor$/.test(u.role));
-      const shown = acted.length ? acted : uses;
-      return {
-        id: uses[0]!.id,
-        name: uses[0]!.name,
-        acts: acted.length,
-        mentions: uses.length - acted.length,
-        first: shown.map((u) => u.date).sort()[0],
-        last: shown
-          .map((u) => u.date)
-          .sort()
-          .at(-1),
-        crimes: count(shown.map((u) => u.crime)).slice(0, 3),
-        places: count(shown.flatMap((u) => u.ubigeo ?? [])).slice(0, 3),
-      };
-    });
-    groups.sort(
-      (a, b) =>
-        b.acts - a.acts ||
-        b.mentions - a.mentions ||
-        a.name.localeCompare(b.name, "es"),
-    );
-    return c.json({ groups });
-  });
+  api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));
 
   api.get("/groups/:id{[0-9]+}", (c) => {
     const id = Number(c.req.param("id"));
@@ -208,19 +239,6 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       id,
     )[0];
     if (!group) return c.json({ error: "not_found" }, 404);
-    const acts = all<ActRow & { role: string }>(
-      `SELECT acts.*, role FROM act_groups JOIN acts ON acts.id = act_id
-       WHERE group_id = ? ORDER BY date DESC, id`,
-      group.id,
-    );
-    const acted = acts.filter((a) => /autor$/.test(a.role));
-    const related = all(
-      `SELECT groups.id, name, count(*) acts, sum(o.role = 'rival' OR mine.role = 'rival') rival
-       FROM act_groups mine JOIN act_groups o ON o.act_id = mine.act_id AND o.group_id <> mine.group_id
-       JOIN groups ON groups.id = o.group_id
-       WHERE mine.group_id = ? AND NOT hidden GROUP BY groups.id ORDER BY acts DESC, name LIMIT 20`,
-      group.id,
-    );
     return c.json({
       group,
       spellings: all<{ id: number; name: string }>(
@@ -228,16 +246,6 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         group.id,
       ),
       similar: similarGroups(db, group.id),
-      places: count(acted.flatMap((a) => a.ubigeo ?? [])),
-      crimes: count(acted.map((a) => a.crime)),
-      targets: count(acted.flatMap((a) => a.target ?? [])),
-      months: count(acted.map((a) => a.date.slice(0, 7))).sort(),
-      weapons: count(acted.flatMap((a) => a.weapon?.toLowerCase() ?? [])).slice(
-        0,
-        6,
-      ),
-      related,
-      acts: withGroups(db, acts),
     });
   });
 
@@ -284,9 +292,10 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     if (!match) return c.json({ total: 0, stories: [] });
     const dates = ["status = 'stored'"];
     const args: SQLQueryBindings[] = [match];
-    if (q.from) {
+    const from = firstDay(q);
+    if (from) {
       dates.push("published >= ?");
-      args.push(q.from);
+      args.push(from);
     }
     if (q.to) {
       dates.push("published <= ?");

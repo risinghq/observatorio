@@ -50,7 +50,7 @@ without a session. The rest need one.
 | `/acts`, `/acts/summary`, `/acts/ID` | Acts, their counts, and one act with its sources |
 | `/acts.xlsx`                         | The filtered acts as a workbook                  |
 | `/acts.zip`                          | That workbook with its stories' original pages   |
-| `/groups`, `/groups/ID`              | Groups, and one group's profile                  |
+| `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes    |
 | `/stories`, `/stories/ID`            | Search, and one story's text                     |
 | `/stories/ID/page`                   | The story's original page, as a download         |
 | `/users`                             | Accounts, for an admin                           |
@@ -69,7 +69,15 @@ on your own machine.
 
 ## Web
 
-`app/web/src/router.ts` maps each page to an address, filters included, so a
-link reproduces what its sender saw. `app/web/src/api.ts` holds the API's types.
-The folders `groups`, `acts`, `stories`, `map` and `auth` hold one page family
-each. `app/web/src/styles.css` holds the design tokens.
+One screen answers who acts, where, when and in what. `explore` lays it out, and
+`search` turns what is typed into a filter. Each count of `/acts/summary` leaves
+its own filter out, so a chosen crime still shows the others beside it. A screen
+too narrow for three columns shows one at a time.
+
+`app/web/src/router.ts` keeps every filter in the address, so a link reproduces
+what its sender saw, and sends the addresses of older versions to their new
+place. `app/web/src/api.ts` holds the API's types. The folders `acts`, `groups`,
+`stories`, `map` and `auth` hold the parts of each subject.
+
+A component keeps its styles beside it in a CSS module. `styles.css` holds only
+the design tokens, element defaults and utilities.

@@ -33,6 +33,16 @@ export function matchQuery(q: string): string | null {
 export type ActQuery = Record<string, string | undefined>;
 type Filter = { where: string; args: SQLQueryBindings[] };
 
+/** Peru keeps UTC-5 all year. */
+const LIMA = 5 * 3_600_000;
+
+/** The first day asked for. `days` counts back from today, so a saved link moves on. */
+export function firstDay({ days, from }: ActQuery): string | undefined {
+  if (!days || !/^\d{1,4}$/.test(days)) return from;
+  const start = Date.now() - LIMA - Number(days) * 86_400_000;
+  return new Date(start).toISOString().slice(0, 10);
+}
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -44,7 +54,8 @@ export function actFilter(q: ActQuery): Filter {
   if (q.target) add("acts.target = ?", q.target);
   if (q.place && /^\d+$/.test(q.place))
     add("acts.ubigeo GLOB ?", `${q.place}*`);
-  if (q.from) add("acts.date >= ?", q.from);
+  const from = firstDay(q);
+  if (from) add("acts.date >= ?", from);
   if (q.to) add("acts.date <= ?", q.to);
   if (q.group === "any") {
     add(
@@ -52,8 +63,11 @@ export function actFilter(q: ActQuery): Filter {
        WHERE g.act_id = acts.id AND NOT hidden)`,
     );
   } else if (q.group) {
+    // A link to a group that was joined to another shows the other.
     add(
-      "EXISTS (SELECT 1 FROM act_groups g WHERE g.act_id = acts.id AND g.group_id = ?)",
+      `acts.id IN (SELECT act_id FROM act_groups WHERE group_id =
+       coalesce((SELECT joined_to FROM groups WHERE id = ?), ?))`,
+      Number(q.group),
       Number(q.group),
     );
   }

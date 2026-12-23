@@ -5,6 +5,7 @@ import { Field } from "../Field.tsx";
 import {
   breaks,
   districtFigures,
+  FEW,
   formatCount,
   formatRate,
   MIN_REPORTS,
@@ -17,6 +18,7 @@ import {
   shiftSplit,
   type Counts,
   type Figures,
+  type Measure,
   type Population,
   type SeriesIndex,
   type ShiftCounts,
@@ -24,10 +26,10 @@ import {
   type ShiftSplit,
 } from "./data.ts";
 import DistrictMap, { type District } from "./DistrictMap.tsx";
-import { Ramp } from "./Ramp.tsx";
+import { Segmented } from "../Segmented.tsx";
+import { Legend } from "./Legend.tsx";
+import css from "./MapPage.module.css";
 import { getSeries, Missing } from "./series.ts";
-
-type Measure = "rate" | "reports";
 
 type Base = {
   index: SeriesIndex;
@@ -36,7 +38,6 @@ type Base = {
 };
 
 const DEFAULT_MODALITY = "Extorsión";
-const FEW = "#d4d4d0";
 
 function value(f: Figures | undefined, measure: Measure): number | null {
   if (!f) return null;
@@ -159,7 +160,7 @@ export default function MapPage({ initial }: { initial?: string }) {
   if (missing) {
     return (
       <>
-        <h1>Denuncias por distrito</h1>
+        <h1>Denuncias oficiales por distrito</h1>
         <p className="empty">
           Los datos del mapa todavía no están cargados. Se publican con la
           próxima actualización de denuncias.
@@ -180,9 +181,9 @@ export default function MapPage({ initial }: { initial?: string }) {
     ) : null;
 
   return (
-    <div className="map-page">
-      <h1>Denuncias por distrito</h1>
-      <div className="map-controls filters">
+    <div className={css.page}>
+      <h1>Denuncias oficiales por distrito</h1>
+      <div className={css.controls}>
         <Field label="Tipo de denuncia">
           <select
             value={modality}
@@ -207,26 +208,19 @@ export default function MapPage({ initial }: { initial?: string }) {
             ))}
           </select>
         </Field>
-        <fieldset className="segmented" aria-label="Medida">
-          <button
-            type="button"
-            aria-pressed={measure === "rate"}
-            onClick={() => setMeasure("rate")}
-          >
-            Por 100 mil hab.
-          </button>
-          <button
-            type="button"
-            aria-pressed={measure === "reports"}
-            onClick={() => setMeasure("reports")}
-          >
-            Denuncias
-          </button>
-        </fieldset>
+        <Segmented
+          label="Medida"
+          options={[
+            { value: "rate", label: "Por 100 mil hab." },
+            { value: "reports", label: "Denuncias" },
+          ]}
+          value={measure}
+          onPick={setMeasure}
+        />
       </div>
 
-      <div className="map-body">
-        <aside className="map-panel" aria-live="polite">
+      <div className={css.body}>
+        <aside className={css.panel} aria-live="polite">
           {shown ? (
             <DistrictCard
               district={shown}
@@ -240,28 +234,30 @@ export default function MapPage({ initial }: { initial?: string }) {
               shifts={split(shown.ubigeo)}
             />
           ) : (
-            <div className="card">
+            <div className={css.card}>
               <h2>Perú</h2>
-              <p className="card-sub">
+              <p className="muted">
                 {modality} · {period.label}
               </p>
               <Numbers figures={national} />
               {split(null)}
-              <p className="hint">Toca un distrito para ver su detalle.</p>
+              <p className="muted">Toca un distrito para ver su detalle.</p>
             </div>
           )}
           <Legend cuts={cuts} measure={measure} />
         </aside>
-        <DistrictMap
-          districts={base.districts}
-          colour={colour}
-          selected={shown?.ubigeo ?? null}
-          onHover={setHovered}
-          onPick={setPinned}
-        />
+        <div className={css.map}>
+          <DistrictMap
+            districts={base.districts}
+            colour={colour}
+            selected={shown?.ubigeo ?? null}
+            onHover={setHovered}
+            onPick={setPinned}
+          />
+        </div>
       </div>
 
-      <p className="map-source">
+      <p className={css.source}>
         Denuncias registradas en la Policía Nacional (SIDPOL, Ministerio del
         Interior), por mes de registro, publicadas en{" "}
         <a href="https://www.datosabiertos.gob.pe/">datosabiertos.gob.pe</a> con
@@ -280,9 +276,9 @@ export default function MapPage({ initial }: { initial?: string }) {
 }
 
 function Numbers({ figures }: { figures: Figures | null | undefined }) {
-  if (!figures) return <p className="card-sub">Cargando…</p>;
+  if (!figures) return <p className="muted">Cargando…</p>;
   return (
-    <dl className="numbers">
+    <dl className={css.numbers}>
       <div>
         <dt>Denuncias</dt>
         <dd>{formatCount(figures.reports)}</dd>
@@ -309,13 +305,13 @@ function DistrictCard(props: {
   const { district, figures } = props;
   const few = figures && figures.reports > 0 && figures.rate === null;
   return (
-    <div className="card">
-      <div className="card-head">
+    <div className={css.card}>
+      <div className={css.head}>
         <h2>{district.nombre}</h2>
         {props.pinned && (
           <button
             type="button"
-            className="close"
+            className={css.close}
             onClick={props.onClose}
             aria-label="Volver a Perú"
           >
@@ -323,12 +319,12 @@ function DistrictCard(props: {
           </button>
         )}
       </div>
-      <p className="card-sub">
+      <p className="muted">
         {district.provincia}, {district.departamento}
       </p>
       <Numbers figures={figures ?? { reports: 0, rate: null }} />
       {few && (
-        <p className="hint">
+        <p className="muted">
           Menos de {MIN_REPORTS} denuncias: la tasa no es confiable.
         </p>
       )}
@@ -362,7 +358,7 @@ function Shifts({
   const span = `${monthName(index.months[0]!)} – ${monthName(index.months.at(-1)!)}`;
   if (!split) {
     return (
-      <p className="hint">
+      <p className="muted">
         El reparto por turno solo cubre {span}, fuera de este periodo.
       </p>
     );
@@ -373,12 +369,14 @@ function Shifts({
       ? monthName(split.first)
       : `${monthName(split.first)} – ${monthName(split.last)}`;
   return (
-    <figure className="shifts">
-      <p className="spark-title">
+    <figure className={css.shifts}>
+      <p className={css.title}>
         Por turno del hecho <span>· {range}</span>
       </p>
       {total === 0 ? (
-        <p className="hint">Ningún turno llega a 5 denuncias en estos meses.</p>
+        <p className="muted">
+          Ningún turno llega a 5 denuncias en estos meses.
+        </p>
       ) : (
         <ul>
           {index.shifts.map((shift, k) => {
@@ -387,7 +385,7 @@ function Shifts({
             return (
               <li key={shift}>
                 <span>{SHIFT_NAMES[shift] ?? shift}</span>
-                <span className="shift-bar">
+                <span className={css.bar}>
                   <i style={{ width: `${share}%` }} />
                 </span>
                 <span>
@@ -422,8 +420,8 @@ function Sparkline(props: {
     .map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)
     .join(" ");
   return (
-    <figure className="spark">
-      <p className="spark-title">
+    <figure className={css.spark}>
+      <p className={css.title}>
         Denuncias por mes <span>· máx. {formatCount(max)}</span>
       </p>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Denuncias por mes">
@@ -432,7 +430,7 @@ function Sparkline(props: {
           y={0}
           width={Math.max(2, x(to) - x(from))}
           height={h}
-          className="spark-band"
+          className={css.band}
         />
         <polyline points={points} />
       </svg>
@@ -441,26 +439,5 @@ function Sparkline(props: {
         <span>{monthName(months.at(-1)!)}</span>
       </figcaption>
     </figure>
-  );
-}
-
-function Legend({ cuts, measure }: { cuts: number[]; measure: Measure }) {
-  return (
-    <ul className="legend" aria-label="Leyenda">
-      <Ramp
-        cuts={cuts}
-        format={measure === "rate" ? formatRate : formatCount}
-      />
-      {measure === "rate" && (
-        <li>
-          <i style={{ background: FEW }} />
-          Menos de {MIN_REPORTS} denuncias
-        </li>
-      )}
-      <li>
-        <i style={{ background: NONE }} />
-        Sin denuncias
-      </li>
-    </ul>
   );
 }
