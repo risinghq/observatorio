@@ -1,3 +1,5 @@
+import { FIRST_NAMES } from "./first-names.ts";
+
 const WORD = "[A-ZÁÉÍÓÚÑ][a-záéíóúüñ]+";
 const NAME = `${WORD}(?: (?:(?:de|del|de la|de los) )?${WORD}){1,5}`;
 const ROLE =
@@ -12,7 +14,12 @@ const PEOPLE_IN_STORY = [
 
 /** A street, a school or a hospital that carries a person's name stays. */
 const PLACE_BEFORE =
-  /(?:avenida|av\.|calle|jirón|jr\.|colegio|escuela|institución educativa(?: N\.° ?\d+)?|empresa|universidad|urbanización|parque|plaza|hospital|penal|distrito|provincia|barrio|sector|asentamiento humano|centro poblado|mercado|estadio|puente|cementerio)(?: (?:de|del|de la|penitenciario|nacional|regional|provincial))* $/i;
+  /(?:avenidas?|av\.|calles?|jir(?:ón|ones)|jr\.|carretera|pasaje|cuadra|paradero|estación|aeropuerto|colegio|cebe|escuela|instituto|institución educativa|i\. ?e\.|empresa|empresa de transportes?|botica|centro comercial|universidad|urbanización|parque|plaza|parroquia|hospital(?: ii?i?)?|penal|comisaría|cuartel|distrito|provincia|pueblo|barrio|sector|asentamiento(?: humano)?|(?:a\. ?)?a\. ?h\.(?: ?h\.)?|aa\. ?hh\.|upis|agrupación|centro poblado|mercado|estadio|puente|cementerio)(?: (?:N\.° ?)?\d+)?(?: (?:de|del|de la|penitenciario|nacional|regional|provincial))* $/i;
+/** The second street of a corner: "las avenidas Tomás Valle y Pedro Moreno". */
+const CORNER_BEFORE = /(?:avenidas|calles|jirones) [^.;]{3,60}(?: y|,) $/i;
+/** Districts, a prison and an airport that a story names with no word before. */
+const NAMESAKE =
+  /^(?:Víctor Larco|Jesús María|José Leonardo Ortiz|José Luis Bustamante|Gregorio Albarracín|Mariano Melgar|Mariano Necochea|Mariano Nicolás Valcárcel|Leoncio Prado|José Crespo|Samuel Pastor|Daniel Hernández|Andrés Avelino Cáceres|Miguel Castro Castro|Jorge Chávez|Jorge Basadre)/;
 const ALIAS =
   /(\balias )(?:["“«'‘][^"”»'’]+["”»'’]|[A-ZÁÉÍÓÚÑ][\wáéíóúñ]*(?: [A-ZÁÉÍÓÚÑ][\wáéíóúñ]*)*)/g;
 /** Words of institutions, and the articles that open a gang's or a place's name. */
@@ -49,14 +56,25 @@ export function nameless(story: string, kept: string[]) {
       people.some((p) => parts.every((w) => p.has(w)))
     );
   };
-  return (written: string): string => {
+  const soundsLikePerson = (name: string) =>
+    FIRST_NAMES.has(name.split(" ", 1)[0]!) &&
+    !NOT_PERSON.test(name) &&
+    !NAMESAKE.test(name) &&
+    !safe.has(words(name).join(" "));
+  /** In a text that is itself a place, a first name alone proves nothing. */
+  return (written: string, isPlace = false): string => {
     const people = [...inStory, ...peopleIn(written)];
     return written
       .replace(ALIAS, `$1${OMITTED}`)
-      .replace(new RegExp(NAME, "g"), (name, at: number) =>
-        isPerson(name, people) && !PLACE_BEFORE.test(written.slice(0, at))
+      .replace(new RegExp(NAME, "g"), (name, at: number) => {
+        const before = written.slice(0, at);
+        const found =
+          isPerson(name, people) || (!isPlace && soundsLikePerson(name));
+        return found &&
+          !PLACE_BEFORE.test(before) &&
+          !CORNER_BEFORE.test(before)
           ? OMITTED
-          : name,
-      );
+          : name;
+      });
   };
 }

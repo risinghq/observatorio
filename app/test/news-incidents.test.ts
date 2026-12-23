@@ -141,6 +141,32 @@ test("a person's name leaves the summary, and a street or gang that has it stays
   });
 });
 
+test("a name the story never introduces goes too, and a place with a first name stays", async () => {
+  const summary = (name: string) =>
+    `Un juzgado condenó a ${name} por un ataque en las avenidas Tomás Ejemplo y Pedro Muestra, cerca del colegio 3063 Patricia Modelo, en Víctor Larco Herrera.`;
+  const { db, reader } = corpus(async () => [
+    {
+      id: 1,
+      incidents: [
+        {
+          ...incident,
+          summary: summary("David Prueba Ficticia"),
+          evidence: "el asesinato de Rolando Ficticio",
+          spot: "José Ejemplo",
+        },
+      ],
+    },
+  ]);
+  await reader.readNotes(reader.take(new Set()));
+  expect(
+    db.query("SELECT summary, evidence, spot FROM incidents").get(),
+  ).toEqual({
+    summary: summary("[nombre omitido]"),
+    evidence: "el asesinato de [nombre omitido]",
+    spot: "José Ejemplo",
+  });
+});
+
 test("a story read by an older version is read again and its incidents replaced", async () => {
   const told = ["Primera lectura.", "Segunda lectura."];
   const { db, reader } = corpus(async (notes) => {

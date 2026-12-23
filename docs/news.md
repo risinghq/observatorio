@@ -266,10 +266,12 @@ such as `presunto_autor` is what the press reported, not a finding of guilt.
 
 The reader still writes some names. `person-names.ts` finds the people a story
 introduces by role, age or "identificado como", and puts `[nombre omitido]`
-where the summary, method or spot repeats one. Aliases go too. Streets, schools
-and gangs that carry a person's name stay. It runs on every story read, and on
-all stored incidents when the service starts. A name the story never introduces
-that way can slip through.
+where the summary, method, spot or quoted evidence repeats one. A name that
+opens with a common first name (`first-names.ts`) goes even when the story never
+introduces it. Aliases go too. Streets, schools, districts and gangs that carry
+a person's name stay. It runs on every story read, and on all stored incidents
+when the service starts. A name with a rare first name that the story never
+introduces can slip through.
 
 Only press text goes to the model. Internal documents must never use this path.
 
