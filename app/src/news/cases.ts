@@ -218,6 +218,32 @@ export function join(
 }
 
 /**
+ * Makes one act of two that a story tells apart, when the model is sure the
+ * story split one crime. An analyst's word still keeps them apart.
+ */
+export function joinSplit(
+  db: Database,
+  a: number,
+  b: number,
+  why: string,
+): boolean {
+  return db
+    .transaction(() => {
+      const held = db.query("SELECT 1 FROM act_members WHERE act_id = ?");
+      if (a === b || !held.get(a) || !held.get(b) || areApart(db, a, b))
+        return false;
+      db.query(
+        `UPDATE act_members SET how = 'modelo', why = ?, sure = 1
+         WHERE incident_id = (SELECT min(incident_id) FROM act_members
+           WHERE act_id = ? AND how = 'nuevo')`,
+      ).run(why, Math.max(a, b));
+      merge(db, a, b);
+      return true;
+    })
+    .immediate();
+}
+
+/**
  * Takes incidents out of an act into one of their own, on an analyst's word.
  * Returns its number, or null when they are not all in the act or none would
  * stay.

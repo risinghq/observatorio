@@ -10,6 +10,7 @@ import { claude, claudeReader } from "../src/news/claude.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
 import { claudeJudge, CrimeMatcher } from "../src/news/same-crime.ts";
+import { claudePairJudge, SplitMatcher } from "../src/news/split-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
@@ -82,6 +83,7 @@ async function work() {
 
 const places = opts.districts && (await loadPlaces(opts.districts));
 const matcher = new CrimeMatcher(db, claudeJudge(ask), log);
+const splits = new SplitMatcher(db, claudePairJudge(ask), log);
 
 if (places)
   // One transaction, so the site never shows a half-built file.
@@ -98,7 +100,9 @@ async function follow(): Promise<number> {
   try {
     const settled = await matcher.round();
     if (settled) log(`${settled} incidents compared; ${budget}`);
-    return settled;
+    const pairs = await splits.round();
+    if (pairs) log(`${pairs} pairs of split cases compared; ${budget}`);
+    return settled + pairs;
   } catch (e) {
     // Without quota they wait in acts of their own, and the next round asks.
     log(`comparison stopped: ${(e as Error).message}`);
