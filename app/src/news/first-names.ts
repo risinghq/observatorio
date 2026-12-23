@@ -44,6 +44,9 @@ Víctor Waldir Walter Waymar Wendy Weymar Wilber Wilder Wilfredo William
 Williams Willy Wilmer Wilson Wladimir Xiomara Yair Yeferson Yeison Yenifer
 Yohan Yonathan Yordan Yostin Yusmeli Zenaida Zoila Álvaro Ángel Ángelo Ítalo
 Óscar
+Antauro Beto Brunella Claudia Cristal Deyner Dina Jenss Joxel Juliane Kenneth
+Lizeth Magaly Minosska Nadeska Noé Pamela Pascual Pilar Policarpio Ronny
+Vladimiro Ángela
 `
     .trim()
     .split(/\s+/),
