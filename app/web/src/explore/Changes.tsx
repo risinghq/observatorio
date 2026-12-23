@@ -5,7 +5,7 @@ import { formatCount, formatDay, plural } from "../format.ts";
 import { PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import css from "./Changes.module.css";
-import { changesOf, comparable, evenlyRead } from "./changes.ts";
+import { changesOf, comparable, evenlyRead, isChange } from "./changes.ts";
 
 /** What rose or fell against the days before, beyond the usual ups and downs. */
 export function Changes({
@@ -22,6 +22,7 @@ export function Changes({
   // Nothing was read of the days before the corpus starts.
   if (!before?.read[1]) return null;
   const changes = changesOf(summary, before, query, places);
+  const total = { now: summary.total, before: before.total };
   const days = `${formatDay(before.from)} al ${formatDay(before.to)}`;
   return (
     <section className={css.changes}>
@@ -32,6 +33,9 @@ export function Changes({
             Frente a los días anteriores ({days}):{" "}
             {plural(summary.total, "hecho", "hechos")}, antes{" "}
             {formatCount(before.total)} con el mismo tiempo de noticias.
+            {total.now !== total.before &&
+              !isChange(total) &&
+              " Esa diferencia en el total puede ser casualidad."}
             {!changes.length &&
               " Ningún delito, lugar o grupo cambió más de lo habitual."}{" "}
             {changes.some((c) => c.now < c.before) &&

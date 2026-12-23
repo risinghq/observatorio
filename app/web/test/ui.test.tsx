@@ -202,6 +202,10 @@ const ANSWERS: [RegExp, unknown][] = [
     /^\/acts\/summary\?from=2026-09-01/,
     { ...RISE, before: { ...RISE.before, compared: [85, 22] } },
   ],
+  [
+    /^\/acts\/summary\?from=2026-08-01/,
+    { ...RISE, total: 11, before: { ...RISE.before, total: 4 } },
+  ],
   [/^\/acts\/summary/, SUMMARY],
   [
     /^\/acts\/5$/,
@@ -520,8 +524,14 @@ describe("web ui", () => {
     await expect
       .element(page.getByText(/Extorsión (subió|bajó)/))
       .not.toBeInTheDocument();
+    await expect.element(page.getByText(/casualidad/)).not.toBeInTheDocument();
     await button("Homicidio").click();
     await until(() => expect(query().crime).toBe("homicidio"));
+  });
+
+  test("a total that chance can move is said to be so", async () => {
+    open("/?from=2026-08-01&to=2026-08-31");
+    await shows(page.getByText(/11 hechos, antes 4 .*puede ser casualidad/));
   });
 
   test("a brief tells the period with its sources and is copied clean", async () => {

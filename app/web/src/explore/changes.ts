@@ -23,7 +23,10 @@ export const comparable = (before: Before): boolean =>
   evenlyRead(before) && even(before.compared);
 
 /** Twice what chance alone moves a count: 23 to 38 is not, 20 to 44 is. */
-const isChange = ({ now, before }: Change): boolean =>
+export const isChange = ({
+  now,
+  before,
+}: Pick<Change, "now" | "before">): boolean =>
   now + before >= ENOUGH && (now - before) ** 2 > 4 * (now + before);
 
 /** What rose or fell against the days before, the largest move first. */
