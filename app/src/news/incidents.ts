@@ -483,7 +483,7 @@ export class IncidentReader {
           ...places.filter((p) => p !== null),
         ]);
         const fields = [r.summary, r.method, r.spot, r.evidence];
-        const written = fields.map((f) => f && drop(f));
+        const written = fields.map((f) => f && drop(f, f === r.spot));
         if (written.every((w, n) => w === fields[n])) continue;
         this.db
           .query(
