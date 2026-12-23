@@ -167,6 +167,21 @@ test("a name the story never introduces goes too, and a place with a first name 
   });
 });
 
+test("a name joined to the place, office or app before it goes, and that word stays", async () => {
+  const summary = (name: string) =>
+    `El candidato regional de Tacna ${name} y el de Trujillo ${name} denunciaron al exministro del Interior ${name}, por el WhatsApp de ${name}, en la UPIS Dina Modelo.`;
+  const { db, reader } = corpus(async () => [
+    {
+      id: 1,
+      incidents: [{ ...incident, summary: summary("Dina Ficticia") }],
+    },
+  ]);
+  await reader.readNotes(reader.take(new Set()));
+  expect(db.query("SELECT summary FROM incidents").get()).toEqual({
+    summary: summary("[nombre omitido]"),
+  });
+});
+
 test("a story read by an older version is read again and its incidents replaced", async () => {
   const told = ["Primera lectura.", "Segunda lectura."];
   const { db, reader } = corpus(async (notes) => {
