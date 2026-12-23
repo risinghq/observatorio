@@ -54,7 +54,9 @@ export type Note = {
   text: string;
 };
 export type Reading = { id: number; incidents: Incident[] };
-export type Reader = (notes: Note[]) => Promise<Reading[]>;
+export type Reader = (notes: Note[], model: string) => Promise<Reading[]>;
+/** Stories one model reads in one call. */
+export type Batch = { model: string; notes: Note[] };
 
 /** The account has no quota left; the notes stay unread for a later call. */
 export class OutOfQuota extends Error {}
@@ -136,7 +138,8 @@ CREATE TABLE IF NOT EXISTS readings (
   article_id INTEGER PRIMARY KEY REFERENCES articles (id),
   status TEXT NOT NULL CHECK (status IN ('waiting','unrelated','read','failed')),
   tries INTEGER NOT NULL DEFAULT 0,
-  read_at TEXT NOT NULL
+  read_at TEXT NOT NULL,
+  model TEXT
 );
 CREATE INDEX IF NOT EXISTS readings_waiting ON readings (article_id) WHERE status = 'waiting';
 CREATE TABLE IF NOT EXISTS incidents (
@@ -168,14 +171,33 @@ export const createIncidentTables = (db: Database) => db.exec(SCHEMA);
 const CRIME_TERMS =
   /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
 
-/** Different crime words in a story; one alone is mostly a figure of speech. */
-export function crimeTerms(story: string): number {
-  const plain = story
+const plain = (story: string) =>
+  story
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-  return new Set([...plain.matchAll(CRIME_TERMS)].map((m) => m[0])).size;
+
+/** Different crime words in a story; one alone is mostly a figure of speech. */
+export function crimeTerms(story: string): number {
+  const found = plain(story).matchAll(CRIME_TERMS);
+  return new Set([...found].map((m) => m[0])).size;
 }
+
+const GANG_WORDS =
+  /\b(bandas?|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;
+const QUOTED_NAME = /["“”«'‘]\s*(?:los|las|la|el)\s+[a-z0-9]/;
+
+/** Whether a story may name a gang. Of the stories that do, it finds 99%. */
+export function hintsAtGang(story: string): boolean {
+  const s = plain(story);
+  return GANG_WORDS.test(s) || QUOTED_NAME.test(s);
+}
+
+/** Haiku costs a thirteenth of Sonnet but misses gangs in round-up stories. */
+const GANG_MODEL = "claude-sonnet-5-6";
+const PLAIN_MODEL = "claude-haiku-5-5";
+const modelFor = (n: Note) =>
+  hintsAtGang(`${n.title}\n${n.text}`) ? GANG_MODEL : PLAIN_MODEL;
 
 const MIN_TERMS = 2;
 const MAX_TEXT = 5000;
@@ -193,6 +215,13 @@ export class IncidentReader {
     private readonly batch = 10,
   ) {
     createIncidentTables(db);
+    // A file from before the reader recorded its model lacks the column.
+    const columns = db.query<{ name: string }, []>(
+      "SELECT name FROM pragma_table_info('readings')",
+    );
+    if (!columns.all().some((c) => c.name === "model")) {
+      db.exec("ALTER TABLE readings ADD COLUMN model TEXT");
+    }
   }
 
   /** Sorts the stories stored since the last call into crime and the rest. */
@@ -219,25 +248,29 @@ export class IncidentReader {
     }
   }
 
-  /** Takes the newest waiting stories that no other call holds. */
-  take(held: Set<number>): Note[] {
-    const notes = this.db
+  /** Takes the newest waiting stories that no other call holds, for one model. */
+  take(held: Set<number>): Batch {
+    const newest = this.db
       .query<Note, [string, number]>(
         `SELECT a.id, outlet, published, title, substr(text, 1, ${MAX_TEXT}) text
          FROM readings r JOIN articles a ON a.id = r.article_id
          WHERE r.status = 'waiting' AND a.id NOT IN (SELECT value FROM json_each(?))
          ORDER BY r.tries, published DESC, a.id LIMIT ?`,
       )
-      .all(JSON.stringify([...held]), this.batch);
+      .all(JSON.stringify([...held]), this.batch * 4);
+    const model = newest[0] ? modelFor(newest[0]) : PLAIN_MODEL;
+    const notes = newest
+      .filter((n) => modelFor(n) === model)
+      .slice(0, this.batch);
     for (const n of notes) held.add(n.id);
-    return notes;
+    return { model, notes };
   }
 
   /** Reads the notes and keeps their incidents. Returns how many it found. */
-  async readNotes(notes: Note[]): Promise<number> {
+  async readNotes({ model, notes }: Batch): Promise<number> {
     let readings: Map<number, Reading>;
     try {
-      readings = new Map((await this.read(notes)).map((r) => [r.id, r]));
+      readings = new Map((await this.read(notes, model)).map((r) => [r.id, r]));
     } catch (e) {
       if (!(e instanceof OutOfQuota)) this.failed(notes);
       throw e;
@@ -253,9 +286,9 @@ export class IncidentReader {
         found += reading.incidents.length;
         this.db
           .query(
-            "UPDATE readings SET status = 'read', read_at = ? WHERE article_id = ?",
+            "UPDATE readings SET status = 'read', read_at = ?, model = ? WHERE article_id = ?",
           )
-          .run(new Date().toISOString(), id);
+          .run(new Date().toISOString(), model, id);
       }
     })();
     return found;

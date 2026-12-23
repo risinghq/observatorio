@@ -1,0 +1,34 @@
+import { expect, test } from "bun:test";
+
+import { Budget } from "../src/news/budget.ts";
+
+const HOUR = 3_600_000;
+const NOW = Date.UTC(2026, 0, 10);
+const usage = (fiveHour: number, week: number, weekEnds: number) => ({
+  fiveHour: { used: fiveHour, resets: NOW + 2 * HOUR },
+  week: { used: week, resets: NOW + weekEnds * HOUR },
+});
+
+test("work goes to the emptier account, then to the one still free", () => {
+  const budget = new Budget(["a", "b"]);
+  budget.report("a", usage(0.1, 0.5, 72));
+  budget.report("b", usage(0.1, 0.2, 72));
+  expect(budget.pick(NOW)).toBe("b");
+  budget.report("b", usage(0.8, 0.2, 72));
+  expect(budget.pick(NOW)).toBe("a");
+  budget.refused("a", NOW);
+  expect(budget.pick(NOW)).toBeNull();
+  expect(budget.nextFree(NOW)).toBe(NOW + HOUR / 2);
+  expect(budget.pick(NOW + HOUR / 2)).toBe("a");
+  expect(budget.pick(NOW + 2 * HOUR)).toBe("b");
+});
+
+test("a week keeps a reserve until its last day", () => {
+  const budget = new Budget(["a"]);
+  budget.report("a", usage(0, 0.85, 72));
+  expect(budget.pick(NOW)).toBeNull();
+  expect(budget.nextFree(NOW)).toBe(NOW + 48 * HOUR);
+  expect(budget.pick(NOW + 48 * HOUR)).toBe("a");
+  budget.report("a", usage(0, 0.95, 20));
+  expect(budget.nextFree(NOW)).toBe(NOW + 20 * HOUR);
+});

@@ -46,9 +46,14 @@ bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 
 `app/scripts/incidents.ts` first sorts the stored stories. One with fewer than
 two different crime words is `unrelated` and never reaches a model. The rest
-wait in `readings`, and Claude reads them in batches of ten, newest first, on
-the subscription `CLAUDE_CONFIG_DIR` names. `--batches` ends the run after that
-many batches.
+wait in `readings`, and Claude reads them in batches of ten, newest first.
+`--batches` ends the run after that many batches.
+
+Two models share the work. A story with a gang word ("banda", "cabecilla") or a
+quoted name such as “Los Ejemplos” goes to Sonnet 5.6. The rest go to Haiku 5.5,
+which costs far less and reads a simple story about as well. `readings.model`
+says which one read a story. It is null for the stories read before the split,
+all by Sonnet 5.6.
 
 A row of `incidents` is one act or police operation in one story: crime,
 outcome, date, place, summary, method and weapon. `incident_groups` holds the
@@ -75,8 +80,25 @@ minutes. The pages read acts, never incidents.
 
 ## Running it
 
-The host runs it as the service `observatorio-incidents`. A spent quota pauses
-it for half an hour.
+The host runs it as the service `observatorio-incidents`. It spends Claude
+subscriptions, not an API key. `--account` names a signed-in Claude Code config
+folder; repeat it to share the work, and each batch goes to the account with the
+emptiest week. `--parallel` sets how many batches run at once.
+
+Every answer says how full the account's quota is, and `app/src/news/budget.ts`
+stops before it is spent:
+
+| Window    | Stops at | Until                                     |
+| --------- | -------- | ----------------------------------------- |
+| Five hour | 80%      | Its reset                                 |
+| Week      | 80%      | Its last day, when it may go on up to 95% |
+
+An account that lost its login or was refused rests for half an hour. No story
+loses a try to a pause. The log shows both windows after every batch:
+
+```sh
+journalctl --user -u observatorio-incidents -f
+```
 
 The prompt forbids names of people, ID numbers, plates and addresses. A role
 such as `presunto_autor` is what the press reported, not a finding of guilt.
