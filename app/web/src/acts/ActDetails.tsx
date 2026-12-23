@@ -16,6 +16,7 @@ const DATE_NOTES: Record<number, string> = {
   0: "La noticia no dice el día: es la fecha de publicación",
   2: "Las noticias solo dicen el mes",
   3: "Las noticias solo dicen el año",
+  4: "Las noticias no dicen cuándo ocurrió, solo lo que pasó después",
 };
 
 /**

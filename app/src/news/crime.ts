@@ -27,6 +27,14 @@ const DAY = 86_400_000;
 /** The furthest a crime got, first. */
 const SOLVED = ["condena", "captura"];
 const POLICE_STEPS = [...SOLVED, "incautacion"];
+/** Crimes that come to light with the raid itself. */
+const FOUND_BY_POLICE = [
+  "trafico_drogas",
+  "trafico_armas",
+  "contrabando",
+  "mineria_ilegal",
+  "tala_ilegal",
+];
 /** What a story says before anyone knows why; any other crime goes first. */
 const UNEXPLAINED = ["ataque_armado", "otro"];
 /** An arrest this soon is part of the crime's own news. */
@@ -97,6 +105,7 @@ function describeStep(told: Telling[]) {
   };
 }
 type Step = ReturnType<typeof describeStep>;
+type ToldStep = Step & { told: Telling[] };
 
 const dayOf = (i: Telling) =>
   Date.parse((i.date ?? i.published).slice(0, 10)) / DAY;
@@ -158,9 +167,10 @@ function yearsNamed(told: Telling[]): string[] {
 
 /**
  * When the crime happened. `dated` says how much of the date the press gives:
- * 1 the day, 2 the month, 3 the year, 0 nothing, so it is the publication's.
+ * 1 the day, 2 the month, 3 the year, 0 nothing, so it is the publication's, and
+ * 4 only that of the arrest or trial, so it is that one's.
  */
-function crimeDate(attacks: Telling[], steps: Step[], happened: string[]) {
+function crimeDate(attacks: Telling[], steps: ToldStep[], happened: string[]) {
   const dates = datesOf(attacks);
   if (dates.length) return { date: mostUsed(dates), dated: 1 };
   if (happened.length) {
@@ -188,8 +198,23 @@ function crimeDate(attacks: Telling[], steps: Step[], happened: string[]) {
   const { date, dated } = (known.length ? known : steps).toSorted((a, b) =>
     a.date.localeCompare(b.date),
   )[0]!;
-  return { date, dated };
+  return { date, dated: isOlder(steps) ? 4 : dated };
 }
+
+/**
+ * Whether the press tells only what came after a crime, such as the arrest, and
+ * never the crime. What is seized or mined is found on the day of the raid.
+ */
+const isOlder = (steps: ToldStep[]): boolean =>
+  steps
+    .flatMap((s) => s.told)
+    .every(
+      (i) =>
+        i.outcome !== "ataque" &&
+        i.news !== null &&
+        i.news !== "nuevo" &&
+        !FOUND_BY_POLICE.includes(i.crime),
+    );
 
 /**
  * The last arrest, seizure or sentence after the crime was news. A lone story
@@ -249,7 +274,10 @@ export function describeCrime(all: Telling[]) {
       SOLVED.find((o) => all.some((i) => i.outcome === o)) ??
       mostUsed(all.map((i) => i.outcome)),
     ...when,
-    moved: lastMove(when.date, steps),
+    moved:
+      when.dated === 4
+        ? steps.reduce((last, s) => (s.date > last ? s.date : last), when.date)
+        : lastMove(when.date, steps),
     told: all
       .map((i) => i.published)
       .sort()[0]!

@@ -160,7 +160,11 @@ What the act says of itself comes from `crime.ts`:
   has `dated = 0`. So does one whose date falls after its story came out. When
   most summaries of an undated act name only years before their own stories, the
   act takes the earliest (`named-year.ts`), so a crime of 1984 told today does
-  not count as today's.
+  not count as today's. `dated = 4` is a crime the press tells only by what came
+  later, such as the arrest, with no word of when it happened. It takes the day
+  of that first step, counts as no crime of any period, and is always listed as
+  an older case that moved. Drugs, arms, contraband, mining and logging come to
+  light with the raid, so they keep its day.
 - `moved` is the day of the last arrest, seizure or sentence, when it came more
   than seven days after the crime. The main screen lists these older cases apart
   from the crimes of the period.

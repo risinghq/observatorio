@@ -27,7 +27,7 @@ export function ActList({
     (a) =>
       query.moved && a.moved
         ? dayName(a.moved)
-        : a.dated > 1
+        : a.dated === 2 || a.dated === 3
           ? formatWhen(a)
           : dayName(a.date),
   );
@@ -56,7 +56,7 @@ export function ActList({
               key={a.id}
               act={a}
               within={query.place}
-              dated={!!query.moved}
+              dated={!!query.moved || a.dated === 4}
             />
           ))}
         </section>

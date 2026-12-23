@@ -32,7 +32,13 @@ const COLUMNS: [string, number][] = [
 ];
 
 /** How much of the date the press gives, by `dated`. */
-const EXACT = ["No, es la de publicación", "Sí", "Solo el mes", "Solo el año"];
+const EXACT = [
+  "No, es la de publicación",
+  "Sí",
+  "Solo el mes",
+  "Solo el año",
+  "No, es la de la primera novedad",
+];
 
 const STORY_COLUMNS: [string, number][] = [
   ["N.º de hecho", 12],

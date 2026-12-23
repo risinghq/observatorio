@@ -227,7 +227,7 @@ test("the reader's answers date a crime, and an undated memory tells no act", ()
   ).toEqual([
     [5, "2024-08-01", 2, "2026-06-10"],
     [6, "2026-06-10", 0, null],
-    [8, "2026-06-10", 0, null],
+    [8, "2026-06-10", 4, "2026-06-10"],
     [9, "2026-06-10", 1, null],
   ]);
 });
@@ -481,6 +481,32 @@ test("an old crime keeps its year, and its arrest today is news of the period", 
   expect(await dates(7, "ataque", now)).toEqual(["2026-09-02", 0, null]);
   const since = "Capturan a un hombre con orden de captura desde 2021.";
   expect(await dates(8, "captura", since)).toEqual(["2026-09-02", 0, null]);
+});
+
+test("an arrest for a crime of an unknown day is no crime of the period, a seizure is", async () => {
+  const { news, get } = site();
+  const arrest = { outcome: "captura", news: "paso", date: "2026-09-01" };
+  addStory(news, 5, "2026-09-02", {
+    ...arrest,
+    summary: "Capturan en Chile al acusado de la matanza de una familia.",
+  } as never);
+  addStory(news, 6, "2026-09-02", {
+    ...arrest,
+    crime: "trafico_drogas",
+    summary: "Detienen a un hombre con marihuana al allanar su casa.",
+  } as never);
+  buildActs(news, PLACES);
+  const { act } = await get("/acts/5");
+  expect([act.date, act.dated, act.moved]).toEqual([
+    "2026-09-01",
+    4,
+    "2026-09-01",
+  ]);
+  const ids = async (query: string) =>
+    (await get(`/acts?${query}`)).acts.map((a: any) => a.id).sort();
+  expect(await ids("from=2026-09-01&to=2026-09-30&todo=1")).toEqual([6]);
+  expect(await ids("from=2026-09-01&moved=1&todo=1")).toEqual([5]);
+  expect(await ids("todo=1")).toContain(5);
 });
 
 test("the model joins no crimes of different years, nor two cases when in doubt", async () => {
