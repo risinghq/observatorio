@@ -311,11 +311,9 @@ export const crimeStories = (db: Database): number[] =>
 const CRIME_TERMS =
   /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
 
-const plain = (story: string) =>
-  story
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+const unaccented = (story: string) =>
+  story.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const plain = (story: string) => unaccented(story).toLowerCase();
 
 /** Different crime words in a story; one alone is mostly a figure of speech. */
 export function crimeTerms(story: string): number {
@@ -327,10 +325,19 @@ const GANG_WORDS =
   /\b(bandas?|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;
 const QUOTED_NAME = /["“”«'‘]\s*(?:los|las|la|el)\s+[a-z0-9]/;
 
-/** Whether a story may name a gang. Of the stories that do, it finds 99%. */
+/** A quoted name in capitals, "Los Ejemplos", or a gang the press never quotes. */
+const PROPER_NAME =
+  /["“«'‘][A-Z][^"“”»'’]{2,40}["”»'’]|\b(?:Los|Las) (?:[a-z]+ (?:de |del )?)?[A-Z0-9]/;
+const KNOWN_GANG =
+  /\b(tren de aragua|pulpos|sendero|mrta|vraem|comando vermelho|primer comando|choneros|lobos|jaliscos?|sinaloa|clan|cartel|injertos|monstruo)\b/;
+
+/** Whether a story may name a gang: it hints at one, and it holds a name. */
 export function hintsAtGang(story: string): boolean {
   const s = plain(story);
-  return GANG_WORDS.test(s) || QUOTED_NAME.test(s);
+  return (
+    (GANG_WORDS.test(s) || QUOTED_NAME.test(s)) &&
+    (PROPER_NAME.test(unaccented(story)) || KNOWN_GANG.test(s))
+  );
 }
 
 /** Haiku costs a thirteenth of Sonnet but misses gangs in round-up stories. */

@@ -121,7 +121,12 @@ export function claude(bin: string, cwd: string, budget: Budget): Ask {
       ],
       {
         cwd,
-        env: { ...process.env, CLAUDE_CONFIG_DIR: account },
+        env: {
+          ...process.env,
+          CLAUDE_CONFIG_DIR: account,
+          // No call reads another's notes again, and an hour's cache costs more.
+          FORCE_PROMPT_CACHING_5M: "1",
+        },
         stdin: new Blob([JSON.stringify(input)]),
         stdout: "pipe",
         stderr: "pipe",
