@@ -42,7 +42,7 @@ export function briefActs(db: Database, q: ActQuery) {
 function mainSources(db: Database, act: number): BriefSource[] {
   const stories = db
     .query<BriefSource, [number]>(
-      `SELECT outlet, url, published FROM act_incidents
+      `SELECT outlet, url, published FROM act_members
        JOIN incidents ON incidents.id = incident_id JOIN articles ON articles.id = article_id
        WHERE act_id = ? ORDER BY published DESC, articles.id`,
     )

@@ -107,6 +107,7 @@ const SOURCE = {
   title: "Caen dos por cupos",
   published: "2026-11-20",
 };
+const OPENED = { how: "nuevo", why: null, sure: true };
 
 // The outlines of the map are left out, so no test needs WebGL.
 const ANSWERS: [RegExp, unknown][] = [
@@ -159,6 +160,7 @@ const ANSWERS: [RegExp, unknown][] = [
       sources: [
         {
           ...SOURCE,
+          ...OPENED,
           incident: 5,
           step: 5,
           quotes: ["Serían de la banda «Los Pulpos»."],
@@ -185,7 +187,7 @@ const ANSWERS: [RegExp, unknown][] = [
         },
       ],
       sources: [
-        { ...SOURCE, incident: 6, step: 6, quotes: [] },
+        { ...SOURCE, ...OPENED, incident: 6, step: 6, quotes: [] },
         {
           ...SOURCE,
           id: 9,
@@ -193,6 +195,9 @@ const ANSWERS: [RegExp, unknown][] = [
           title: "Condenan al autor",
           step: 7,
           quotes: [],
+          how: "modelo",
+          why: "Mismo detenido.",
+          sure: false,
         },
       ],
       separated: [ALIKE],
@@ -490,11 +495,12 @@ describe("web ui", () => {
   test("an analyst takes a story out and joins a case", async () => {
     open("/hechos/6", "analyst");
     await page.getByText("1 noticia", { exact: true }).click();
+    await shows(page.getByText("Unida por IA, con dudas: Mismo detenido."));
     await button("No es de este caso: Condenan al autor").click();
     await button("Volver a unir").click();
     await page.getByText("1 caso parecido").click();
     await button("Es el mismo caso").click();
-    await shows(page.getByText(/serán uno en unos 10 minutos/));
+    await shows(page.getByText(/ya son uno/));
     expect(requests.filter((r) => r.method === "POST")).toEqual([
       { method: "POST", url: "/acts/6/take-out", body: { incidents: [7] } },
       { method: "POST", url: "/acts/6/join", body: { act: 12 } },
@@ -507,7 +513,7 @@ describe("web ui", () => {
     open("/grupos/1", "analyst");
     await button("Corregir este grupo").click();
     await button("Separar Pulpos de Trujillo").click();
-    await shows(page.getByText(/^Pulpos de Trujillo volverá/));
+    await shows(page.getByText(/^Pulpos de Trujillo ya tiene/));
     await button("No es un grupo").click();
     await shows(page.getByText("Nombres parecidos"));
     await button(/^Unir con La Nueva Jauría/).click();

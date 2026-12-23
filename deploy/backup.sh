@@ -2,7 +2,7 @@
 # Copies the accounts and the readings to Drive every day, and the whole news
 # file on Sundays: that copy keeps the disk busy for minutes, and the outlets
 # still have the stories. The readings cost quota to repeat, and they come with
-# the corrections an analyst made to the groups.
+# the corrections an analyst made to the groups and the cases.
 set -eu
 
 data=$HOME/.local/share/observatorio

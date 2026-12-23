@@ -54,7 +54,7 @@ function build({ newsPath, pagesPath, query }: ExportRequest): ActsExport {
     db,
     all<ActRow & { urls: string }>(
       `SELECT acts.*, (SELECT group_concat(url, char(10)) FROM (
-         SELECT DISTINCT url FROM act_incidents JOIN incidents i ON i.id = incident_id
+         SELECT DISTINCT url FROM act_members JOIN incidents i ON i.id = incident_id
          JOIN articles a ON a.id = i.article_id WHERE act_id = acts.id LIMIT 10)) urls
        FROM acts WHERE ${where} ORDER BY date DESC, id`,
       ...args,
@@ -70,7 +70,7 @@ function build({ newsPath, pagesPath, query }: ExportRequest): ActsExport {
 
   const stories = all<Omit<SheetStory, "file"> & { id: number }>(
     `SELECT DISTINCT act_id act, a.id, outlet, a.published, title, url
-     FROM act_incidents JOIN acts ON acts.id = act_id
+     FROM act_members JOIN acts ON acts.id = act_id
      JOIN incidents i ON i.id = incident_id JOIN articles a ON a.id = i.article_id
      WHERE act_id IN (SELECT value FROM json_each(?)) ORDER BY acts.date DESC, act_id, a.published`,
     JSON.stringify(acts.map((a) => a.id)),

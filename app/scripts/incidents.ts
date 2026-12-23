@@ -4,7 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { buildActs } from "../src/news/acts.ts";
+import { buildActs, describeAgain } from "../src/news/acts.ts";
 import { Budget } from "../src/news/budget.ts";
 import { claude, claudeReader } from "../src/news/claude.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
@@ -83,16 +83,24 @@ async function work() {
 const places = opts.districts && (await loadPlaces(opts.districts));
 const matcher = new CrimeMatcher(db, claudeJudge(ask), log);
 
-/** Rebuilds the acts and compares the new ones. Returns how many it compared. */
+if (places)
+  // One transaction, so the site never shows a half-built file.
+  db.transaction(() => {
+    describeAgain(db);
+    buildActs(db, places);
+  }).immediate();
+
+/** Puts the new incidents in their acts. Returns how many a model settled. */
 async function follow(): Promise<number> {
   if (!places) return 0;
-  log(`${buildActs(db, places)} acts`);
+  const arrived = buildActs(db, places);
+  if (arrived) log(`${arrived} new incidents`);
   try {
-    const compared = await matcher.round();
-    if (compared) log(`${compared} acts compared; ${budget}`);
-    return compared;
+    const settled = await matcher.round();
+    if (settled) log(`${settled} incidents compared; ${budget}`);
+    return settled;
   } catch (e) {
-    // The rebuilds go on without quota, and the next one asks again.
+    // Without quota they wait in acts of their own, and the next round asks.
     log(`comparison stopped: ${(e as Error).message}`);
     return 0;
   }

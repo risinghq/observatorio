@@ -136,7 +136,7 @@ export function actFilter(q: ActQuery): Filter {
   const match = q.q && matchQuery(q.q);
   if (match) {
     add(
-      `acts.id IN (SELECT act_id FROM act_incidents JOIN incidents i ON i.id = incident_id
+      `acts.id IN (SELECT act_id FROM act_members JOIN incidents i ON i.id = incident_id
        WHERE i.article_id IN (SELECT rowid FROM articles_fts WHERE articles_fts MATCH ?))`,
       match,
     );

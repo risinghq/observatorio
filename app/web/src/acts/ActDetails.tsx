@@ -37,23 +37,24 @@ export function ActDetails({ act }: { act: Act }) {
   };
   const takeOut = (incidents: number[]) =>
     post("take-out", { incidents }, reload);
-  /** With no other act, the stories about to leave this one stay. */
-  const join = (other?: Act) =>
-    post("join", { act: (other ?? act).id }, () => {
-      setJoined(!!other);
+  const join = (other: Act) =>
+    post("join", { act: other.id }, () => {
+      setJoined(true);
       reload();
     });
 
+  // A correction changes the facts, and the list this came from stays old.
+  const now = data?.act ?? act;
   const facts = [
-    ["Lugar", act.spot],
-    ["Víctima", act.target && targetName(act.target)],
-    ["Personas", peopleText(act.people)],
-    ["Modalidad", act.method],
-    ["Fecha", DATE_NOTES[act.dated]],
+    ["Lugar", now.spot],
+    ["Víctima", now.target && targetName(now.target)],
+    ["Personas", peopleText(now.people)],
+    ["Modalidad", now.method],
+    ["Fecha", DATE_NOTES[now.dated]],
     ["Estado", data && stateText(data)],
   ].filter(([, value]) => value);
-  const staying = data?.sources.filter((s) => !s.leaving) ?? [];
-  const onTakeOut = corrects && staying.length > 1 ? takeOut : undefined;
+  const onTakeOut =
+    corrects && data && data.sources.length > 1 ? takeOut : undefined;
   return (
     <div className={css.details}>
       {facts.length > 0 && (
@@ -76,13 +77,10 @@ export function ActDetails({ act }: { act: Act }) {
       {data && (
         <>
           <Separated
-            leaving={data.sources.length - staying.length}
             acts={data.separated}
             onJoin={corrects ? join : undefined}
           />
-          {joined && (
-            <output>Los dos casos serán uno en unos 10 minutos.</output>
-          )}
+          {joined && <output>Los dos casos ya son uno.</output>}
           {data.steps.length > 1 ? (
             <Timeline
               steps={data.steps}
@@ -92,7 +90,12 @@ export function ActDetails({ act }: { act: Act }) {
           ) : (
             <SourceList sources={data.sources} onTakeOut={onTakeOut} />
           )}
-          <SimilarActs act={act} onJoin={corrects ? join : undefined} />
+          {/* The key asks again once the case has other stories. */}
+          <SimilarActs
+            key={data.sources.length}
+            act={now}
+            onJoin={corrects ? join : undefined}
+          />
         </>
       )}
     </div>

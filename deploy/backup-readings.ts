@@ -11,8 +11,10 @@ db.transaction(() => {
     "incidents",
     "incident_groups",
     "groups",
-    "crime_links",
-    "compared",
+    "act_ids",
+    "act_members",
+    "act_left",
+    "act_apart",
   ])
     db.exec(`CREATE TABLE copy.${table} AS SELECT * FROM main.${table}`);
   db.exec(`CREATE TABLE copy.readings AS
