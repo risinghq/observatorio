@@ -291,6 +291,10 @@ a person's name stay. It runs on every story read, and on all stored incidents
 when the service starts. A name with a rare first name that the story never
 introduces can slip through.
 
+The model also sees headlines when it compares cases, so `reasons.ts` holds its
+reasons to a stricter rule. A capitalised name stays only when it is a place or
+the stories of the case have it. This can take out a brand too.
+
 Only press text goes to the model. Internal documents must never use this path.
 
 ## Known gaps

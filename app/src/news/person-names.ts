@@ -23,14 +23,14 @@ const NAMESAKE =
 const ALIAS =
   /(\balias )(?:["“«'‘][^"”»'’]+["”»'’]|[A-ZÁÉÍÓÚÑ][\wáéíóúñ]*(?: [A-ZÁÉÍÓÚÑ][\wáéíóúñ]*)*)/g;
 /** Words of institutions, and the articles that open a gang's or a place's name. */
-const NOT_PERSON =
+export const NOT_PERSON =
   /\b(?:El|La|Los|Las|Base|Caso|Gobierno|Policía|Ministerio|Fiscalía|Poder|Centro|Cooperativa|Empresa|Régimen|Hospital|Municipalidad|Dirección|División|Grupo|Comando|Fuerzas?|Escuadrón|Región|Regional|Nacional|Instituto|Institución|Universidad|Colegio|Compañía|Minera|Corte|Juzgado|Congreso|Comisión|Santa|Santo|San|Nuev[oa]|Perú|Partido|Unidad|Brigada|Penal|Establecimiento|Lima|Callao)\b/;
 /** What a story puts right before a name: "el exministro del Interior Juan". */
 const OPENINGS =
   "Interior|Defensa|Justicia|Salud|Senado|Congreso|Amazonas|Áncash|Apurímac|Arequipa|Ayacucho|Cajamarca|Callao|Cusco|Huancavelica|Huánuco|Ica|Junín|La Libertad|Lambayeque|Lima|Loreto|Madre de Dios|Moquegua|Pasco|Piura|Puno|San Martín|Tacna|Tumbes|Ucayali".split(
     "|",
   );
-const OMITTED = "[nombre omitido]";
+export const OMITTED = "[nombre omitido]";
 
 const words = (name: string) =>
   name
