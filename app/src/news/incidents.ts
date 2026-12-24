@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import { addColumns } from "./columns.ts";
+import { CLAUDE_MODELS, type Models } from "./models.ts";
 import { nameless } from "./person-names.ts";
 
 export const CRIMES = [
@@ -340,11 +341,8 @@ export function hintsAtGang(story: string): boolean {
   );
 }
 
-/** Haiku costs a thirteenth of Sonnet but misses gangs in round-up stories. */
-const GANG_MODEL = "claude-sonnet-5-6";
-const PLAIN_MODEL = "claude-haiku-5-5";
-export const modelFor = (n: Note) =>
-  hintsAtGang(`${n.title}\n${n.text}`) ? GANG_MODEL : PLAIN_MODEL;
+export const modelFor = (n: Note, models: Models) =>
+  hintsAtGang(`${n.title}\n${n.text}`) ? models.gang : models.plain;
 
 const MIN_TERMS = 2;
 export const MAX_TEXT = 5000;
@@ -373,14 +371,20 @@ type NamedRow = Pick<
 export class IncidentReader {
   private readonly batch: number;
   private readonly since: string;
+  private readonly models: Models;
 
   constructor(
     private readonly db: Database,
     private readonly read: Reader,
-    { batch = 10, since = "" }: { batch?: number; since?: string } = {},
+    {
+      batch = 10,
+      since = "",
+      models = CLAUDE_MODELS,
+    }: { batch?: number; since?: string; models?: Models } = {},
   ) {
     this.batch = batch;
     this.since = since;
+    this.models = models;
     createIncidentTables(db);
   }
 
@@ -432,9 +436,11 @@ export class IncidentReader {
          ORDER BY r.tries, published DESC, a.id LIMIT ?`,
       )
       .all(JSON.stringify([...held]), this.since, this.batch * 4);
-    const model = newest[0] ? modelFor(newest[0]) : PLAIN_MODEL;
+    const model = newest[0]
+      ? modelFor(newest[0], this.models)
+      : this.models.plain;
     const notes = newest
-      .filter((n) => modelFor(n) === model)
+      .filter((n) => modelFor(n, this.models) === model)
       .slice(0, this.batch);
     for (const n of notes) held.add(n.id);
     return { model, notes };
@@ -514,6 +520,7 @@ export class IncidentReader {
   }
 
   private keep(article: number, i: Incident) {
+    const evidence = clean(i.evidence);
     const { lastInsertRowid } = this.db
       .query(
         `INSERT INTO incidents (article_id, crime, outcome, date, department, province, district, summary, method, weapon, target, spot, people, happened, evidence, news)
@@ -533,8 +540,9 @@ export class IncidentReader {
         i.target,
         clean(i.spot),
         JSON.stringify(i.people),
-        dayMonthOrYear(i.happened),
-        clean(i.evidence),
+        // Without words that say when, a model gives the story's own date.
+        evidence && dayMonthOrYear(i.happened),
+        evidence,
         i.news,
       );
     for (const g of i.groups) {

@@ -1,11 +1,6 @@
+import type { Ask } from "./ask.ts";
 import type { Budget, Usage } from "./budget.ts";
-import {
-  OutOfQuota,
-  READING_PROMPT,
-  READING_SCHEMA,
-  type Reader,
-  type Reading,
-} from "./incidents.ts";
+import { OutOfQuota } from "./incidents.ts";
 
 const TIMEOUT = 5 * 60_000;
 
@@ -49,37 +44,6 @@ function parse(out: string): { result?: Result; usage?: Usage } {
   }
   return found;
 }
-
-/** One question to a model, answered in the shape of the schema. */
-export type Ask = <T>(question: {
-  model: string;
-  system: string;
-  schema: object;
-  prompt: string;
-  /** What the prompt is about. The session reads it as JSON. */
-  input: unknown;
-}) => Promise<T>;
-
-/** Models count days badly, and "el lunes" needs the day the story came out. */
-const weekday = (published: string | null) =>
-  published &&
-  new Date(`${published.slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-PE", {
-    weekday: "long",
-    timeZone: "UTC",
-  });
-
-export const claudeReader =
-  (ask: Ask): Reader =>
-  async (notes, model) =>
-    (
-      await ask<{ stories: Reading[] }>({
-        model,
-        system: READING_PROMPT,
-        schema: READING_SCHEMA,
-        prompt: "Extrae los hechos de cada nota de la entrada estándar.",
-        input: notes.map((n) => ({ ...n, weekday: weekday(n.published) })),
-      })
-    ).stories;
 
 /**
  * Asks in a Claude Code session on an account the budget picks; an account is

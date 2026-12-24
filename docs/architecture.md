@@ -14,12 +14,13 @@ SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> 
    `articles`. `app/src/news/collector.ts` runs it, `app/src/news/sources.ts`
    describes the outlets and `app/src/news/store.ts` owns the table.
    `app/src/news/pages.ts` keeps each page as the outlet served it.
-2. `app/scripts/incidents.ts` sends the crime stories to Claude.
-   `app/src/news/incidents.ts` owns the incident tables.
+2. `app/scripts/incidents.ts` sends the crime stories to a model.
+   `app/src/news/incidents.ts` owns the incident tables, and
+   `app/src/news/provider.ts` chooses who answers: Claude or Devin.
 3. `app/src/news/acts.ts` joins the incidents of one crime, resolves its place
    through `app/src/news/places.ts`, and joins the spellings of one group.
-   `app/src/news/same-crime.ts` asks Claude which steps belong to one crime, and
-   `app/src/news/crime.ts` describes it from them.
+   `app/src/news/same-crime.ts` asks a model which steps belong to one crime,
+   and `app/src/news/crime.ts` describes it from them.
 4. `app/src/news/acts-api.ts` serves acts, groups and stories.
    `app/src/news/acts-query.ts` turns a page's filters into SQL.
    `app/src/news/acts-export.ts` builds the downloads in a thread of its own, so

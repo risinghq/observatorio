@@ -1,18 +1,18 @@
 #!/usr/bin/env bun
 // Reads the corpus's crime stories into incidents. docs/news.md.
-import { homedir, tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { buildActs, describeAgain } from "../src/news/acts.ts";
-import { Budget } from "../src/news/budget.ts";
-import { claude, claudeReader } from "../src/news/claude.ts";
+import { modelReader } from "../src/news/ask.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
+import { connect, MODEL_OPTIONS } from "../src/news/provider.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
-import { claudeJudge, CrimeMatcher } from "../src/news/same-crime.ts";
+import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import {
-  claudePairJudge,
+  modelPairJudge,
   NEAR,
   PairMatcher,
   SPLIT,
@@ -23,11 +23,9 @@ const { values: opts } = parseArgs({
   options: {
     db: { type: "string", default: "news.db" },
     from: { type: "string", default: "2025-01-01" },
-    claude: { type: "string", default: "claude" },
-    /** A Claude Code config folder. Repeat it to share the work. */
+    ...MODEL_OPTIONS,
     account: {
-      type: "string",
-      multiple: true,
+      ...MODEL_OPTIONS.account,
       default: [join(homedir(), ".claude")],
     },
     /** An account, named by --account too, that keeps no weekly reserve. */
@@ -48,10 +46,12 @@ const log = (line: string) =>
   console.log(`${new Date().toISOString()} ${line}`);
 const IDLE = 10 * 60_000;
 
-const budget = new Budget(opts.account, opts["whole-week"]);
+const { ask, models, budget } = connect(opts, opts["whole-week"]);
 const { db } = new NewsStore(opts.db, opts.from);
-const ask = claude(opts.claude, tmpdir(), budget);
-const reader = new IncidentReader(db, claudeReader(ask), { since: opts.since });
+const reader = new IncidentReader(db, modelReader(ask), {
+  since: opts.since,
+  models,
+});
 if (opts.reread) log(`${reader.requeue()} stories to read again`);
 log(`${reader.dropNames()} stored incidents lost a person's name`);
 log(`${cleanReasons(db)} stored reasons lost a name`);
@@ -89,9 +89,19 @@ async function work() {
 }
 
 const places = opts.districts && (await loadPlaces(opts.districts));
-const matcher = new CrimeMatcher(db, claudeJudge(ask), log);
-const splits = new PairMatcher(db, SPLIT, claudePairJudge(ask, SPLIT), log);
-const neighbours = new PairMatcher(db, NEAR, claudePairJudge(ask, NEAR), log);
+const matcher = new CrimeMatcher(db, modelJudge(ask, models.match), log);
+const splits = new PairMatcher(
+  db,
+  SPLIT,
+  modelPairJudge(ask, models.match, SPLIT),
+  log,
+);
+const neighbours = new PairMatcher(
+  db,
+  NEAR,
+  modelPairJudge(ask, models.match, NEAR),
+  log,
+);
 
 if (places)
   // One transaction, so the site never shows a half-built file.
