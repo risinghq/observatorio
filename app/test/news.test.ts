@@ -320,7 +320,8 @@ describe("the news collector", () => {
     expect(o.rows().map((r) => [r.url, r.status, r.published])).toEqual([
       [note, "stored", "2026-03-02"],
     ]);
-    expect(o.asked).toHaveLength(103);
+    // Every number once, and the broken one twice more.
+    expect(o.asked).toHaveLength(105);
 
     o.asked.length = 0;
     await o.pass();
@@ -349,6 +350,34 @@ describe("the news collector", () => {
     o.asked.length = 0;
     await o.pass();
     expect(o.asked).toHaveLength(100);
+  });
+
+  test("a block where most numbers always break is read once if its stories open", async () => {
+    const at = (n: number) => `https://diario.test/x-n${n}`;
+    const site: Record<string, number | string> = {
+      [at(1000)]: story("2026-03-02T10:00:00-05:00"),
+    };
+    for (let n = 1001; n < 1100; n++) site[at(n)] = 502;
+    const o = outlet(
+      {
+        outlet: "Diario",
+        kind: "recent",
+        latest: [],
+        history: {
+          by: "number",
+          first: 1000,
+          last: 1099,
+          urls: (n) => [at(n)],
+        },
+      },
+      site,
+    );
+    await o.pass();
+    expect(o.rows().map((r) => r.url)).toEqual([at(1000)]);
+
+    o.asked.length = 0;
+    await o.pass();
+    expect(o.asked).toEqual([]);
   });
 
   test("a story opened by section and number keeps its full address and the date its page shows", async () => {
