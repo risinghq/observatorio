@@ -35,20 +35,26 @@ Some outlets list only their last stories, or only part of a busy day. When no
 listed story is pending, the collector goes further back, newest first. The text
 always comes from the outlet itself.
 
-| Route               | Outlets                                                        |
-| ------------------- | -------------------------------------------------------------- |
-| Story number        | Andina, El Peruano, América Noticias, Canal N                  |
-| The Wayback Machine | La República, Panamericana, El Comercio, Correo, Ojo and Trome |
+| Route               | Outlets                                                     |
+| ------------------- | ----------------------------------------------------------- |
+| Story number        | Andina, El Peruano, América Noticias, Canal N, Panamericana |
+| The outlet's search | Trome and Ojo                                               |
+| The Wayback Machine | La República                                                |
 
 - **Story number.** The outlet finds a story by its number, so the collector
   asks for every number since January 2025, 1,000 in a pass.
-- **The Wayback Machine.** Its index gives the addresses saved each month in the
-  sections with crime news. One search runs at a time for all outlets, and a
-  month is searched a week after it ends. A search that fails is repeated on a
-  later pass.
+- **The outlet's search.** The collector reads the results of ten crime words,
+  newest first, until they are older than January 2025.
+- **The Wayback Machine.** Its index gives the addresses of each month's
+  stories. A month is searched a week after it ends. A search that fails is
+  repeated on a later pass.
 
-Panamericana's pages declare wrong dates. An older story takes the date of the
-first copy in the archive, so it can be older than its date says.
+Panamericana's pages declare wrong dates, so the collector takes the date the
+page shows. A story that shows none takes the date of the number before it.
+
+El Comercio and Correo have the same search as Trome, but ask programs not to
+use it. The collector reads only their day archive and their sitemap. The older
+stories their search finds are listed once, through a person's browser.
 
 An outlet that answers 403 or 429 is asked again after a growing wait. After six
 refusals of one page it rests until the next pass.

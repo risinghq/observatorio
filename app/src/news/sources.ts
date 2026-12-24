@@ -10,6 +10,11 @@ export type Source = {
   keep?: RegExp;
   /** Pages with the last stories, read on every pass. */
   latest?: string[];
+  /**
+   * Finds the day, month and year a story's page shows, for an outlet whose
+   * pages declare wrong dates.
+   */
+  shownDate?: RegExp;
   history?: History;
 } & (
   | { kind: "day"; pages: (day: string) => string[] }
@@ -21,43 +26,41 @@ export type Source = {
 );
 
 /** How to find the stories an outlet still serves but does not list. */
-export type History = NumberHistory | ArchiveHistory;
+export type History = NumberHistory | SearchHistory | ArchiveHistory;
 
-/** The outlet finds a story by its number, whatever the rest of the address. */
+/** The outlet finds a story by its number, without the rest of the address. */
 export type NumberHistory = {
   by: "number";
   /** The first story of 2025. */
   first: number;
   last: number;
-  url: (number: number) => string;
+  /** The addresses the story can have; at most one of them exists. */
+  urls: (number: number) => string[];
+};
+
+/** The outlet's own search lists the stories with a word, newest first. */
+export type SearchHistory = {
+  by: "search";
+  words: string[];
+  url: (word: string, page: number) => string;
 };
 
 /** The Wayback Machine knows the addresses; the outlet still gives the story. */
 export type ArchiveHistory = {
   by: "archive";
-  /** The host and the ending the outlet gives its addresses today. */
   host: string;
-  slash: boolean;
-  /** The pages declare wrong dates, so a story takes that of its first copy. */
-  dated?: boolean;
-  searches: (months: string[]) => Search[];
+  /** The start of the addresses of a month's stories, as YYYY-MM. */
+  prefix: (month: string) => string;
 };
-
-/** Months are YYYY-MM and say when the copy was made. */
-export type Search = { prefix: string; from?: string; to?: string };
 
 /** Sections with no crime news in Peru; their stories are never fetched. */
 export const OFF_TOPIC =
   /\/(deportes?|deporte-total|futbol[^/]*|espectaculos?|farandula|tvmas|celebridades|locomundo|ojo-show|escolar|mundo|internacional(es)?|eeuu|usa|estados-unidos|latinos-en-usa|tecnologia|ciencias?|mag|respuestas|wikibien|cultura|cultural|opinion|columnistas|gastronomia|provecho|horoscopo|vamos|viu|somos|salud|entretenimiento|television|cine[^/]*|musica|mascotas|virales?|tendencias|datos-lr|mastergrama|loterias?|bienestar|estilo[^/]*|vida[^/]*|redes-sociales|autos|motor|esports|play|esto-es-guerra|mas-espectaculos|al-fondo-hay-sitio|verificador|carlincatura|podcast|videos?)\//;
 
-/**
- * The day archive stops at 100 stories, or at 15 in the smaller outlets, so the
- * Wayback Machine completes the sections with crime news.
- */
+/** The day archive stops at 100 stories, or at 15 in the smaller outlets. */
 const arc = (
   outlet: string,
   host: string,
-  sections: string[],
   latest = "arc/outboundfeeds/sitemap",
 ): Source => ({
   outlet,
@@ -65,19 +68,28 @@ const arc = (
   pages: (day) => [`https://${host}/archivo/todas/${day}/`],
   keep: /-noticia(-\d+)?\/?$|-video\/?$/,
   latest: [`https://${host}/${latest}/?outputType=xml`],
-  history: {
-    by: "archive",
-    host,
-    slash: true,
-    searches: (months) =>
-      months.flatMap((month) =>
-        sections.map((s) => ({
-          prefix: `${host}/${s}/`,
-          from: month,
-          to: month,
-        })),
-      ),
-  },
+});
+
+/** Most crime stories have at least one of these. */
+const SEARCH_WORDS = [
+  "policia",
+  "asesinato",
+  "extorsion",
+  "detenido",
+  "balazos",
+  "sicario",
+  "banda",
+  "droga",
+  "robo",
+  "fiscalia",
+];
+
+/** El Comercio and Correo have the same search and ask programs not to use it. */
+const search = (host: string, section: string): SearchHistory => ({
+  by: "search",
+  words: SEARCH_WORDS,
+  url: (word, page) =>
+    `https://${host}/buscar/${word}/${section}/descendiente/${page > 1 ? `${page}/` : ""}`,
 });
 
 const wp = (outlet: string, host: string, delay?: number): Source => ({
@@ -98,42 +110,16 @@ const gob = (outlet: string, institution: string): Source => ({
 /** For the two outlets with the longest history. */
 const LARGE_SITE = 500;
 
-const CORREO_EDITIONS = [
-  "arequipa",
-  "ayacucho",
-  "chimbote",
-  "cusco",
-  "huancavelica",
-  "huancayo",
-  "huanuco",
-  "ica",
-  "la-libertad",
-  "lambayeque",
-  "lima",
-  "piura",
-  "puno",
-  "tacna",
-  "tumbes",
-];
+const PANAMERICANA_SECTIONS = ["locales", "nacionales", "politica"];
 
 export const SOURCES: Source[] = [
-  arc("El Comercio", "elcomercio.pe", ["lima", "peru"]),
+  arc("El Comercio", "elcomercio.pe"),
+  { ...arc("Correo", "diariocorreo.pe"), delay: LARGE_SITE },
   {
-    ...arc(
-      "Correo",
-      "diariocorreo.pe",
-      // A search over every edition at once is too slow for the archive.
-      CORREO_EDITIONS.map((e) => `edicion/${e}`),
-    ),
-    delay: LARGE_SITE,
+    ...arc("Trome", "trome.com", "sitemap/actualidad"),
+    history: search("trome.com", "actualidad"),
   },
-  arc(
-    "Trome",
-    "trome.com",
-    ["actualidad/policiales", "actualidad/nacional"],
-    "sitemap/actualidad",
-  ),
-  arc("Ojo", "ojo.pe", ["policial"]),
+  { ...arc("Ojo", "ojo.pe"), history: search("ojo.pe", "policial") },
   {
     outlet: "RPP",
     kind: "day",
@@ -204,7 +190,7 @@ export const SOURCES: Source[] = [
       first: 261_000,
       // The sitemap starts after this one.
       last: 298_712,
-      url: (n) => `https://elperuano.pe/noticia/${n}-x`,
+      urls: (n) => [`https://elperuano.pe/noticia/${n}-x`],
     },
   },
   wp("ATV", "www.atv.pe"),
@@ -242,13 +228,7 @@ export const SOURCES: Source[] = [
     history: {
       by: "archive",
       host: "larepublica.pe",
-      slash: false,
-      // The address has the story's date, so later copies count too.
-      searches: (months) =>
-        months.map((month) => ({
-          prefix: `larepublica.pe/sociedad/${month.replace("-", "/")}/`,
-          from: month,
-        })),
+      prefix: (month) => `larepublica.pe/sociedad/${month.replace("-", "/")}/`,
     },
   },
   {
@@ -264,7 +244,7 @@ export const SOURCES: Source[] = [
       by: "number",
       first: 1_013_400,
       last: 1_104_800,
-      url: (n) => `https://andina.pe/agencia/noticia-x-${n}.aspx`,
+      urls: (n) => [`https://andina.pe/agencia/noticia-x-${n}.aspx`],
     },
   },
   {
@@ -275,7 +255,7 @@ export const SOURCES: Source[] = [
       by: "number",
       first: 500_900,
       last: 525_660,
-      url: (n) => `https://www.americatv.com.pe/noticias/actualidad/x-n${n}`,
+      urls: (n) => [`https://www.americatv.com.pe/noticias/actualidad/x-n${n}`],
     },
   },
   {
@@ -286,23 +266,27 @@ export const SOURCES: Source[] = [
       by: "number",
       first: 479_500,
       last: 497_060,
-      url: (n) => `https://canaln.pe/actualidad/x-n${n}`,
+      urls: (n) => [`https://canaln.pe/actualidad/x-n${n}`],
     },
   },
   {
     outlet: "Panamericana",
     kind: "recent",
-    latest: ["https://www.panamericana.pe/sitemap_locales.xml"],
+    latest: PANAMERICANA_SECTIONS.map(
+      (s) => `https://www.panamericana.pe/sitemap_${s}.xml`,
+    ),
+    // Some pages name the programme first. A few show only "Hace 6 meses".
+    shownDate:
+      /<article class="nota">\s*<span>(?:[^<]*<\/span>\s*)?(\d\d)\/(\d\d)\/(20\d\d)/,
     history: {
-      by: "archive",
-      host: "www.panamericana.pe",
-      slash: false,
-      dated: true,
-      // The first digits of the story numbers from 2025 on.
-      searches: () =>
-        [43, 44, 45, 46, 47].map((n) => ({
-          prefix: `panamericana.pe/24horas/locales/${n}`,
-        })),
+      by: "number",
+      first: 431_400,
+      last: 479_180,
+      // A number opens only under the section of its story.
+      urls: (n) =>
+        PANAMERICANA_SECTIONS.map(
+          (s) => `https://www.panamericana.pe/${s}/${n}`,
+        ),
     },
   },
 ];

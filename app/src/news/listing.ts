@@ -42,6 +42,34 @@ export function pageEntries(body: string): Entry[] {
       }));
 }
 
+type FoundStory = {
+  display_date: string;
+  websites: Record<string, { website_url?: string }>;
+};
+
+/**
+ * The results of a search page of the El Comercio group, without the links
+ * around them. Trome writes them only as HTML, the others also as data.
+ */
+export function searchEntries(body: string): Entry[] {
+  const data = /Fusion\.globalContent=(\{.*?\});Fusion\./s.exec(body)?.[1];
+  if (data) {
+    const { content_elements: found = [] } = JSON.parse(data) as {
+      content_elements?: FoundStory[];
+    };
+    return found.flatMap((story) => {
+      const url = Object.values(story.websites)[0]?.website_url;
+      return url ? [{ url, changed: story.display_date }] : [];
+    });
+  }
+  const results =
+    /story-item__title[^>]*href="([^"]+)"(?:(?!story-item__title).)*?(\d\d)\/(\d\d)\/(20\d\d)/gs;
+  return [...body.matchAll(results)].map(([, url, day, month, year]) => ({
+    url: decodeEntities(url!),
+    changed: `${year}-${month}-${day}`,
+  }));
+}
+
 /**
  * The entries that are stories of the source. `dated` says that an entry
  * changed the day its story was published.
