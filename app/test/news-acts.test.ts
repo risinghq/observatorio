@@ -15,6 +15,7 @@ import {
   type Incident,
 } from "../src/news/incidents.ts";
 import { Places } from "../src/news/places.ts";
+import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import { SplitMatcher, type Pair } from "../src/news/split-crime.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
@@ -398,23 +399,23 @@ test("a reason the model gives keeps no name of a person", async () => {
     district: "El Porvenir",
     summary: "Detienen a otro sospechoso del ataque armado en Río Seco.",
   });
-  news.exec(
-    "UPDATE articles SET text = 'El detenido fue identificado como Juan Ejemplo Prueba.' WHERE id = 5",
-  );
   buildActs(news, PLACES);
+  // No list knows these names, and no story introduces them.
+  const reason = "Mismo ataque en Río Seco: justicia por Qory y Wayra Prueba.";
   await new CrimeMatcher(news, async (questions) =>
     questions.map(({ noticia: { id } }) =>
-      verdict(
-        id,
-        id === 5 ? 1 : null,
-        "El detenido, Juan Ejemplo, es el mismo.",
-      ),
+      verdict(id, id === 5 ? 1 : null, reason),
     ),
   ).round();
-  const { sources } = await get("/acts/1");
-  expect(sources.at(-1).why).toBe(
-    "El detenido, [nombre omitido], es el mismo.",
-  );
+  const why = async () => (await get("/acts/1")).sources.at(-1).why;
+  const clean = "Mismo ataque en Río Seco: justicia por [nombre omitido].";
+  expect(await why()).toBe(clean);
+
+  // One stored before the rule loses them when the reader starts.
+  news.query("UPDATE act_members SET why = ? WHERE why = ?").run(reason, clean);
+  expect(cleanReasons(news)).toBe(1);
+  expect(await why()).toBe(clean);
+  expect(cleanReasons(news)).toBe(0);
 });
 
 test("two tellings of one attack in other words are compared, one of other days is not", async () => {

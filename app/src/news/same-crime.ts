@@ -6,7 +6,6 @@ import { actYear, Candidates, yearsAgree, type Arrival } from "./candidates.ts";
 import { currentAct, join } from "./cases.ts";
 import type { Ask } from "./claude.ts";
 import { OutOfQuota, READING_VERSION } from "./incidents.ts";
-import { nameless } from "./person-names.ts";
 
 /** What the model sees of a story, or of a case by its main story. */
 type Card = {
@@ -295,22 +294,10 @@ export class CrimeMatcher {
       if (caso === null || (look === 2 && !seguro)) continue;
       const other = currentAct(this.db, caso);
       if (!this.mayJoin(id, other, seguro)) continue;
-      const why = this.withoutNames(por_que, question.noticia);
-      const reason = { how: "modelo", why, sure: seguro } as const;
+      const reason = { how: "modelo", why: por_que, sure: seguro } as const;
       if (join(this.db, id, other, reason)) describeActs(this.db);
     }
     return kept;
-  }
-
-  /** The model gets the story's title, which may name a person. */
-  private withoutNames(why: string, { id, lugar, grupos }: Card): string {
-    const { story } = this.db
-      .query<{ story: string }, [number]>(
-        `SELECT title || char(10) || coalesce(text, '') story FROM articles
-         WHERE id = (SELECT article_id FROM incidents WHERE id = ?)`,
-      )
-      .get(id)!;
-    return nameless(story, [...grupos, ...lugar.split(", ")])(why);
   }
 
   /**

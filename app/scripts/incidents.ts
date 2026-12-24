@@ -9,6 +9,7 @@ import { Budget } from "../src/news/budget.ts";
 import { claude, claudeReader } from "../src/news/claude.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
+import { cleanReasons } from "../src/news/reasons.ts";
 import { claudeJudge, CrimeMatcher } from "../src/news/same-crime.ts";
 import { claudePairJudge, SplitMatcher } from "../src/news/split-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
@@ -48,6 +49,7 @@ const ask = claude(opts.claude, tmpdir(), budget);
 const reader = new IncidentReader(db, claudeReader(ask), { since: opts.since });
 if (opts.reread) log(`${reader.requeue()} stories to read again`);
 log(`${reader.dropNames()} stored incidents lost a person's name`);
+log(`${cleanReasons(db)} stored reasons lost a name`);
 const held = new Set<number>();
 let left = opts.batches ? Number(opts.batches) : Infinity;
 

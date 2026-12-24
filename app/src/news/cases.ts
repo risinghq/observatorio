@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import type { Named, Places } from "./places.ts";
+import { reasonFor } from "./reasons.ts";
 
 // Which stories tell one act. An act keeps its number for good: `act_ids` holds
 // every number ever given, and one joined to another leads there. Any change to
@@ -211,7 +212,7 @@ export function join(
       const kept = mine.act_id ? merge(db, mine.act_id, act) : act;
       db.query(
         "UPDATE act_members SET act_id = ?, how = ?, why = ?, sure = ? WHERE incident_id = ?",
-      ).run(kept, how, why, sure ? 1 : 0, incident);
+      ).run(kept, how, why && reasonFor(db, why, [kept]), +sure, incident);
       return true;
     })
     .immediate();
@@ -236,7 +237,7 @@ export function joinSplit(
         `UPDATE act_members SET how = 'modelo', why = ?, sure = 1
          WHERE incident_id = (SELECT min(incident_id) FROM act_members
            WHERE act_id = ? AND how = 'nuevo')`,
-      ).run(why, Math.max(a, b));
+      ).run(reasonFor(db, why, [a, b]), Math.max(a, b));
       merge(db, a, b);
       return true;
     })
