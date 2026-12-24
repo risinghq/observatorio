@@ -81,6 +81,11 @@ export function Where({
       <p className={css.aside}>
         <Link to={{ page: "donde", query }}>Dónde puede repetirse</Link>
       </p>
+      <p className={css.aside}>
+        <Link to={{ page: "cobertura", query: { place: place.slice(0, 2) } }}>
+          Cuánto cubre la prensa
+        </Link>
+      </p>
     </div>
   );
 }

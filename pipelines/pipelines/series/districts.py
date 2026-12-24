@@ -5,6 +5,8 @@ import re
 from importlib.resources import files
 from typing import Any
 
+from pipelines.series.sidpol import slug
+
 IGN_URL = (
     "https://www.idep.gob.pe/geoportal/rest/services/"
     "DATOS_GEOESPACIALES/L%C3%8DMITES/FeatureServer/5/query"
@@ -46,6 +48,14 @@ def display_name(name: str) -> str:
 
 def page_params(offset: int) -> dict[str, str]:
     return {**QUERY, "resultOffset": str(offset)}
+
+
+def department_codes(collection: dict[str, Any]) -> dict[str, str]:
+    """Return the two-digit code of each department by the slug of its name."""
+    return {
+        slug(f["properties"]["departamento"]): f["properties"]["ubigeo"][:2]
+        for f in collection["features"]
+    }
 
 
 def _patch() -> dict[str, Any]:

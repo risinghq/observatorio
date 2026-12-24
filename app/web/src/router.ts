@@ -8,6 +8,7 @@ const SCREENS = [
   "explorar",
   "informe",
   "donde",
+  "cobertura",
   "mapa",
   "usuarios",
 ] as const;

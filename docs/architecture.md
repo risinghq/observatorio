@@ -5,7 +5,7 @@ share it through SQLite in WAL mode and never call each other.
 
 ```text
 outlets -> collect.ts -> articles -> incidents.ts -> incidents -> acts -> API -> web
-SIDPOL, INEI, IGN -> pipelines/series -> series files -----------------> API -> web
+official sources -> pipelines/series -> series files ------------------> API -> web
 news file -> pipelines/dataset -> Parquet files -> private Hugging Face dataset
 ```
 
@@ -54,6 +54,7 @@ without a session. The rest need one.
 | `/places`                            | Names of departments, provinces and districts   |
 | `/acts`, `/acts/summary`, `/acts/ID` | Acts, their counts, and one act with its steps  |
 | `/acts/brief`                        | The acts a brief tells, with their main sources |
+| `/acts/deaths?year=YYYY`             | The dead the news tells, by province            |
 | `/acts.xlsx`                         | The filtered acts as a workbook                 |
 | `/acts.zip`                          | That workbook with its stories' original pages  |
 | `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes   |
@@ -63,9 +64,10 @@ without a session. The rest need one.
 | `/desk/new`                          | What is new in each followed search             |
 | `/users`                             | Accounts, for an admin                          |
 
-The act routes take the same filters. They leave common crimes out
-([news.md](news.md), "Organised crime") unless the filters name a crime, a
-group, words or chosen acts (`hechos=1,2,3`), or ask for all with `todo=1`.
+The act routes take the same filters, except `/acts/deaths`. They leave common
+crimes out ([news.md](news.md), "Organised crime") unless the filters name a
+crime, a group, words or chosen acts (`hechos=1,2,3`), or ask for all with
+`todo=1`.
 
 `PATCH /groups/ID` joins or hides a group and needs the analyst role.
 
@@ -105,6 +107,13 @@ holds the rule. Each answer also tries the rule on the three months just passed
 and says how many acts of the following month it would have placed. It says
 nothing of that with fewer than 30 acts. The map there only shows which
 districts lie together. A story gives a district at best, never a point.
+
+`coverage` sets the dead the news tells beside the two official counts of
+homicides, so a place with few acts is not read as a calm one. The places the
+news tells least of come first. It compares the news of 2025 with the
+committee's 2024, because neither has the other's year whole, and says so.
+`app/src/news/deaths.ts` holds which deaths count: an exact day, a murder, and a
+massacre once. A place with fewer than 20 official homicides gets no share.
 
 `brief` makes a page to print or to paste in a document, from the acts the user
 chose or from the filters. From filters it holds counts, the changes and the

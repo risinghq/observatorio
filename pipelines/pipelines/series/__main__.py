@@ -13,7 +13,15 @@ from typing import Any
 
 import httpx
 
-from pipelines.series import USER_AGENT, districts, population, shifts, sidpol, write
+from pipelines.series import (
+    USER_AGENT,
+    districts,
+    homicides,
+    population,
+    shifts,
+    sidpol,
+    write,
+)
 
 
 def download(client: httpx.Client, url: str, dest: Path) -> Path:
@@ -26,13 +34,26 @@ def download(client: httpx.Client, url: str, dest: Path) -> Path:
     return dest
 
 
-def fetch_sidpol(client: httpx.Client, work: Path) -> list[Path]:
-    response = client.get(sidpol.CATALOG_URL, params={"id": sidpol.DATASET_ID})
+def fetch_catalog(client: httpx.Client, dataset: str) -> dict[str, Any]:
+    response = client.get(sidpol.CATALOG_URL, params={"id": dataset})
     response.raise_for_status()
-    urls = sidpol.yearly_csv_urls(response.json())
+    return response.json()
+
+
+def fetch_sidpol(client: httpx.Client, work: Path) -> list[Path]:
+    urls = sidpol.yearly_csv_urls(fetch_catalog(client, sidpol.DATASET_ID))
     return [
         download(client, url, work / f"sidpol-{year}.csv") for year, url in sorted(urls.items())
     ]
+
+
+def fetch_records(client: httpx.Client, departments: dict[str, str]) -> homicides.Records:
+    """Count the death records as they arrive, so no row reaches the disk."""
+    url = homicides.records_url(fetch_catalog(client, homicides.RECORDS_DATASET))
+    print(f"contando {url}")
+    with client.stream("GET", url) as response:
+        response.raise_for_status()
+        return homicides.count_records(response.iter_lines(), departments)
 
 
 def fetch_districts(client: httpx.Client) -> list[dict[str, Any]]:
@@ -54,6 +75,8 @@ def main() -> None:
     parser.add_argument("--sidpol", type=Path, help="carpeta con los CSV anuales de SIDPOL")
     parser.add_argument("--population", type=Path, help="libro xlsx de población del INEI")
     parser.add_argument("--districts", type=Path, help="GeoJSON de distritos del IGN")
+    parser.add_argument("--ceic", type=Path, help="CSV de indicadores con los homicidios del CEIC")
+    parser.add_argument("--sinadef", type=Path, help="CSV de defunciones del SINADEF")
     parser.add_argument(
         "--no-shifts", action="store_true", help="sin la serie por turno (pide la capa en línea)"
     )
@@ -71,16 +94,30 @@ def main() -> None:
             if args.districts
             else fetch_districts(client)
         )
+        collection = districts.build_districts(raw)
         counts = sidpol.count_reports(csvs)
         people = population.read_population(xlsx)
         cells = [] if args.no_shifts else shifts.fetch_cells(client, list(shifts.MODALITIES))
 
-    collection = districts.build_districts(raw)
+        indicators = args.ceic or download(
+            client,
+            homicides.committee_url(fetch_catalog(client, homicides.COMMITTEE_DATASET)),
+            work / "indicadores.csv",
+        )
+        committee = homicides.count_committee(indicators)
+        departments = districts.department_codes(collection)
+        if args.sinadef:
+            with args.sinadef.open(encoding="utf-8") as lines:
+                records = homicides.count_records(lines, departments)
+        else:
+            records = fetch_records(client, departments)
+
     kept = {f["properties"]["ubigeo"] for f in collection["features"]}
     files: dict[str, Any] = {
         "districts.geojson": collection,
         "population.json": write.population_file(people, kept),
         **write.sidpol_files(counts, date.today()),
+        "homicides.json": write.homicides_file(committee, records, date.today()),
         **(shifts.shift_files(cells, date.today()) if cells else {}),
     }
     write.write_json(args.out, files)
