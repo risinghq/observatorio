@@ -84,7 +84,20 @@ type Arrival = Named & {
   article_id: number;
   crime: string;
   memory: number;
+  passing: number;
 };
+
+/**
+ * An attack that a story of three or more crimes names with no day, spot,
+ * method, weapon or group. With no district either, nobody can tell it from a
+ * case the file already has.
+ */
+const IN_PASSING = `(outcome = 'ataque' AND date IS NULL
+  AND length(coalesce(happened, '')) < 10
+  AND coalesce(spot, method, weapon) IS NULL
+  AND NOT EXISTS (SELECT 1 FROM incident_groups WHERE incident_id = i.id)
+  AND (SELECT count(*) FROM incidents o WHERE o.article_id = i.article_id) >= 3)`;
+
 type Left = {
   act_id: number | null;
   crime: string;
@@ -97,13 +110,15 @@ type Left = {
 /**
  * Gives every new incident a place in the file, and returns them. One from a
  * story read again goes back to the act the story was in. Any other opens an
- * act, except one that only recalls a crime and not when.
+ * act, except one that only recalls a crime and not when, or that a round-up
+ * names in passing.
  */
 export function takeIn(db: Database, places: Places): number[] {
   const arrivals = db
     .query<Arrival, []>(
       `SELECT id, article_id, crime, department, province, district,
-         news IS 'recuerdo' AND happened IS NULL AND date IS NULL memory
+         news IS 'recuerdo' AND happened IS NULL AND date IS NULL memory,
+         ${IN_PASSING} passing
        FROM incidents i WHERE NOT EXISTS (SELECT 1 FROM act_members WHERE incident_id = i.id)
        ORDER BY id`,
     )
@@ -121,13 +136,15 @@ export function takeIn(db: Database, places: Places): number[] {
       for (const i of told) {
         const at = only ? 0 : left.findIndex((l) => l.crime === i.crime);
         const was = at < 0 ? undefined : left.splice(at, 1)[0];
+        const place = places.find(i);
+        const inDistrict = place?.length === 6;
         const act = was?.act_id
           ? currentAct(db, was.act_id)
-          : i.memory
+          : i.memory || (i.passing && !inDistrict)
             ? null
             : openAct(db);
         const { how, why, sure, asked } = was?.act_id ? was : NEW;
-        add.run(i.id, act, places.find(i), how, why, sure, asked);
+        add.run(i.id, act, place, how, why, sure, asked);
       }
     }
     db.exec("DELETE FROM act_left");
