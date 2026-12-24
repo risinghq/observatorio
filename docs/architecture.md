@@ -5,7 +5,8 @@ share it through SQLite in WAL mode and never call each other.
 
 ```text
 outlets -> collect.ts -> articles -> incidents.ts -> incidents -> acts -> API -> web
-SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> web
+SIDPOL, INEI, IGN -> pipelines/series -> series files -----------------> API -> web
+news file -> pipelines/dataset -> Parquet files -> private Hugging Face dataset
 ```
 
 ## From a story to a page

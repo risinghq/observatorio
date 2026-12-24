@@ -20,7 +20,8 @@ for unit in deploy/*.service deploy/*.timer; do
 done
 systemctl --user daemon-reload
 systemctl --user enable -q --now observatorio-deploy.timer \
-  observatorio-series.timer observatorio-backup.timer observatorio-tunnel.service
+  observatorio-series.timer observatorio-dataset.timer \
+  observatorio-backup.timer observatorio-tunnel.service
 systemctl --user enable -q observatorio-web.service \
   observatorio-news.service observatorio-incidents.service
 systemctl --user restart observatorio-web.service \

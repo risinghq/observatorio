@@ -11,6 +11,7 @@ connects it to <https://observatorio.rising.sh>. `deploy/` holds every unit.
 | `observatorio-incidents` | The reader and the acts                           |
 | `observatorio-deploy`    | `deploy/deploy.sh`, every five minutes            |
 | `observatorio-series`    | The crime report files, on the 20th of each month |
+| `observatorio-dataset`   | The private Hugging Face dataset, on Mondays      |
 | `observatorio-backup`    | `deploy/backup.sh`, daily                         |
 
 `deploy.sh` compares the host with `master`. When they differ it pulls, builds,
@@ -33,6 +34,21 @@ files `news.db`, `pages.db` and `accounts.db`, and the folder `series`.
 4. Write `TUNNEL_TOKEN=...` to `~/.config/observatorio/prod.env`, mode 600.
 5. Run `loginctl enable-linger`, then `repo/deploy/deploy.sh`.
 6. Run `systemctl --user start observatorio-series` for the official reports.
+7. Run `hf auth login` with an account that can write to the dataset.
+
+## Share the data
+
+`observatorio-dataset` exports the news file and replaces the files of the
+dataset that its service file names. It refuses a public one, because the export
+holds full stories. `pipelines/pipelines/dataset/card.md` is the dataset's page
+and describes its columns.
+
+To export without uploading:
+
+```sh
+cd pipelines
+uv run python -m pipelines.dataset ../app/news.db --out ../../export
+```
 
 ## Give someone access
 
