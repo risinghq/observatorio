@@ -1,10 +1,12 @@
 import { tmpdir } from "node:os";
 
-import type { Ask } from "./ask.ts";
+import { type Ask, modelReader } from "./ask.ts";
 import { Budget } from "./budget.ts";
 import { claude } from "./claude.ts";
 import { codex } from "./codex.ts";
+import { dateChecked } from "./date-check.ts";
 import { devin } from "./devin.ts";
+import type { Reader } from "./incidents.ts";
 import {
   CLAUDE_MODELS,
   CODEX_MODELS,
@@ -23,6 +25,12 @@ export const MODEL_OPTIONS = {
   devin: { type: "string", default: "devin" },
   /** A Devin data folder. With one and no Codex home, Devin does all the work. */
   "devin-account": { type: "string", multiple: true, default: [] as string[] },
+  /** A Codex home that only checks the dates another provider read. */
+  "date-check-account": {
+    type: "string",
+    multiple: true,
+    default: [] as string[],
+  },
 } as const;
 
 type Choice = {
@@ -32,9 +40,24 @@ type Choice = {
   "codex-account": string[];
   devin: string;
   "devin-account": string[];
+  "date-check-account": string[];
 };
 
 type Connection = { ask: Ask; models: Models; budget: Budget };
+
+/** Reads the stories, and has Codex check the dates when an account is given. */
+export function readerFor(
+  ask: Ask,
+  choice: Choice,
+  log: (line: string) => void = console.log,
+): Reader {
+  const read = modelReader(ask);
+  const accounts = choice["date-check-account"];
+  if (!accounts.length) return read;
+
+  const checker = codex(choice.codex, new Budget(accounts));
+  return dateChecked(read, checker, CODEX_MODELS.plain, log);
+}
 
 /** Who answers the questions, with which models and on what budget. */
 export function connect(choice: Choice, wholeWeek: string[] = []): Connection {
