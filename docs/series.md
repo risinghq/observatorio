@@ -1,17 +1,19 @@
-# Map series
+# Official series
 
-**Denuncias oficiales** shades police reports by district. It reads static files
+**Denuncias oficiales** shades police reports by district, and **Cobertura de la
+prensa** sets the news beside the official homicides. Both read static files
 that `pipelines/series` builds. The app does not compute series or store report
 rows in the database.
 
 ## Sources
 
-| File                | Source                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `sidpol*.json`      | SIDPOL police reports (Ministerio del Interior), one CSV per year on datosabiertos.gob.pe. |
-| `population.json`   | Projected population on 30 June by district, from INEI (the 2018–2026 xlsx workbook).      |
-| `districts.geojson` | IGN district boundaries (IDEP geoportal), simplified to about 200 m.                       |
-| `turnos*.json`      | SIDPOL's live ArcGIS layer, counted by district, month and shift (docs/sources.md).        |
+| File                | Source                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `sidpol*.json`      | SIDPOL police reports (Ministerio del Interior), one CSV per year on datosabiertos.gob.pe.         |
+| `population.json`   | Projected population on 30 June by district, from INEI (the 2018–2026 xlsx workbook).              |
+| `districts.geojson` | IGN district boundaries (IDEP geoportal), simplified to about 200 m.                               |
+| `turnos*.json`      | SIDPOL's live ArcGIS layer, counted by district, month and shift (docs/sources.md).                |
+| `homicides.json`    | CEIC homicides by province and SINADEF homicides by home department, both on datosabiertos.gob.pe. |
 
 A report is not a proven crime. SIDPOL counts reports by the month they were
 filed, not by the date of the event. The map's footnote says the same.
@@ -23,7 +25,7 @@ stops and names its ubigeo.
 
 ## File contract
 
-Every ubigeo has six digits.
+Every ubigeo has six digits, except in `homicides.json`.
 
 - `sidpol.json` is the index. It holds `built` (the build date), `months` (the
   shared `YYYY-MM` axis, with no gaps) and `modalities` (`name`, `file`,
@@ -45,6 +47,13 @@ Every ubigeo has six digits.
   0: the pipeline asks the layer only for cells of 5 or more, so a small count
   never leaves the server. The pipeline sends only statistics queries, never
   rows or geometry.
+
+- `homicides.json` holds `built` and two counts, each with `years` and
+  `rows: {ubigeo: [count per year]}`. `ceic` counts by the province of the crime
+  (four digits). `sinadef` counts by the department where the dead lived (two
+  digits), and its `through` is the last day on file. A place with no homicide
+  in any year is left out. The pipeline reads the death records as a stream and
+  writes only these sums, never a row.
 
 The shift files are optional. Without them the map hides the shift split.
 `--no-shifts` builds the other files alone.
@@ -79,4 +88,4 @@ mise run series   # downloads the sources and writes app/series/
 
 The host rebuilds its own files every month ([deploy.md](deploy.md)). To build
 from local copies:
-`uv run python -m pipelines.series OUT --sidpol CSV_DIR --population pop.xlsx --districts districts.geojson`.
+`uv run python -m pipelines.series OUT --sidpol CSV_DIR --population pop.xlsx --districts districts.geojson --ceic indicators.csv --sinadef deaths.csv`.

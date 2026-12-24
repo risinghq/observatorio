@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from pipelines.series import districts, population, shifts, sidpol, write
+from pipelines.series import districts, homicides, population, shifts, sidpol, write
 
 HEADER = "ANIO_REGISTRO,MES_REGISTRO,DPTO_HECHO_NEW,PROV_HECHO,DIST_HECHO,UBIGEO_HECHO,P_MODALIDADES,cantidad\n"
 
@@ -186,3 +186,57 @@ def test_shift_files_fill_every_month_and_list_modalities_in_map_order():
     assert [m["name"] for m in index["modalities"]] == ["Extorsión", "Robo"]
     assert files["turnos-extorsion.json"]["rows"]["150101"] == [[8, 0, 0, 0], [0] * 4, [0] * 4]
     assert files["turnos-robo.json"]["rows"]["150101"][2] == [0, 0, 0, 12]
+
+
+def _catalog(*names: str) -> dict:
+    resources = [{"format": "csv", "name": name, "url": name} for name in names]
+    return {"result": [{"resources": resources}]}
+
+
+def test_homicide_sources_are_found_by_name_in_the_catalog():
+    indicators = "DataSet Indicadores para Planes de Acción de Seguridad Ciudadana - Octubre 2026"
+    trends = "DataSet Tendencias Territoriales - Octubre 2026"
+    assert homicides.committee_url(_catalog(trends, indicators)) == indicators
+    assert homicides.records_url(_catalog("Diccionario", "2025", "2026")) == "2026"
+    with pytest.raises(RuntimeError):
+        homicides.committee_url(_catalog(trends))
+    with pytest.raises(RuntimeError):
+        homicides.records_url(_catalog("Diccionario"))
+
+
+def test_homicides_file_holds_sums_by_place_and_year_and_no_person(tmp_path: Path):
+    indicators = tmp_path / "indicators.csv"
+    indicators.write_text(
+        "\ufeffANIO,AMBITO,UBIGEO_DASH,INDICADOR,VALORES,FUENTE\n"
+        "2022,2,10100,30,4,CEIC\n"
+        "2024,2,150100,30,1219,CEIC\n"
+        "2024,1,15,30,1300,CEIC\n"
+        "2024,3,150101,30,90,CEIC\n"
+        "2024,2,150100,113,7,SIPCOPM\n",
+        encoding="utf-8",
+    )
+    records = homicides.count_records(
+        [
+            "FECHA|DEPARTAMENTO DOMICILIO|DISTRITO DOMICILIO|MUERTE VIOLENTA",
+            '2025-03-01|LIMA|EL "ALTO|HOMICIDIO',
+            "2025-04-01|PROV. CONST. DEL CALLAO|CALLAO|HOMICIDIO",
+            "2024-04-01|LIMA|ATE|HOMICIDIO",
+            "2025-05-01|LIMA|ATE|SUICIDIO",
+            "2025-06-01|EXTRANJERO||HOMICIDIO",
+            "2025-11-30|LIMA|ATE|SIN REGISTRO",
+        ],
+        {"lima": "15", "callao": "07"},
+    )
+    committee = homicides.count_committee(indicators)
+    assert write.homicides_file(committee, records, date(2026, 12, 24)) == {
+        "built": "2026-12-24",
+        "ceic": {
+            "years": [2022, 2023, 2024],
+            "rows": {"0101": [4, 0, 0], "1501": [0, 0, 1219]},
+        },
+        "sinadef": {
+            "years": [2024, 2025],
+            "rows": {"07": [0, 1], "15": [1, 1]},
+            "through": "2025-11-30",
+        },
+    }

@@ -1058,6 +1058,36 @@ test("the next places are those with most acts, tried on the months before", asy
   expect(viru).toEqual({ places: [], unplaced: 0, districts: 1, check: null });
 });
 
+test("the dead of a year are counted once by province", async () => {
+  const { news, app, get } = site();
+  const add = news.query(
+    `INSERT INTO acts (crime, outcome, date, dated, ubigeo, summary, stories, people)
+     VALUES (?, 'ataque', ?, ?, ?, '', 1, json_object('muertos', ?))`,
+  );
+  add.run("homicidio", "2025-02-01", 1, "130101", 1);
+  add.run("sicariato", "2025-02-02", 1, "1301", 2);
+  add.run("homicidio", "2025-02-03", 1, "13", 1);
+  add.run("homicidio", "2025-02-03", 1, null, 1);
+  // The same massacre, told again with another day.
+  add.run("homicidio", "2025-04-26", 1, "131201", 13);
+  add.run("homicidio", "2025-05-04", 1, "1312", 13);
+  // Another year, no day, another crime, and the toll of many crimes.
+  add.run("homicidio", "2024-02-01", 1, "130101", 1);
+  add.run("homicidio", "2025-02-01", 3, "130101", 1);
+  add.run("extorsion", "2025-02-01", 1, "130101", 1);
+  add.run("homicidio", "2025-02-01", 1, "130101", 60);
+
+  expect(await get("/acts/deaths?year=2025")).toEqual({
+    deaths: [
+      ["", 1],
+      ["13", 1],
+      ["1301", 3],
+      ["1312", 13],
+    ],
+  });
+  expect((await app.request("/api/v1/acts/deaths")).status).toBe(400);
+});
+
 test("a period is counted beside as many days just before it", async () => {
   const { news, get } = site();
   // A date after the story came out is the reader's mistake.

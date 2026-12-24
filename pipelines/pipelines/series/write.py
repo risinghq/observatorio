@@ -1,10 +1,12 @@
 """Write the map files. docs/series.md is the contract the web reads."""
 
 import json
+from collections.abc import Iterable
 from datetime import date
 from pathlib import Path
 from typing import Any
 
+from pipelines.series.homicides import Records
 from pipelines.series.sidpol import slug
 
 
@@ -66,6 +68,27 @@ def population_file(population: dict[str, dict[int, int]], kept: set[str]) -> di
         if ubigeo in kept
     }
     return {"years": years, "rows": rows}
+
+
+def _by_year(counts: Iterable[tuple[str, int, int]]) -> dict[str, Any]:
+    """Return one count per year for each place, with a zero where there is none."""
+    counts = list(counts)
+    years = list(range(min(y for _, y, _ in counts), max(y for _, y, _ in counts) + 1))
+    rows: dict[str, list[int]] = {}
+    for place, year, n in sorted(counts):
+        rows.setdefault(place, [0] * len(years))[year - years[0]] += n
+    return {"years": years, "rows": rows}
+
+
+def homicides_file(
+    committee: list[tuple[str, int, int]], records: Records, built: date
+) -> dict[str, Any]:
+    deaths = ((place, year, n) for (place, year), n in records.counts.items())
+    return {
+        "built": built.isoformat(),
+        "ceic": _by_year(committee),
+        "sinadef": {**_by_year(deaths), "through": records.through},
+    }
 
 
 def write_json(out_dir: Path, files: dict[str, Any]) -> None:

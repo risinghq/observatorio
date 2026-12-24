@@ -6,6 +6,7 @@ import { MeContext } from "./auth/me.ts";
 import type { Session, User } from "./auth/session.ts";
 import { Users } from "./auth/Users.tsx";
 import { Brief } from "./brief/Brief.tsx";
+import { CoveragePage } from "./coverage/CoveragePage.tsx";
 import { DeskContext, useDesk } from "./desk/desk.ts";
 import { News } from "./desk/News.tsx";
 import { Explore } from "./explore/Explore.tsx";
@@ -88,6 +89,9 @@ export function App({
                 <Link to={{ page: "mapa" }} onFollow={close}>
                   Denuncias oficiales
                 </Link>
+                <Link to={{ page: "cobertura" }} onFollow={close}>
+                  Cobertura de la prensa
+                </Link>
                 {manages && (
                   <Link to={{ page: "usuarios" }} onFollow={close}>
                     Usuarios
@@ -130,6 +134,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <Brief query={query} />;
     case "donde":
       return <NextPage query={query} />;
+    case "cobertura":
+      return <CoveragePage place={query.place} />;
     case "hechos":
       return <ActPage id={id!} />;
     case "noticias":

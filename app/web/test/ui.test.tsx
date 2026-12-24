@@ -173,6 +173,38 @@ const ANSWERS: [RegExp, unknown][] = [
       },
     },
   ],
+  [
+    /^\/series\/homicides\.json$/,
+    {
+      built: "2026-12-24",
+      ceic: {
+        years: [2023, 2024],
+        rows: {
+          "1301": [90, 100],
+          "1306": [0, 5],
+          "1312": [9, 40],
+          "1501": [900, 1000],
+        },
+      },
+      sinadef: {
+        years: [2024, 2025],
+        rows: { "13": [110, 120], "15": [500, 600] },
+        through: "2026-11-30",
+      },
+    },
+  ],
+  [
+    /^\/acts\/deaths\?year=2025$/,
+    {
+      deaths: [
+        ["", 7],
+        ["13", 2],
+        ["1301", 96],
+        ["1312", 10],
+        ["1501", 600],
+      ],
+    },
+  ],
   [/^\/groups$/, { groups: GROUPS }],
   [/^\/groups\/\d+$/, INFO],
   [
@@ -407,6 +439,32 @@ describe("web ui", () => {
     await button(`Quitar del informe: ${ACT.summary}`).click();
     await shows(heading("Novedades"));
     await shows(page.getByRole("link", { name: "Informe (1)" }));
+  });
+
+  test("the coverage names the places the news tells little of first", async () => {
+    const rows = () =>
+      [...el.querySelectorAll("tbody tr")].map((row) =>
+        [...row.children].map((cell) => cell.textContent),
+      );
+    open("/cobertura");
+    await until(() =>
+      expect(rows()).toEqual([
+        ["15", "60", "600", "1,000", "600"],
+        ["La Libertad", "74", "108", "145", "120"],
+      ]),
+    );
+    await shows(page.getByText(/^7 muertes de las noticias sin contar/));
+
+    // The death records say no province, and five homicides give no share.
+    await page.getByRole("link", { name: "La Libertad" }).click();
+    await shows(heading("Cuánto cubre la prensa: La Libertad"));
+    expect(rows()).toEqual([
+      ["1312", "25", "10", "40"],
+      ["Trujillo", "96", "96", "100"],
+      ["1306", "pocos", "0", "5"],
+    ]);
+    await page.getByRole("link", { name: "Trujillo" }).click();
+    expect(query()).toEqual({ place: "1301" });
   });
 
   test("common crimes stay out until they are asked for", async () => {

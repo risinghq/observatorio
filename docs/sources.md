@@ -83,13 +83,15 @@ allow-list of columns and only aggregates are published.
 
 ## Sources in use
 
-| Source                                       | What it gives                                 | Licence                                | Where                         |
-| -------------------------------------------- | --------------------------------------------- | -------------------------------------- | ----------------------------- |
-| SIDPOL report CSVs (Ministerio del Interior) | Police reports by district and month          | ODC-BY                                 | `mise run series`             |
-| SIDPOL ArcGIS layer                          | Reports by district, month and shift          | Same records as the ODC-BY CSVs        | `mise run series` (`turnos*`) |
-| INEI population projections                  | Population by district and year, for the rate | Reference data; cite INEI              | `mise run series`             |
-| IGN district boundaries (IDEP geoportal)     | Polygons of the 1,891 districts               | No explicit reuse licence in the terms | `mise run series`             |
-| Outlets and state bodies                     | Full text of the stories since 2025           | Each site sets its own                 | [news.md](news.md)            |
+| Source                                                   | What it gives                                 | Licence                                | Where                           |
+| -------------------------------------------------------- | --------------------------------------------- | -------------------------------------- | ------------------------------- |
+| SIDPOL report CSVs (Ministerio del Interior)             | Police reports by district and month          | ODC-BY                                 | `mise run series`               |
+| SIDPOL ArcGIS layer                                      | Reports by district, month and shift          | Same records as the ODC-BY CSVs        | `mise run series` (`turnos*`)   |
+| INEI population projections                              | Population by district and year, for the rate | Reference data; cite INEI              | `mise run series`               |
+| IGN district boundaries (IDEP geoportal)                 | Polygons of the 1,891 districts               | No explicit reuse licence in the terms | `mise run series`               |
+| Security plan indicators, CEIC (Ministerio del Interior) | Homicides by province and year, to 2024       | ODC-BY                                 | `mise run series` (`homicides`) |
+| SINADEF death records (Ministerio de Salud)              | Homicides by home department and year         | ODC-BY                                 | `mise run series` (`homicides`) |
+| Outlets and state bodies                                 | Full text of the stories since 2025           | Each site sets its own                 | [news.md](news.md)              |
 
 ## Not ported
 
@@ -179,11 +181,12 @@ About one in five linked killings is not marked as homicide. The other 31 % are
 not proof of a missing record: the age can be the attacker's, the victim can
 live in another department, and the news can be wrong.
 
-The news does not cover every place alike. Its deaths in 2025 are 66 % of the
-committee's 2024 count in Lima, about 90 % or more in La Libertad, Callao and
-Piura, and 25 to 30 % in Cajamarca, Cusco, Lambayeque and San Martín. A map of
-news cases must not be read as a map of homicides. A low district count can also
-be a story placed only at province level, as with Pucallpa, so compare
+The news does not cover every place alike. With each massacre counted once, its
+murders of 2025 are 59 % of the committee's 2024 count in Lima, 78 % in La
+Libertad, 88 % in Callao, 102 % in Piura, and 24 to 28 % in Cajamarca, Cusco,
+Lambayeque and San Martín. **Cobertura de la prensa** shows every place. A map
+of news cases must not be read as a map of homicides. A low district count can
+also be a story placed only at province level, as with Pucallpa, so compare
 provinces.
 
 News cases of extortion follow the police reports by department (rank
