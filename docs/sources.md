@@ -141,11 +141,70 @@ or place of the event, only the court's seat, so it records sentences, not
 incidents. Read three columns (offence, court province, sentence date); the
 others never enter memory.
 
+### The news and the official homicide counts complete each other
+
+SIDPOL has no homicide series, so two other sources were measured on 2026-12-24
+against the deaths in the news cases. Both are in the open data catalog under
+ODC-BY.
+
+| Source                                             | What it gives                                                                  | Limits                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| SINADEF death records (Ministerio de Salud)        | One row per death: day, age, sex, home district, causes, kind of violent death | The place is the home, not the event. Past months keep growing. The file is 550 MB and ended on 2026-11-30. |
+| Security plan indicators (Ministerio del Interior) | Homicides by district and year from the interinstitutional committee, CEIC     | Indicator `30`. Years 2014 to 2024 only. It lists a district only when it has homicides.                    |
+
+The committee counted 3,422 homicides in 2024; SINADEF marks 2,082 deaths of
+that year as homicide. The gap differs by place: SINADEF has 82 % of the
+committee's count in La Libertad, 62 % in Lima and 34 % in Junín. SINADEF alone
+therefore cannot rank places.
+
+From January 2025 to September 2026 SINADEF marks 3,842 deaths as homicide. It
+has another 486 deaths by firearm whose kind is `NO SE CONOCE` (359) or
+`SIN REGISTRO` (127). Some of those can be suicides or accidents.
+
+The news cases with an exact day hold 2,374 deaths in 2025, against 2,255
+homicides in SINADEF. The totals are close, but they are not the same deaths. A
+test linked 895 attack cases with one dead person and one age in the summary to
+a death in the same department, from one day before to three days after, with an
+age at most one year apart. The same test with the dates moved 8 to 12 weeks
+measured the links that happen by chance:
+
+| SINADEF kind of death | Cases linked, without chance |
+| --------------------- | ---------------------------- |
+| `HOMICIDIO`           | 57 %                         |
+| `NO SE CONOCE`        | 12 %                         |
+| `SIN REGISTRO`        | 2 %                          |
+| Any of the three      | 69 %                         |
+
+About one in five linked killings is not marked as homicide. The other 31 % are
+not proof of a missing record: the age can be the attacker's, the victim can
+live in another department, and the news can be wrong.
+
+The news does not cover every place alike. Its deaths in 2025 are 66 % of the
+committee's 2024 count in Lima, about 90 % or more in La Libertad, Callao and
+Piura, and 25 to 30 % in Cajamarca, Cusco, Lambayeque and San Martín. A map of
+news cases must not be read as a map of homicides. A low district count can also
+be a story placed only at province level, as with Pucallpa, so compare
+provinces.
+
+News cases of extortion follow the police reports by department (rank
+correlation 0.89, 2025-01 to 2026-10), at about 9 cases per 100 reports.
+
+Read SINADEF through an allow-list: day, age, sex, home department, kind of
+violent death and causes. Do not store its rows or a link between a case and a
+death. A link would attach a health record to a person the press names. Publish
+counts only.
+
 ## Turned down or deferred
 
 | Source                  | What was measured                       | Why not                                                                                 |
 | ----------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
 | MPFN reported offences  | Counts by prosecution district and year | The district is the prosecutor's seat, not the place of the event. It cannot be mapped. |
+| Forensic institute      | Services by prosecution district, year  | It has no month and no district.                                                        |
+| Femicides, CEM centres  | First rows of one of the nine files     | The rows seen give a department and a year. The files need joining.                     |
+| Missing persons reports | By district and month, 2019 to 2025     | Usable. Deferred: it is not a crime the news cases count.                               |
+| Trafficking reports     | By district and month, 2017 to 2025     | Usable. Deferred: the news has few cases to compare.                                    |
+| Police operations       | Arrests and guns by unit and month      | Usable. The place is the police region, so it only compares by region.                  |
+| OSIPTEL stolen phones   | Reports by hour since 2017              | It has no place.                                                                        |
 | INEI Datacrim           | Point layer, one per report             | Every `/query` timed out. Unverified.                                                   |
 | SUNAT taxpayer register | 394 MB zip                              | No licence. A geocoder placed the right district for 9 of 20 addresses.                 |
 | Hand-made uMap maps     | 1,106 points with free text             | Needs the author's permission and mixes sources. Another lists victims' initials.       |
