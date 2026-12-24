@@ -27,6 +27,29 @@ again on every pass.
 
 Sports, entertainment, world and opinion sections are never fetched.
 
+A page that fails is tried three times, then up to three more times a day apart.
+
+### Stories an outlet no longer lists
+
+Some outlets list only their last stories, or only part of a busy day. When no
+listed story is pending, the collector goes further back, newest first. The text
+always comes from the outlet itself.
+
+| Route               | Outlets                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| Story number        | Andina, El Peruano, América Noticias, Canal N                  |
+| The Wayback Machine | La República, Panamericana, El Comercio, Correo, Ojo and Trome |
+
+- **Story number.** The outlet finds a story by its number, so the collector
+  asks for every number since January 2025, 1,000 in a pass.
+- **The Wayback Machine.** Its index gives the addresses saved each month in the
+  sections with crime news. One search runs at a time for all outlets, and a
+  month is searched a week after it ends. A search that fails is repeated on a
+  later pass.
+
+Panamericana's pages declare no date. Such a story takes the date of the first
+copy in the archive, so it can be older than its date says.
+
 An outlet that answers 403 or 429 is asked again after a growing wait. After six
 refusals of one page it rests until the next pass.
 
@@ -310,11 +333,9 @@ Only press text goes to the model. Internal documents must never use this path.
 ## Known gaps
 
 - Gestión and Ojo Público put part of their stories behind a login or payment.
-- A day of Correo or El Comercio lists about 100 stories, one of Ojo or of a
-  Trome section about 15, and one of the Ministerio Público 25. The rest of a
-  busy day is missed.
-- La República, Andina, América Noticias, Canal N, Panamericana and El Peruano
-  list only recent stories. Their history starts when the collector did.
+- A story that El Comercio, Correo, Ojo, Trome, La República or Panamericana
+  does not list, and that the Wayback Machine never saved, is missed.
+- La República's older stories come only from its section Sociedad.
 - A story that sums up several captures in passing can yield no incident.
 - The text names people as the press published it. The corpus file stays on the
   host that collects it.

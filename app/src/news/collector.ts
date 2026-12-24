@@ -1,14 +1,28 @@
 import { decodeBody } from "./entities.ts";
 import { readPage } from "./article.ts";
 import {
+  clean,
   gobpeStories,
   listedStories,
+  pageEntries,
   sitemapEntries,
   wordpressStories,
 } from "./listing.ts";
 import type { PageStore } from "./pages.ts";
-import type { Source } from "./sources.ts";
+import {
+  OFF_TOPIC,
+  type ArchiveHistory,
+  type NumberHistory,
+  type Source,
+} from "./sources.ts";
 import type { NewsStore, Story } from "./store.ts";
+import {
+  inTurn,
+  savedEntries,
+  SEARCH_LIMIT,
+  SEARCH_TIMEOUT,
+  searchUrl,
+} from "./wayback.ts";
 
 /** Not a browser's name: Cloudflare blocks a program that claims to be one. */
 const USER_AGENT = "news-reader/1.0";
@@ -25,19 +39,34 @@ const PATIENCE = 6;
 const PASS_STORIES = 1000;
 /** Pages one pass asks for again, of crime stories that have only their text. */
 const PASS_PAGES = 250;
+/** Story numbers that are read, and recorded as read, together. */
+const BLOCK = 100;
+const PASS_BLOCKS = 10;
+/** Server errors in a block that mean an outage, not a few broken stories. */
+const MAX_BROKEN = 20;
+const SEARCH_TRIES = 3;
+/** Days the archive gets to index the copies of a month that ended. */
+const SETTLE_DAYS = 7;
 
 type Answer =
-  | { kind: "ok"; body: string; bytes: Uint8Array; type: string | null }
+  | {
+      kind: "ok";
+      /** Where the outlet's redirects ended. */
+      url: string;
+      body: string;
+      bytes: Uint8Array;
+      type: string | null;
+    }
   | { kind: "missing" }
   | { kind: "broken" };
 type Reply = Answer | { kind: "refused"; reason: string };
 
-export type Fetch = (url: string) => Promise<Response>;
+export type Fetch = (url: string, timeout?: number) => Promise<Response>;
 
-const politeFetch: Fetch = (url) =>
+const politeFetch: Fetch = (url, timeout = 45_000) =>
   fetch(url, {
     headers: { "user-agent": USER_AGENT, "accept-language": "es-PE,es" },
-    signal: AbortSignal.timeout(45_000),
+    signal: AbortSignal.timeout(timeout),
   });
 
 class Refused extends Error {}
@@ -89,8 +118,8 @@ export class OutletCollector {
 
   /**
    * Lists what is new or was never listed, then fetches the pages that analysts
-   * miss and the stories that are pending. `more`
-   * says that the pass ended with stories left to fetch.
+   * miss and the stories that are pending. With none pending, it goes further
+   * back in the outlet's history. `more` says that the pass left work to do now.
    */
   async pass(today: string): Promise<{ stored: number; more: boolean }> {
     try {
@@ -101,7 +130,8 @@ export class OutletCollector {
     }
     try {
       await this.fetchPages();
-      return await this.fetchPending();
+      const pass = await this.fetchPending();
+      return pass.more ? pass : { ...pass, more: await this.goBack(today) };
     } catch (e) {
       if (!(e instanceof Refused)) throw e;
       this.log(`${this.source.outlet}: fetching stopped, ${e.message}`);
@@ -111,6 +141,8 @@ export class OutletCollector {
 
   private async list(today: string) {
     const s = this.source;
+    for (const url of s.latest ?? []) await this.latest(url);
+    if (s.kind === "recent") return;
     // Late edits and time zones still move stories of the last two days.
     const recent = new Set(days(this.from, today).slice(0, 2));
     if (s.kind === "month") {
@@ -121,12 +153,7 @@ export class OutletCollector {
       }
       return;
     }
-    if (s.kind === "recent") {
-      for (const url of s.pages) await this.page(url, false);
-      return;
-    }
     if (s.kind === "sitemap") {
-      if (s.news) await this.page(s.news, false);
       const reply = await this.get(s.index);
       if (reply.kind !== "ok") {
         this.log(`${s.outlet}: no sitemap at ${s.index}`);
@@ -165,13 +192,19 @@ export class OutletCollector {
     }
   }
 
+  private latest(url: string) {
+    return this.page(url, false, url, undefined, (body) =>
+      listedStories(pageEntries(body), url, this.source, this.from, true),
+    );
+  }
+
   private async page(
     url: string,
     final: boolean,
     key = url,
     day?: string,
     parse: (body: string) => Story[] = (body) =>
-      listedStories(body, url, this.source, this.from),
+      listedStories(pageEntries(body), url, this.source, this.from, false),
   ) {
     const { outlet } = this.source;
     if (this.store.hasListing(outlet, key)) return;
@@ -221,6 +254,102 @@ export class OutletCollector {
     return { stored, more };
   }
 
+  /** Says whether there is more history to read at once. */
+  private async goBack(today: string): Promise<boolean> {
+    const { history } = this.source;
+    if (!history) return false;
+    return history.by === "number"
+      ? this.readNumbers(history)
+      : this.searchArchive(history, today);
+  }
+
+  private async readNumbers(history: NumberHistory): Promise<boolean> {
+    const { outlet } = this.source;
+    const blocks: number[] = [];
+    const newest = history.last - (history.last % BLOCK);
+    for (let n = newest; n + BLOCK > history.first; n -= BLOCK) {
+      if (!this.store.hasListing(outlet, `numbers:${n}`)) blocks.push(n);
+    }
+
+    let outage = false;
+    for (const block of blocks.slice(0, PASS_BLOCKS)) {
+      const numbers = Array.from({ length: BLOCK }, (_, i) => block + i).filter(
+        (n) => n >= history.first && n <= history.last,
+      );
+      const stories: Story[] = [];
+      let broken = 0;
+      await inLanes(numbers, async (n) => {
+        const reply = await this.get(history.url(n));
+        if (reply.kind === "broken") broken += 1;
+        const story = reply.kind === "ok" && this.numbered(n, reply);
+        if (story) stories.push(story);
+      });
+      const final = broken < MAX_BROKEN;
+      if (broken) {
+        this.log(`${outlet}: ${broken} broken stories from number ${block}`);
+      }
+      this.store.addListing(outlet, `numbers:${block}`, stories, final);
+      outage ||= !final;
+    }
+    return !outage && blocks.length > PASS_BLOCKS;
+  }
+
+  /** The story, unless the outlet answered with something else. */
+  private numbered(
+    n: number,
+    reply: Answer & { kind: "ok" },
+  ): Story | undefined {
+    const url = clean(reply.url, reply.url)!;
+    if (!url.includes(String(n))) return undefined;
+    if (OFF_TOPIC.test(new URL(url).pathname)) return undefined;
+    const page = this.readable(url, reply.body);
+    return page ? { url, ...page } : undefined;
+  }
+
+  private async searchArchive(
+    history: ArchiveHistory,
+    today: string,
+  ): Promise<boolean> {
+    const { outlet } = this.source;
+    const settled = days(this.from, today)[SETTLE_DAYS]?.slice(0, 7) ?? "";
+    const months = [
+      ...new Set(days(this.from, today).map((d) => d.slice(0, 7))),
+    ].filter((month) => month < settled);
+    const [next, ...rest] = history
+      .searches(months)
+      .map(searchUrl)
+      .filter((url) => !this.store.hasListing(outlet, url));
+    if (!next) return false;
+
+    const body = await inTurn(() => this.search(next));
+    if (body === undefined) {
+      this.log(`${outlet}: the archive did not answer ${next}`);
+      return false;
+    }
+    const entries = savedEntries(body, history);
+    if (entries.length >= SEARCH_LIMIT) {
+      this.log(`${outlet}: the archive cut ${next}`);
+    }
+    const stories = listedStories(
+      entries,
+      `https://${history.host}/`,
+      this.source,
+      this.from,
+      !!history.dated,
+    );
+    this.store.addListing(outlet, next, stories, true);
+    return stories.length > 0 || rest.length > 0;
+  }
+
+  private async search(url: string): Promise<string | undefined> {
+    for (let tries = 1; ; tries++) {
+      const reply = await this.read(url, SEARCH_TIMEOUT);
+      if (reply.kind === "ok") return reply.body;
+      if (tries === SEARCH_TRIES) return undefined;
+      await this.wait(tries * 30_000);
+    }
+  }
+
   /** A page that breaks the parser must not hold back the rest of the outlet. */
   private readable(url: string, body: string) {
     try {
@@ -249,9 +378,9 @@ export class OutletCollector {
     }
   }
 
-  private async read(url: string): Promise<Reply> {
+  private async read(url: string, timeout?: number): Promise<Reply> {
     try {
-      const res = await this.fetcher(url);
+      const res = await this.fetcher(url, timeout);
       if (res.ok) {
         // Some outlets send a removed story to their front page.
         if (res.redirected && new URL(res.url).pathname === "/")
@@ -260,6 +389,7 @@ export class OutletCollector {
         const buffer = await res.arrayBuffer();
         return {
           kind: "ok",
+          url: res.url || url,
           body: decodeBody(buffer, type),
           bytes: new Uint8Array(buffer),
           type,
