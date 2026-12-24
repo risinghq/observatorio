@@ -389,7 +389,9 @@ describe("the news collector", () => {
           "20260310120000 https://diario.test/lima/102-cae-otra-en-viru",
           "20260312120000 https://diario.test/lima/103-cae-una-en-lima",
         ].join("\n"),
+        [note("101-cae-banda-en-viru")]: story("2407-04-20T10:00:00-05:00"),
       });
+      await o.pass("2026-04-20");
       await o.pass("2026-04-20");
       expect(o.rows().map((r) => r.published)).toEqual([
         "2026-03-10",

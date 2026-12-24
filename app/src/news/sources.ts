@@ -38,7 +38,7 @@ export type ArchiveHistory = {
   /** The host and the ending the outlet gives its addresses today. */
   host: string;
   slash: boolean;
-  /** Takes the date of the first copy, for pages that declare none. */
+  /** The pages declare wrong dates, so a story takes that of its first copy. */
   dated?: boolean;
   searches: (months: string[]) => Search[];
 };

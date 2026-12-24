@@ -236,7 +236,8 @@ export class OutletCollector {
   }
 
   private async fetchPending() {
-    const { outlet } = this.source;
+    const { outlet, history } = this.source;
+    const wrongDates = history?.by === "archive" && history.dated;
     let stored = 0;
     await inLanes(this.store.pending(outlet, PASS_STORIES), async (story) => {
       const { url } = story;
@@ -244,6 +245,7 @@ export class OutletCollector {
       if (reply.kind === "missing") return this.store.gone(url);
       const page = reply.kind === "ok" && this.readable(url, reply.body);
       if (reply.kind !== "ok" || !page) return this.store.failed(url);
+      if (wrongDates) page.published = undefined;
       if (this.store.save(url, page))
         this.pages.keep(story, reply.bytes, reply.type);
       stored += 1;
