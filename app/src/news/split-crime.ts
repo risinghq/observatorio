@@ -193,7 +193,8 @@ export class PairMatcher {
         try {
           const pairs = batch.map((pair, id) => this.pair(pair, id));
           const verdicts = await this.judge(pairs);
-          done += this.keep(batch, verdicts);
+          const settled = await this.confirmed(pairs, verdicts);
+          done += this.keep(batch, settled);
         } catch (e) {
           if (e instanceof OutOfQuota) spent = e;
           else this.log(`pair comparison failed: ${(e as Error).message}`);
@@ -245,6 +246,28 @@ export class PairMatcher {
       notas: act.stories,
       relatos: relatos.filter((_, i) => i % every < 1),
     };
+  }
+
+  /**
+   * Asks about each sure match again, alone. In a call of eight pairs the model
+   * can give one pair the answer of another. Only a sure "different" undoes the
+   * first answer: the model doubts more about a pair it sees alone.
+   */
+  private confirmed(
+    pairs: Pair[],
+    verdicts: PairVerdict[],
+  ): Promise<PairVerdict[]> {
+    return Promise.all(
+      verdicts.map(async (first) => {
+        const pair = pairs[first.id];
+        if (!pair || !first.mismo || !first.seguro) return first;
+        const [alone] = await this.judge([{ ...pair, id: 0 }]);
+        if (!alone) throw new Error("no answer about a pair asked alone");
+        return !alone.mismo && alone.seguro
+          ? { ...alone, id: first.id }
+          : first;
+      }),
+    );
   }
 
   /** A doubt joins nothing: both cases have stories of their own to lose. */

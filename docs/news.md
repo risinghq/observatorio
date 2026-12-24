@@ -147,6 +147,10 @@ A new incident gets its place in the file once, within ten minutes:
    misses it: one has the driver hurt, the other dead. It covers killings, armed
    attacks, extortion, robbery and kidnapping, and joins only when sure.
 
+Steps 4 and 5 ask about eight pairs in one call, and the model can give one pair
+the answer of another. So each sure match is asked about again, alone, before it
+joins. A sure "different" there keeps the acts apart.
+
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the
 story. Some acts never join:

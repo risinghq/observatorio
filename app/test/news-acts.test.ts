@@ -753,28 +753,34 @@ test("two cases of one district and nearly one day are compared once", async () 
   buildActs(news, PLACES);
 
   const asked: string[][] = [];
+  let answers: boolean[] = [];
   const matcher = new PairMatcher(news, NEAR, async (pairs) => {
     asked.push(...pairs.map(({ a, b }) => [a.resumen, b.resumen]));
-    return pairs.map(({ id }) => ({
-      id,
-      por_que: "",
-      mismo: true,
-      seguro: true,
-    }));
+    const mismo = answers.shift()!;
+    return pairs.map(({ id }) => ({ id, por_que: "", mismo, seguro: true }));
   });
+  const acts = () =>
+    news
+      .query(
+        "SELECT count(DISTINCT act_id) n FROM act_members WHERE incident_id IN (5, 6)",
+      )
+      .get();
+  const pair = [
+    "Hieren al chofer de un bus en la avenida.",
+    "Fallece trabajador del volante tras balacera.",
+  ];
+
+  // A match is asked again alone, and a sure "different" there keeps them apart.
+  answers = [true, false];
   expect(await matcher.round()).toBe(1);
-  expect(asked).toEqual([
-    [
-      "Hieren al chofer de un bus en la avenida.",
-      "Fallece trabajador del volante tras balacera.",
-    ],
-  ]);
-  const acts = news
-    .query(
-      "SELECT count(DISTINCT act_id) n FROM act_members WHERE incident_id IN (5, 6)",
-    )
-    .get();
-  expect(acts).toEqual({ n: 1 });
+  expect(asked).toEqual([pair, pair]);
+  expect(acts()).toEqual({ n: 2 });
+  expect(await matcher.round()).toBe(0);
+
+  news.exec("DELETE FROM act_pairs");
+  answers = [true, true];
+  expect(await matcher.round()).toBe(1);
+  expect(acts()).toEqual({ n: 1 });
   expect(await matcher.round()).toBe(0);
 });
 
