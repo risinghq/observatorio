@@ -9,6 +9,8 @@ import { searchUrl } from "../src/news/wayback.ts";
 const FROM = "2026-03-01";
 const TODAY = "2026-03-04";
 const BODY = "La Policía detuvo a cuatro integrantes de la banda. ".repeat(8);
+const BRIEF =
+  "Acribillaron a balazos a un joven mototaxista en el distrito de Laredo cuando estaba con un amigo.";
 
 const story = (date: string | null, body = BODY) => `<html><head>
   <meta property="og:title" content="Caen &quot;Los Ejemplos&quot; en Trujillo">
@@ -228,6 +230,18 @@ describe("the news collector", () => {
           title: { rendered: "Cae banda" },
           content: { rendered: `<p>${BODY}</p><script>x()</script>` },
         },
+        {
+          link: "https://blog.test/2026/03/matan-a-mototaxista/",
+          date: "2026-03-03T20:10:00",
+          title: { rendered: "Matan a mototaxista" },
+          content: { rendered: `<p>${BRIEF}</p>` },
+        },
+        {
+          link: "https://blog.test/2026/03/portada-del-dia/",
+          date: "2026-03-03T06:10:00",
+          title: { rendered: "Portada del día" },
+          content: { rendered: "<p>Edición impresa 03.03.26</p>" },
+        },
       ]),
     });
     await o.pass();
@@ -237,6 +251,18 @@ describe("the news collector", () => {
         status: "stored",
         published: "2026-03-03",
         text: BODY.trim(),
+      },
+      {
+        url: "https://blog.test/2026/03/matan-a-mototaxista/",
+        status: "stored",
+        published: "2026-03-03",
+        text: BRIEF,
+      },
+      {
+        url: "https://blog.test/2026/03/portada-del-dia/",
+        status: "empty",
+        published: "2026-03-03",
+        text: "Edición impresa 03.03.26",
       },
     ]);
     expect(o.asked).toHaveLength(4);

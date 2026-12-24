@@ -50,7 +50,8 @@ export type Story = {
 
 export type Page = { title: string; published?: string; text: string };
 
-const MIN_TEXT = 200;
+/** Sol TV tells a crime in one or two sentences. */
+const MIN_TEXT = 80;
 const DAY = 86_400_000;
 
 export class NewsStore {

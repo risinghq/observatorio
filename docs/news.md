@@ -70,7 +70,7 @@ offline with its text, but its images and styles stay on the outlet's site.
 | --------- | -------------------------------------------------------- |
 | `listed`  | Found in a listing, text not read yet                    |
 | `stored`  | Full text kept, and searchable in `articles_fts`         |
-| `empty`   | The page has under 200 characters of text                |
+| `empty`   | Under 80 characters of text, as the cover of an edition  |
 | `gone`    | The outlet removed it                                    |
 | `outside` | Published before the start date, so its text is not kept |
 
