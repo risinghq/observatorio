@@ -18,6 +18,8 @@ const REST = 30 * MINUTE;
 
 /** Shares calls between accounts and stops each one before it is spent. */
 export class Budget {
+  /** The one picked last is last. */
+  readonly accounts: string[];
   private readonly usage = new Map<string, Usage>();
   private readonly resting = new Map<string, number>();
 
@@ -27,21 +29,29 @@ export class Budget {
    * waiting for the reset it last reported.
    */
   constructor(
-    private readonly accounts: string[],
+    accounts: string[],
     private readonly wholeWeek: string[] = [],
-  ) {}
+  ) {
+    this.accounts = [...accounts];
+  }
 
   /**
    * The free account to spend: one with no reserve, then the one with the
-   * emptiest week. Null when all must wait.
+   * emptiest week, then the one that has gone longest unpicked. Null when all
+   * must wait.
    */
   pick(now = Date.now()): string | null {
     const free = this.accounts.filter((a) => this.freeAt(a, now) <= now);
     const week = (a: string) => this.usage.get(a)?.week.used ?? 0;
     const later = (a: string) => Number(!this.wholeWeek.includes(a));
-    return (
-      free.sort((a, b) => later(a) - later(b) || week(a) - week(b))[0] ?? null
+    const [picked] = free.sort(
+      (a, b) => later(a) - later(b) || week(a) - week(b),
     );
+    if (!picked) return null;
+
+    this.accounts.splice(this.accounts.indexOf(picked), 1);
+    this.accounts.push(picked);
+    return picked;
   }
 
   /** When the first account is free again. */
@@ -55,12 +65,12 @@ export class Budget {
   }
 
   /** Rests the account, but not past the reset of a five hours it has spent. */
-  refused(account: string, now = Date.now()) {
+  refused(account: string, now = Date.now(), rest = REST) {
     const { used = 0, resets = 0 } = this.usage.get(account)?.fiveHour ?? {};
     const known = used >= 1 && resets > now;
     this.resting.set(
       account,
-      known ? Math.min(now + REST, resets) : now + REST,
+      known ? Math.min(now + rest, resets) : now + rest,
     );
   }
 

@@ -25,8 +25,8 @@ files `news.db`, `pages.db` and `accounts.db`, and the folder `series`.
 
 ## Set up a host
 
-1. Install `mise`, `uv`, `zstd` and the `claude` CLI. Install `bun`,
-   `cloudflared` and `rclone` with `mise use -g`.
+1. Install `mise`, `uv`, `zstd` and the `claude` and `devin` CLIs. Install
+   `bun`, `cloudflared` and `rclone` with `mise use -g`.
 2. Clone the repository to `~/.local/share/observatorio/repo`.
 3. Restore the files from a backup, or start without them.
 4. Write `TUNNEL_TOKEN=...` to `~/.config/observatorio/prod.env`, mode 600.

@@ -252,3 +252,16 @@ test("a story that may name a gang goes to the stronger model", async () => {
     ["claude-sonnet-5-6", [3]],
   ]);
 });
+
+test("a date without the words that say it is not kept", async () => {
+  const { db, reader } = corpus(async (notes) =>
+    notes.map(({ id }) => ({
+      id,
+      incidents: [{ ...incident, evidence: null, happened: "2026-03-03" }],
+    })),
+  );
+  await reader.readNotes(reader.take(new Set()));
+  expect(db.query("SELECT DISTINCT happened FROM incidents").all()).toEqual([
+    { happened: null },
+  ]);
+});

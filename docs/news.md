@@ -88,14 +88,15 @@ bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 
 `app/scripts/incidents.ts` first sorts the stored stories. One with fewer than
 two different crime words is `unrelated` and never reaches a model. The rest
-wait in `readings`, and Claude reads them in batches of ten, newest first.
+wait in `readings`, and a model reads them in batches of ten, newest first.
 `--batches` ends the run after that many batches. `--since` leaves the stories
 published before a day waiting.
 
-Two models share the work. A story goes to Sonnet 5.6 when it has a gang word
-("banda", "cabecilla") or a quoted name, and also holds what looks like a gang's
-name: “Los Ejemplos” in capitals, or one from a short list. The rest go to Haiku
-5.5, which costs far less and reads a simple story about as well.
+On Claude, two models share the work. A story goes to Sonnet 5.6 when it has a
+gang word ("banda", "cabecilla") or a quoted name, and also holds what looks
+like a gang's name: “Los Ejemplos” in capitals, or one from a short list. The
+rest go to Haiku 5.5, which costs far less and reads a simple story about as
+well. On Devin, SWE-2 reads them all. `app/src/news/models.ts` names the models.
 `readings.model` says which one read a story. It is null for the stories read
 before the split, all by Sonnet 5.6.
 
@@ -113,7 +114,8 @@ stories read before version 4.
 
 - `happened` is when the crime took place, as exactly as the story says: a day,
   a month or a year. `date` is the day of the outcome, such as the arrest.
-- `evidence` is the words of the story that say when.
+- `evidence` is the words of the story that say when. Without them `happened` is
+  null: a model that finds no date tends to give the story's own.
 - `news` is `nuevo` for a crime that just happened or was just found, `paso` for
   a new step in an older case, and `recuerdo` when the story only recalls it.
 
@@ -156,7 +158,7 @@ A new incident gets its place in the file once, within ten minutes:
    print the same agency news, so no model is asked about these.
 3. `candidates.ts` finds the few acts that may be its crime, by their words,
    place, groups and deaths, and those of the same days and province even if few
-   words match. `same-crime.ts` asks Haiku 5.5 which one is. The model can only
+   words match. `same-crime.ts` asks a model which one is. The model can only
    choose among those, and any other answer is asked for again. Each incident is
    settled once. Only stories read by the current version of the prompt are
    asked about. Ten questions share a call, but never two where one offers the
@@ -168,7 +170,7 @@ A new incident gets its place in the file once, within ten minutes:
 4. `split-crime.ts` looks at the acts that one story tells apart. The story may
    be a round-up of two crimes, or the reader may have made two of one: a
    kidnapping and the killings in it, an attack and the arrest for it. When both
-   acts have other stories too, and agree in place and days, Haiku 5.5 compares
+   acts have other stories too, and agree in place and days, a model compares
    those stories and joins the acts only when sure. `act_pairs` keeps the pairs
    asked about. One is asked about again when its stories have doubled.
 5. The same file then looks at acts that no story ties, of one district and at
@@ -293,11 +295,31 @@ explosives; and any act with a named group. The rest stays searchable.
 
 ## Running it
 
-The host runs it as the service `observatorio-incidents`. It spends Claude
-subscriptions, not an API key. `--account` names a signed-in Claude Code config
-folder; repeat it to share the work, and each batch goes to the free account
-with the emptiest week. `--parallel` sets how many batches run at once. The
-comparison of acts runs beside the reading and spends the same accounts.
+The host runs it as the service `observatorio-incidents`. It spends
+subscriptions, not an API key: Claude's, or Devin's when `--devin-account` is
+given.
+
+### On Devin
+
+`--devin-account` names a signed-in Devin data folder, the one `XDG_DATA_HOME`
+points to; repeat it and the accounts take turns. Devin then does all the work
+and Claude none. Take the option out of the service file to go back to Claude.
+
+SWE-2 is free on Devin, up to a rate limit that an account meets when it has too
+many calls open. So `app/src/news/devin.ts` keeps at most five open per account,
+whatever `--parallel` says. A refused account rests until the reset the refusal
+names. On the answer key SWE-2 finds as many crimes as Claude. It is worse at
+when a crime happened and at telling a new crime from a step in an old one.
+`readings.model` says which stories it read, so Claude can read them again.
+
+A session has no tools and its folder is deleted after the answer.
+
+### On Claude
+
+`--account` names a signed-in Claude Code config folder; repeat it to share the
+work, and each batch goes to the free account with the emptiest week.
+`--parallel` sets how many batches run at once. The comparison of acts runs
+beside the reading and spends the same accounts.
 
 Every answer says how full the account's quota is, and `app/src/news/budget.ts`
 stops before it is spent:

@@ -1,20 +1,21 @@
 #!/usr/bin/env bun
 // Scores how stories are matched to cases against the answer key. docs/news.md.
 import { Database } from "bun:sqlite";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { buildActs, createActTables } from "../src/news/acts.ts";
-import { Budget } from "../src/news/budget.ts";
-import { claude, claudeReader } from "../src/news/claude.ts";
+import { modelReader } from "../src/news/ask.ts";
 import {
   createIncidentTables,
   IncidentReader,
+  type Note,
+  OutOfQuota,
   type Reading,
 } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
-import { claudeJudge, CrimeMatcher } from "../src/news/same-crime.ts";
+import { connect, MODEL_OPTIONS } from "../src/news/provider.ts";
+import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
@@ -25,8 +26,7 @@ const { values: opts } = parseArgs({
       default: join(import.meta.dir, "../test/case-key.json"),
     },
     districts: { type: "string", default: "districts.geojson" },
-    claude: { type: "string", default: "claude" },
-    account: { type: "string", multiple: true, default: [] },
+    ...MODEL_OPTIONS,
     /** Keeps the readings here, or uses them if the file is there. */
     readings: { type: "string" },
     parallel: { type: "string", default: "8" },
@@ -39,16 +39,12 @@ type Pair = { a: number; b: number; same: boolean; kind: string };
 const key = (await Bun.file(opts.key).json()) as Pair[];
 const ids = [...new Set(key.flatMap(({ a, b }) => [a, b]))];
 
-const ask = claude(
-  opts.claude,
-  tmpdir(),
-  new Budget(opts.account, opts.account),
-);
+const { ask, models } = connect(opts, opts.account);
 const file = opts.readings ? Bun.file(opts.readings) : null;
 const readings: Reading[] =
   file && (await file.exists()) ? ((await file.json()) as Reading[]) : [];
 const kept = new Map(readings.map((r) => [r.id, r]));
-const read = claudeReader(ask);
+const read = modelReader(ask);
 
 // A file of its own, so the scoring changes nothing the site shows.
 const { db } = new NewsStore(":memory:", "");
@@ -69,26 +65,39 @@ for (const id of ids) {
   ).run(id);
 }
 
-const reader = new IncidentReader(db, async (notes, model) => {
+async function readOrKept(notes: Note[], model: string): Promise<Reading[]> {
   if (kept.size) return notes.flatMap((n) => kept.get(n.id) ?? []);
   const answers = await read(notes, model);
   readings.push(...answers);
   return answers;
-});
+}
+const reader = new IncidentReader(db, readOrKept, { models });
 const held = new Set<number>();
 await Promise.all(
   Array.from({ length: Number(opts.parallel) }, async () => {
     for (;;) {
       const batch = reader.take(held);
       if (!batch.notes.length) return;
-      await reader.readNotes(batch);
+      try {
+        await reader.readNotes(batch);
+      } catch (e) {
+        console.log(`batch failed: ${(e as Error).message}`);
+        if (e instanceof OutOfQuota) return;
+      } finally {
+        // The stories of a failed batch are read again, three times at most.
+        for (const n of batch.notes) held.delete(n.id);
+      }
     }
   }),
 );
 if (file && !kept.size) await Bun.write(file, JSON.stringify(readings));
 
 buildActs(db, await loadPlaces(opts.districts));
-const matcher = new CrimeMatcher(db, claudeJudge(ask), console.log);
+const matcher = new CrimeMatcher(
+  db,
+  modelJudge(ask, models.match),
+  console.log,
+);
 while (await matcher.round(20, Number(opts.parallel)));
 
 const shared = db.query(

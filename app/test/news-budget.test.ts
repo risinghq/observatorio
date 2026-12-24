@@ -62,3 +62,9 @@ test("an account with no reserve spends its week and is then retried", () => {
   expect(budget.pick(NOW)).toBeNull();
   expect(budget.pick(NOW + HOUR / 2)).toBe("a");
 });
+
+test("accounts that report no quota take turns", () => {
+  const budget = new Budget(["a", "b"]);
+  const picks = [1, 2, 3, 4].map(() => budget.pick(NOW));
+  expect(picks).toEqual(["a", "b", "a", "b"]);
+});
