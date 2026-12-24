@@ -102,7 +102,10 @@ async function follow(): Promise<number> {
     if (settled) log(`${settled} incidents compared; ${budget}`);
     const pairs = await splits.round();
     if (pairs) log(`${pairs} pairs of split cases compared; ${budget}`);
-    return settled + pairs;
+    if (settled + pairs) return settled + pairs;
+    const again = await matcher.secondRound();
+    if (again) log(`${again} cases looked at again; ${budget}`);
+    return again;
   } catch (e) {
     // Without quota they wait in acts of their own, and the next round asks.
     log(`comparison stopped: ${(e as Error).message}`);
