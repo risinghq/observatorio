@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 
+import { dayAgo } from "./acts-query.ts";
 import { describeActs } from "./acts.ts";
 import { actYear, Candidates, yearsAgree, type Arrival } from "./candidates.ts";
 import { currentAct, join } from "./cases.ts";
@@ -128,6 +129,15 @@ const cardOf = (i: Told): Card => ({
 });
 
 const PER_CALL = 10;
+/** A case waits this long for its second look, so later tellings are in. */
+const SETTLED_DAYS = 3;
+
+/** The story an act is described by. */
+const MAIN = `(SELECT incident_id FROM act_members JOIN incidents i ON i.id = incident_id
+  WHERE act_id = acts.id ORDER BY i.summary = acts.summary DESC, i.id LIMIT 1)`;
+
+/** What `asked` says of a story once this look is over. */
+type Look = 1 | 2;
 
 /** A question, and the act its story is in now. */
 type Open = Question & { own: number | null };
@@ -157,7 +167,8 @@ function calls(questions: Open[]): Open[][] {
 /**
  * Asks a model which act a new incident belongs to. Words alone cannot say: a
  * trial months later shares few with the attack, and two attacks share many.
- * Each incident is asked about once.
+ * Each incident is asked about once, and then each act once by its main story:
+ * the model misses some matches the first time.
  */
 export class CrimeMatcher {
   constructor(
@@ -170,7 +181,7 @@ export class CrimeMatcher {
    * Finds the acts of the newest incidents that wait, and returns how many it
    * settled. A story read by an older prompt waits for its new reading.
    */
-  async round(most = 20, parallel = 8): Promise<number> {
+  round(most = 20, parallel = 8): Promise<number> {
     const waiting = this.db
       .query<Told, [number, number]>(
         `${TOLD} JOIN readings r ON r.article_id = i.article_id
@@ -178,6 +189,27 @@ export class CrimeMatcher {
          ORDER BY a.published DESC, i.id LIMIT ?`,
       )
       .all(READING_VERSION, most * PER_CALL);
+    return this.compare(waiting, 1, parallel);
+  }
+
+  /** Asks once more about the newest acts that had no second look. */
+  secondRound(most = 40): Promise<number> {
+    const waiting = this.db
+      .query<Told, [string, number]>(
+        `${TOLD} WHERE i.id IN (
+           SELECT ${MAIN} FROM acts WHERE told <= ? AND NOT EXISTS (
+             SELECT 1 FROM act_members WHERE act_id = acts.id AND asked <> 1)
+           ORDER BY told DESC, id LIMIT ?)`,
+      )
+      .all(dayAgo(SETTLED_DAYS), most * PER_CALL);
+    return this.compare(waiting, 2);
+  }
+
+  private async compare(
+    waiting: Told[],
+    look: Look,
+    parallel = 8,
+  ): Promise<number> {
     if (!waiting.length) return 0;
     const candidates = new Candidates(this.db);
     const questions: Open[] = [];
@@ -186,7 +218,7 @@ export class CrimeMatcher {
       const candidatos = candidates.of(i).flatMap((act) => this.card(act));
       if (candidatos.length)
         questions.push({ noticia: cardOf(i), candidatos, own: i.act_id });
-      else done += this.settle(i.id);
+      else done += this.settle(i.id, look);
     }
     const batches = calls(questions);
     let spent: OutOfQuota | null = null;
@@ -197,7 +229,7 @@ export class CrimeMatcher {
           const verdicts = await this.judge(
             batch.map(({ noticia, candidatos }) => ({ noticia, candidatos })),
           );
-          done += this.keep(batch, verdicts);
+          done += this.keep(batch, verdicts, look);
         } catch (e) {
           if (e instanceof OutOfQuota) spent = e;
           else this.log(`comparison failed: ${(e as Error).message}`);
@@ -212,9 +244,7 @@ export class CrimeMatcher {
   private act(id: number): Act | null {
     return this.db
       .query<Act, [number]>(
-        `SELECT date, dated, stories,
-         (SELECT incident_id FROM act_members JOIN incidents i ON i.id = incident_id
-          WHERE act_id = acts.id ORDER BY i.summary = acts.summary DESC, i.id LIMIT 1) main,
+        `SELECT date, dated, stories, ${MAIN} main,
          (SELECT json_group_array(outcome || ' ' || substr(date, 1, 10) || ': ' || summary)
           FROM (SELECT * FROM act_steps WHERE act_id = acts.id ORDER BY date LIMIT 8)) steps
          FROM acts WHERE id = ?`,
@@ -241,28 +271,28 @@ export class CrimeMatcher {
     ];
   }
 
-  private settle(incident: number): number {
+  private settle(incident: number, look: Look): number {
     return this.db
       .query(
-        "UPDATE act_members SET asked = 1 WHERE incident_id = ? AND NOT asked",
+        "UPDATE act_members SET asked = ? WHERE incident_id = ? AND asked = ?",
       )
-      .run(incident).changes;
+      .run(look, incident, look - 1).changes;
   }
 
   /**
    * An incident is asked about again when the model skipped it or named an act
-   * it was not offered.
+   * it was not offered. A second look joins two acts only when the model is sure.
    */
-  private keep(batch: Open[], verdicts: Verdict[]): number {
+  private keep(batch: Open[], verdicts: Verdict[], look: Look): number {
     const asked = new Map(batch.map((q) => [q.noticia.id, q]));
     let kept = 0;
     for (const { id, por_que, caso, seguro } of verdicts) {
       const question = asked.get(id);
       if (!question || (caso !== null && !offers(question, caso))) continue;
       // The reader may have replaced the incident while the model thought.
-      if (!this.settle(id)) continue;
+      if (!this.settle(id, look)) continue;
       kept += 1;
-      if (caso === null) continue;
+      if (caso === null || (look === 2 && !seguro)) continue;
       const other = currentAct(this.db, caso);
       if (!this.mayJoin(id, other, seguro)) continue;
       const why = this.withoutNames(por_que, question.noticia);

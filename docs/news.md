@@ -131,7 +131,11 @@ A new incident gets its place in the file once, within ten minutes:
    choose among those, and any other answer is asked for again. Each incident is
    settled once. Only stories read by the current version of the prompt are
    asked about. Ten questions share a call, but never two where one offers the
-   other's own case: the model then answers with that case.
+   other's own case: the model then answers with that case. The model misses
+   some matches, so three days after its first story each act gets a second
+   look, asked once by its main story. That one joins only when the model is
+   sure. `asked` in `act_members` is 1 after the first look and 2 after the
+   second.
 4. `split-crime.ts` looks at the acts that one story tells apart. The story may
    be a round-up of two crimes, or the reader may have made two of one: a
    kidnapping and the killings in it, an attack and the arrest for it. When both

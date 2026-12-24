@@ -452,6 +452,36 @@ test("two tellings of one attack in other words are compared, one of other days 
   expect((await get("/acts/6")).act).toMatchObject({ id: 5, stories: 2 });
 });
 
+test("a missed match is found by one second look, and a doubt joins nothing", async () => {
+  const { news, get } = site();
+  const day = "2026-10-24";
+  const bus = (id: number, summary: string) =>
+    addStory(news, id, day, { date: day, summary });
+  bus(5, "Balean un bus de la empresa El Triángulo y hieren a su chofer.");
+  bus(6, "Sujetos en moto disparan al chofer de El Triángulo con pasajeros.");
+  bus(7, "La empresa El Triángulo suspende sus rutas tras un ataque armado.");
+  buildActs(news, PLACES);
+
+  const asked: number[] = [];
+  let answers: Record<number, Verdict> = {};
+  const matcher = new CrimeMatcher(news, async (questions) =>
+    questions.map(({ noticia: { id } }) => {
+      asked.push(id);
+      return answers[id] ?? verdict(id);
+    }),
+  );
+  // No act has its second look before its stories had their first.
+  expect(await matcher.secondRound()).toBe(0);
+  while (await matcher.round());
+  asked.length = 0;
+
+  answers = { 6: verdict(6, 5), 7: { ...verdict(7, 5), seguro: false } };
+  while (await matcher.secondRound());
+  expect(asked.filter((id) => id > 4).sort()).toEqual([5, 6, 7]);
+  expect((await get("/acts/6")).act).toMatchObject({ id: 5, stories: 2 });
+  expect((await get("/acts/7")).act).toMatchObject({ id: 7, stories: 1 });
+});
+
 test("a crime takes its motive from the one story that gives it", async () => {
   const { news, get } = site();
   const summary =
