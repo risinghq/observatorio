@@ -4,7 +4,6 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { modelReader } from "../src/news/ask.ts";
 import {
   MAX_TEXT,
   modelFor,
@@ -12,7 +11,7 @@ import {
   type Reading,
 } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
-import { connect, MODEL_OPTIONS } from "../src/news/provider.ts";
+import { connect, MODEL_OPTIONS, readerFor } from "../src/news/provider.ts";
 import { scoreReadings, type KeyStory } from "../src/news/reader-score.ts";
 
 const { values: opts } = parseArgs({
@@ -48,7 +47,7 @@ async function readAll(): Promise<Reading[]> {
       notes: all.slice(i * BATCH, (i + 1) * BATCH),
     })),
   );
-  const read = modelReader(ask);
+  const read = readerFor(ask, opts);
   const readings: Reading[] = [];
   const work = async () => {
     for (let b = batches.shift(); b; b = batches.shift())

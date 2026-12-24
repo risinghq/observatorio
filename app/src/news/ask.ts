@@ -1,5 +1,5 @@
 import { READING_PROMPT, READING_SCHEMA } from "./incidents.ts";
-import type { Reader, Reading } from "./incidents.ts";
+import type { Note, Reader, Reading } from "./incidents.ts";
 
 /** One question to a model, answered in the shape of the schema. */
 export type Ask = <T>(question: {
@@ -19,6 +19,12 @@ const weekday = (published: string | null) =>
     timeZone: "UTC",
   });
 
+/** A note as a model gets it. */
+export const dated = (note: Note) => ({
+  ...note,
+  weekday: weekday(note.published),
+});
+
 export const modelReader =
   (ask: Ask): Reader =>
   async (notes, model) =>
@@ -28,6 +34,6 @@ export const modelReader =
         system: READING_PROMPT,
         schema: READING_SCHEMA,
         prompt: "Extrae los hechos de cada nota de la entrada estándar.",
-        input: notes.map((n) => ({ ...n, weekday: weekday(n.published) })),
+        input: notes.map(dated),
       })
     ).stories;

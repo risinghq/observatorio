@@ -5,10 +5,9 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { buildActs, describeAgain } from "../src/news/acts.ts";
-import { modelReader } from "../src/news/ask.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
-import { connect, MODEL_OPTIONS } from "../src/news/provider.ts";
+import { connect, MODEL_OPTIONS, readerFor } from "../src/news/provider.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import {
@@ -48,7 +47,7 @@ const IDLE = 10 * 60_000;
 
 const { ask, models, budget } = connect(opts, opts["whole-week"]);
 const { db } = new NewsStore(opts.db, opts.from);
-const reader = new IncidentReader(db, modelReader(ask), {
+const reader = new IncidentReader(db, readerFor(ask, opts, log), {
   since: opts.since,
   models,
 });

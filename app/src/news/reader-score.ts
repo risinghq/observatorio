@@ -1,5 +1,5 @@
 import { groupKey } from "./group-names.ts";
-import type { Incident, Reading } from "./incidents.ts";
+import { crimeDate, type Incident, type Reading } from "./incidents.ts";
 import { fold, type Named, type Places } from "./places.ts";
 
 /** One crime of a story, as the answer key has it. */
@@ -129,7 +129,10 @@ export function scoreReadings(
     misses: [],
   };
   for (const story of key) {
-    const incidents = read.get(story.id) ?? [];
+    const incidents = (read.get(story.id) ?? []).map((incident) => ({
+      ...incident,
+      happened: crimeDate(incident),
+    }));
     const pairs = pair(story.facts, incidents, places);
     const miss = (what: string) => score.misses.push(`${story.id} ${what}`);
     score.incidents += incidents.length;

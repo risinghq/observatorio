@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { buildActs, createActTables } from "../src/news/acts.ts";
-import { modelReader } from "../src/news/ask.ts";
 import {
   createIncidentTables,
   IncidentReader,
@@ -14,7 +13,7 @@ import {
   type Reading,
 } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
-import { connect, MODEL_OPTIONS } from "../src/news/provider.ts";
+import { connect, MODEL_OPTIONS, readerFor } from "../src/news/provider.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
 
@@ -44,7 +43,7 @@ const file = opts.readings ? Bun.file(opts.readings) : null;
 const readings: Reading[] =
   file && (await file.exists()) ? ((await file.json()) as Reading[]) : [];
 const kept = new Map(readings.map((r) => [r.id, r]));
-const read = modelReader(ask);
+const read = readerFor(ask, opts);
 
 // A file of its own, so the scoring changes nothing the site shows.
 const { db } = new NewsStore(":memory:", "");

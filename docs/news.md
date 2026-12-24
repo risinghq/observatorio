@@ -114,8 +114,9 @@ stories read before version 4.
 
 - `happened` is when the crime took place, as exactly as the story says: a day,
   a month or a year. `date` is the day of the outcome, such as the arrest.
-- `evidence` is the words of the story that say when. Without them `happened` is
-  null: a model that finds no date tends to give the story's own.
+- `evidence` is the words of the story that say when. Without them, or when they
+  hold no word of time, `happened` is null: a model that finds no date tends to
+  give the story's own.
 - `news` is `nuevo` for a crime that just happened or was just found, `paso` for
   a new step in an older case, and `recuerdo` when the story only recalls it.
 
@@ -299,6 +300,19 @@ The host runs it as the service `observatorio-incidents`. It spends
 subscriptions, not an API key. The options in the service file choose whose, and
 one provider does all the work: Codex when `--codex-account` is given, else
 Devin when `--devin-account` is, else Claude.
+
+### The date check
+
+With `--date-check-account`, a signed-in Codex home,
+`app/src/news/date-check.ts` has Terra answer again when each crime happened and
+whether it is news. Those are the two things SWE-2 is weakest at. On the answer
+key the check takes its invented dates from 17 to about 5 of 213 crimes, and its
+wrong kinds of news from 34 to about 18. The crimes found and the stories joined
+stay the same.
+
+The answers are short, so a thousand stories take less than 1% of the week of a
+`prolite` account. When the check fails, the reader's own answers stay and the
+log says `dates not checked`.
 
 ### On Codex
 
