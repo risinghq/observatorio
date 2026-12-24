@@ -167,6 +167,8 @@ What the act says of itself comes from `crime.ts`:
   with no death and no known motive, counts only when no story says more, and
   `otro` comes last.
 - A story that only recalls a crime and does not say when tells no act.
+- Nor does an attack that a story of three or more crimes names in passing: no
+  day, district, spot, method, weapon or group. It can still join a case.
 - `dated` says how much of the date the press gives: 1 the day, 2 the month, 3
   the year. More than half of the incidents have no date, because the story
   never says the day. An act with nothing better takes the publication date and

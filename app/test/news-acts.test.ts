@@ -234,6 +234,43 @@ test("the reader's answers date a crime, and an undated memory tells no act", ()
   ]);
 });
 
+test("an attack a round-up names in passing opens no act", () => {
+  const { news } = site();
+  const vague = { province: "Virú", happened: "2026-06" } as const;
+  addStory(news, 5, "2026-06-10", {
+    ...vague,
+    summary: "Atacaron buses de la empresa Ejemplo Uno.",
+  });
+  addStory(news, 6, "2026-06-10", {
+    ...vague,
+    spot: "terminal de Virú",
+    summary: "Balearon la boletería de Ejemplo Dos.",
+  });
+  addStory(news, 7, "2026-06-10", {
+    ...vague,
+    district: "Virú",
+    summary: "Quemaron un camión cargado de espárragos.",
+  });
+  const opened = () =>
+    news
+      .query(
+        "SELECT incident_id FROM act_members WHERE act_id IS NOT NULL AND incident_id > 4 ORDER BY 1",
+      )
+      .values()
+      .flat();
+  news.exec("UPDATE incidents SET article_id = 5 WHERE id IN (6, 7)");
+  buildActs(news, PLACES);
+  expect(opened()).toEqual([6, 7]);
+
+  // The same few words, alone in their story, are its news.
+  addStory(news, 8, "2026-06-20", {
+    ...vague,
+    summary: "Hieren a un pescador frente al mar.",
+  });
+  buildActs(news, PLACES);
+  expect(opened()).toEqual([6, 7, 8]);
+});
+
 test("stories about one act become one act, and a later look-alike stays apart", async () => {
   const { news, get } = site();
   const write = news.query("UPDATE articles SET text = ? WHERE id = ?");
