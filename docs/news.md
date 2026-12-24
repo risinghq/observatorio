@@ -90,8 +90,9 @@ offline with its text, but its images and styles stay on the outlet's site.
 bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 ```
 
-`app/scripts/incidents.ts` first sorts the stored stories. One with fewer than
-two different crime words is `unrelated` and never reaches a model. The rest
+`app/scripts/incidents.ts` first sorts the stored stories. One is worth
+reading when its title has a crime word, or when title and text together have two
+different ones. Any other is `unrelated` and never reaches a model. The rest
 wait in `readings`, and a model reads them in batches of ten, newest first.
 `--batches` ends the run after that many batches. `--since` leaves the stories
 published before a day waiting.
@@ -128,7 +129,8 @@ stories read before version 4.
 to the prompt or its fields, raise `READING_VERSION` and run once with
 `--reread`: the stories an older version read go back to the queue, and their
 old incidents stay until the new ones replace them. `readings.first_read` keeps
-the first time, so a story read again is not new to an analyst.
+the first time, so a story read again is not new to an analyst. `--reread` also
+queues the `unrelated` stories whose title has a crime word.
 
 ### The answer key
 
