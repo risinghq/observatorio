@@ -1,38 +1,83 @@
 /**
  * How each outlet lists its stories. `day` and `month` pages reach back to
  * 2025 by date, `sitemap` children say when they last changed, and `wordpress`
- * answers with the whole story. `recent` outlets list only the last days, so
- * their history starts the day the collector does.
+ * answers with the whole story. `recent` outlets list only the last days.
  */
 export type Source = {
   outlet: string;
   /** Milliseconds between two requests to the outlet. */
   delay?: number;
   keep?: RegExp;
+  /** Pages with the last stories, read on every pass. */
+  latest?: string[];
+  history?: History;
 } & (
   | { kind: "day"; pages: (day: string) => string[] }
   | { kind: "month"; pages: (month: string) => string[] }
   | { kind: "gobpe"; institution: string }
-  | {
-      kind: "sitemap";
-      index: string;
-      child: RegExp;
-      /** The last days' stories, when the index is rebuilt less than daily. */
-      news?: string;
-    }
+  | { kind: "sitemap"; index: string; child: RegExp }
   | { kind: "wordpress"; host: string }
-  | { kind: "recent"; pages: string[] }
+  | { kind: "recent"; latest: string[] }
 );
+
+/** How to find the stories an outlet still serves but does not list. */
+export type History = NumberHistory | ArchiveHistory;
+
+/** The outlet finds a story by its number, whatever the rest of the address. */
+export type NumberHistory = {
+  by: "number";
+  /** The first story of 2025. */
+  first: number;
+  last: number;
+  url: (number: number) => string;
+};
+
+/** The Wayback Machine knows the addresses; the outlet still gives the story. */
+export type ArchiveHistory = {
+  by: "archive";
+  /** The host and the ending the outlet gives its addresses today. */
+  host: string;
+  slash: boolean;
+  /** Takes the date of the first copy, for pages that declare none. */
+  dated?: boolean;
+  searches: (months: string[]) => Search[];
+};
+
+/** Months are YYYY-MM and say when the copy was made. */
+export type Search = { prefix: string; from?: string; to?: string };
 
 /** Sections with no crime news in Peru; their stories are never fetched. */
 export const OFF_TOPIC =
   /\/(deportes?|deporte-total|futbol[^/]*|espectaculos?|farandula|tvmas|celebridades|locomundo|ojo-show|escolar|mundo|internacional(es)?|eeuu|usa|estados-unidos|latinos-en-usa|tecnologia|ciencias?|mag|respuestas|wikibien|cultura|cultural|opinion|columnistas|gastronomia|provecho|horoscopo|vamos|viu|somos|salud|entretenimiento|television|cine[^/]*|musica|mascotas|virales?|tendencias|datos-lr|mastergrama|loterias?|bienestar|estilo[^/]*|vida[^/]*|redes-sociales|autos|motor|esports|play|esto-es-guerra|mas-espectaculos|al-fondo-hay-sitio|verificador|carlincatura|podcast|videos?)\//;
 
-const arc = (outlet: string, host: string, sections = ["todas"]): Source => ({
+/**
+ * The day archive stops at 100 stories, or at 15 in the smaller outlets, so the
+ * Wayback Machine completes the sections with crime news.
+ */
+const arc = (
+  outlet: string,
+  host: string,
+  sections: string[],
+  latest = "arc/outboundfeeds/sitemap",
+): Source => ({
   outlet,
   kind: "day",
-  pages: (day) => sections.map((s) => `https://${host}/archivo/${s}/${day}/`),
+  pages: (day) => [`https://${host}/archivo/todas/${day}/`],
   keep: /-noticia(-\d+)?\/?$|-video\/?$/,
+  latest: [`https://${host}/${latest}/?outputType=xml`],
+  history: {
+    by: "archive",
+    host,
+    slash: true,
+    searches: (months) =>
+      months.flatMap((month) =>
+        sections.map((s) => ({
+          prefix: `${host}/${s}/`,
+          from: month,
+          to: month,
+        })),
+      ),
+  },
 });
 
 const wp = (outlet: string, host: string, delay?: number): Source => ({
@@ -53,16 +98,42 @@ const gob = (outlet: string, institution: string): Source => ({
 /** For the two outlets with the longest history. */
 const LARGE_SITE = 500;
 
+const CORREO_EDITIONS = [
+  "arequipa",
+  "ayacucho",
+  "chimbote",
+  "cusco",
+  "huancavelica",
+  "huancayo",
+  "huanuco",
+  "ica",
+  "la-libertad",
+  "lambayeque",
+  "lima",
+  "piura",
+  "puno",
+  "tacna",
+  "tumbes",
+];
+
 export const SOURCES: Source[] = [
-  arc("El Comercio", "elcomercio.pe"),
-  { ...arc("Correo", "diariocorreo.pe"), delay: LARGE_SITE },
-  // Each archive page stops at 15 stories, so the crime sections go apart.
-  arc("Trome", "trome.com", [
-    "actualidad",
-    "actualidad/policiales",
-    "actualidad/nacional",
-  ]),
-  arc("Ojo", "ojo.pe"),
+  arc("El Comercio", "elcomercio.pe", ["lima", "peru"]),
+  {
+    ...arc(
+      "Correo",
+      "diariocorreo.pe",
+      // A search over every edition at once is too slow for the archive.
+      CORREO_EDITIONS.map((e) => `edicion/${e}`),
+    ),
+    delay: LARGE_SITE,
+  },
+  arc(
+    "Trome",
+    "trome.com",
+    ["actualidad/policiales", "actualidad/nacional"],
+    "sitemap/actualidad",
+  ),
+  arc("Ojo", "ojo.pe", ["policial"]),
   {
     outlet: "RPP",
     kind: "day",
@@ -116,12 +187,25 @@ export const SOURCES: Source[] = [
     index: "https://peru21.pe/sitemap.xml",
     // Every page claims the same change date; the ones below 300 end in 2024.
     child: /page=([3-9]\d\d|\d{4,})$/,
-    news: "https://peru21.pe/news-sitemap.xml",
+    // The sitemaps can stay unchanged for days, so the sections are read too.
+    latest: [
+      "https://peru21.pe/news-sitemap.xml",
+      ...["lima", "peru", "politica", "investigacion"].map(
+        (s) => `https://peru21.pe/${s}/`,
+      ),
+    ],
   },
   {
     outlet: "El Peruano",
     kind: "recent",
-    pages: ["https://elperuano.pe/sitemap-noticias.xml"],
+    latest: ["https://elperuano.pe/sitemap-noticias.xml"],
+    history: {
+      by: "number",
+      first: 261_000,
+      // The sitemap starts after this one.
+      last: 298_712,
+      url: (n) => `https://elperuano.pe/noticia/${n}-x`,
+    },
   },
   wp("ATV", "www.atv.pe"),
   wp("Caretas", "caretas.pe"),
@@ -152,34 +236,74 @@ export const SOURCES: Source[] = [
   {
     outlet: "La República",
     kind: "recent",
-    pages: ["sociedad", "politica", "noticias"].map(
+    latest: ["sociedad", "politica", "noticias"].map(
       (s) => `https://larepublica.pe/sitemap/${s}.xml`,
     ),
+    history: {
+      by: "archive",
+      host: "larepublica.pe",
+      slash: false,
+      // The address has the story's date, so later copies count too.
+      searches: (months) =>
+        months.map((month) => ({
+          prefix: `larepublica.pe/sociedad/${month.replace("-", "/")}/`,
+          from: month,
+        })),
+    },
   },
   {
     outlet: "Andina",
     kind: "recent",
-    pages: [
+    latest: [
       "https://andina.pe/agencia/news-sitemap.xml",
       "https://andina.pe/agencia/sitemap-seccion-locales-3.xml",
       "https://andina.pe/agencia/sitemap-seccion-regionales-4.xml",
     ],
     keep: /\/noticia-/,
+    history: {
+      by: "number",
+      first: 1_013_400,
+      last: 1_104_800,
+      url: (n) => `https://andina.pe/agencia/noticia-x-${n}.aspx`,
+    },
   },
   {
     outlet: "América Noticias",
     kind: "recent",
-    pages: ["https://www.americatv.com.pe/noticias/sitemap/web"],
+    latest: ["https://www.americatv.com.pe/noticias/sitemap/web"],
+    history: {
+      by: "number",
+      first: 500_900,
+      last: 525_660,
+      url: (n) => `https://www.americatv.com.pe/noticias/actualidad/x-n${n}`,
+    },
   },
   {
     outlet: "Canal N",
     kind: "recent",
-    pages: ["https://canaln.pe/sitemap/web"],
+    latest: ["https://canaln.pe/sitemap/web"],
+    history: {
+      by: "number",
+      first: 479_500,
+      last: 497_060,
+      url: (n) => `https://canaln.pe/actualidad/x-n${n}`,
+    },
   },
   {
     outlet: "Panamericana",
     kind: "recent",
-    pages: ["https://www.panamericana.pe/sitemap_locales.xml"],
+    latest: ["https://www.panamericana.pe/sitemap_locales.xml"],
+    history: {
+      by: "archive",
+      host: "www.panamericana.pe",
+      slash: false,
+      dated: true,
+      // The first digits of the story numbers from 2025 on.
+      searches: () =>
+        [43, 44, 45, 46, 47].map((n) => ({
+          prefix: `panamericana.pe/24horas/locales/${n}`,
+        })),
+    },
   },
 ];
 

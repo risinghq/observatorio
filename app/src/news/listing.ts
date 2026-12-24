@@ -20,7 +20,7 @@ export function sitemapEntries(xml: string): Entry[] {
 }
 
 /** The story address without tracking, so two listings of it are one. */
-function clean(url: string, base: string): string | undefined {
+export function clean(url: string, base: string): string | undefined {
   try {
     const u = new URL(url, base);
     if (!/^https?:$/.test(u.protocol)) return undefined;
@@ -33,19 +33,26 @@ function clean(url: string, base: string): string | undefined {
   }
 }
 
-/** The stories an HTML archive page or a sitemap lists for the source. */
-export function listedStories(
-  body: string,
-  base: string,
-  source: Source,
-  from: string,
-): Story[] {
-  const entries = /<(urlset|sitemapindex)/.test(body.slice(0, 2000))
+/** The links of an HTML page or the entries of a sitemap. */
+export function pageEntries(body: string): Entry[] {
+  return /<(urlset|sitemapindex)/.test(body.slice(0, 2000))
     ? sitemapEntries(body)
     : [...body.matchAll(/href=["']([^"'#]+)["']/g)].map((m) => ({
         url: decodeEntities(m[1]!),
-        changed: undefined,
       }));
+}
+
+/**
+ * The entries that are stories of the source. `dated` says that an entry
+ * changed the day its story was published.
+ */
+export function listedStories(
+  entries: Entry[],
+  base: string,
+  source: Source,
+  from: string,
+  dated: boolean,
+): Story[] {
   const host = new URL(base).host;
   const seen = new Set<string>();
   const out: Story[] = [];
@@ -66,11 +73,7 @@ export function listedStories(
     // A story changes after it is published, never before.
     const changed = limaDate(e.changed);
     if (changed && changed < from) continue;
-    // Only a sitemap of the last days dates a story closely enough to keep.
-    out.push({
-      url,
-      published: source.kind === "recent" ? changed : undefined,
-    });
+    out.push({ url, published: dated ? changed : undefined });
   }
   return out;
 }

@@ -51,6 +51,7 @@ export type Story = {
 export type Page = { title: string; published?: string; text: string };
 
 const MIN_TEXT = 200;
+const DAY = 86_400_000;
 
 export class NewsStore {
   readonly db: Database;
@@ -98,12 +99,19 @@ export class NewsStore {
     })();
   }
 
-  pending(outlet: string, limit: number): StoryRef[] {
+  /**
+   * The stories to read. An outage can use up three tries within minutes, so
+   * three more follow, a day apart.
+   */
+  pending(outlet: string, limit: number, now = Date.now()): StoryRef[] {
     return this.db
-      .query<StoryRef, [string, number]>(
-        "SELECT id, outlet, url, published FROM articles WHERE outlet = ? AND status = 'listed' AND tries < 3 ORDER BY tries, published DESC, id DESC LIMIT ?",
+      .query<StoryRef, [string, string, number]>(
+        `SELECT id, outlet, url, published FROM articles
+         WHERE outlet = ? AND status = 'listed'
+           AND (tries < 3 OR (tries < 6 AND coalesce(fetched_at, '') < ?))
+         ORDER BY tries, published DESC, id DESC LIMIT ?`,
       )
-      .all(outlet, limit);
+      .all(outlet, new Date(now - DAY).toISOString(), limit);
   }
 
   refs(ids: number[]): StoryRef[] {
@@ -154,8 +162,10 @@ export class NewsStore {
 
   failed(url: string) {
     this.db
-      .query("UPDATE articles SET tries = tries + 1 WHERE url = ?")
-      .run(url);
+      .query(
+        "UPDATE articles SET tries = tries + 1, fetched_at = ? WHERE url = ?",
+      )
+      .run(new Date().toISOString(), url);
   }
 
   coverage() {
