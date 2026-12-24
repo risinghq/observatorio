@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Ask } from "./ask.ts";
 import type { Budget } from "./budget.ts";
 import { OutOfQuota } from "./incidents.ts";
-import { checker, type Schema, withoutMisfits } from "./misfits.ts";
+import { fitted } from "./misfits.ts";
 
 const TIMEOUT = 5 * 60_000;
 const MINUTE = 60_000;
@@ -34,9 +34,7 @@ const questionFor = ({ system, schema, prompt, input }: Parameters<Ask>[0]) =>
 /** The answer, without the fence or the words a model may put around it. */
 export function answerIn(out: string, schema: object): unknown {
   const json = out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1);
-  return checker(schema).parse(
-    withoutMisfits(JSON.parse(json), schema as Schema),
-  );
+  return fitted(JSON.parse(json), schema);
 }
 
 /** How long a refusal asks to wait, in ms, when it says so. */

@@ -96,9 +96,9 @@ On Claude, two models share the work. A story goes to Sonnet 5.6 when it has a
 gang word ("banda", "cabecilla") or a quoted name, and also holds what looks
 like a gang's name: “Los Ejemplos” in capitals, or one from a short list. The
 rest go to Haiku 5.5, which costs far less and reads a simple story about as
-well. On Devin, SWE-2 reads them all. `app/src/news/models.ts` names the models.
-`readings.model` says which one read a story. It is null for the stories read
-before the split, all by Sonnet 5.6.
+well. On Codex, Terra reads them all, and on Devin, SWE-2 does.
+`app/src/news/models.ts` names the models. `readings.model` says which one read
+a story. It is null for the stories read before the split, all by Sonnet 5.6.
 
 A row of `incidents` is one act or police operation in one story: crime,
 outcome, date, place, summary, method, weapon, the victim's line of work
@@ -296,14 +296,29 @@ explosives; and any act with a named group. The rest stays searchable.
 ## Running it
 
 The host runs it as the service `observatorio-incidents`. It spends
-subscriptions, not an API key: Claude's, or Devin's when `--devin-account` is
-given.
+subscriptions, not an API key. The options in the service file choose whose, and
+one provider does all the work: Codex when `--codex-account` is given, else
+Devin when `--devin-account` is, else Claude.
+
+### On Codex
+
+`--codex-account` names a signed-in Codex home, the one `CODEX_HOME` points to;
+repeat it to share the work. An answer does not say how full the account is, so
+`app/src/news/codex-quota.ts` asks every five minutes, which spends nothing. The
+account then stops at the same ceilings as [Claude's](#on-claude).
+
+A thousand stories take about 1% of the week of a `prolite` account. On the
+answer keys Terra finds as many crimes as SWE-2 and invents fewer dates. But it
+also reports more crimes that a story only mentions, and it leaves out details
+that tell two stories of one crime: 111 of 126 such pairs end up joined, against
+125 with SWE-2. So it stands by for when Devin cannot do the work.
+
+A session has no shell and its folder is deleted after the answer.
 
 ### On Devin
 
 `--devin-account` names a signed-in Devin data folder, the one `XDG_DATA_HOME`
-points to; repeat it and the accounts take turns. Devin then does all the work
-and Claude none. Take the option out of the service file to go back to Claude.
+points to; repeat it and the accounts take turns.
 
 SWE-2 is free on Devin, up to a rate limit that an account meets when it has too
 many calls open. So `app/src/news/devin.ts` keeps at most five open per account,

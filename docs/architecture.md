@@ -16,7 +16,7 @@ SIDPOL, INEI, IGN -> pipelines -> series files ------------------------> API -> 
    `app/src/news/pages.ts` keeps each page as the outlet served it.
 2. `app/scripts/incidents.ts` sends the crime stories to a model.
    `app/src/news/incidents.ts` owns the incident tables, and
-   `app/src/news/provider.ts` chooses who answers: Claude or Devin.
+   `app/src/news/provider.ts` chooses who answers: Codex, Devin or Claude.
 3. `app/src/news/acts.ts` joins the incidents of one crime, resolves its place
    through `app/src/news/places.ts`, and joins the spellings of one group.
    `app/src/news/same-crime.ts` asks a model which steps belong to one crime,

@@ -15,6 +15,14 @@ export const CLAUDE_MODELS: Models = {
   match: "claude-haiku-5-5",
 };
 
+/** Light on a Codex account's week. */
+const CODEX_MODEL = "gpt-6.1-terra";
+export const CODEX_MODELS: Models = {
+  gang: CODEX_MODEL,
+  plain: CODEX_MODEL,
+  match: CODEX_MODEL,
+};
+
 /** Free on a Devin account, up to a rate limit. */
 const DEVIN_MODEL = "swe-2-medium";
 export const DEVIN_MODELS: Models = {
