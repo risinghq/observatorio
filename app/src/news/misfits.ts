@@ -32,3 +32,7 @@ export function withoutMisfits(answer: unknown, schema: Schema): unknown {
 
   return Object.fromEntries(kept) as unknown;
 }
+
+/** The answer without its misfits. Throws when the rest breaks the schema. */
+export const fitted = (answer: unknown, schema: object): unknown =>
+  checker(schema).parse(withoutMisfits(answer, schema as Schema));
