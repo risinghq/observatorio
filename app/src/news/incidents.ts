@@ -330,8 +330,9 @@ const MIN_TERMS = 2;
 const titleTellsCrime = (title: string) => crimeTerms(title) > 0;
 
 /** Whether a model should read a story. One word in its text is mostly in passing. */
-const tellsCrime = ({ title, text }: { title: string; text: string }) =>
-  titleTellsCrime(title) || crimeTerms(`${title}\n${text}`) >= MIN_TERMS;
+const tellsCrime = (story: { title: string; text: string }) =>
+  titleTellsCrime(story.title) ||
+  crimeTerms(`${story.title}\n${story.text}`) >= MIN_TERMS;
 
 const GANG_WORDS =
   /\b(bandas?|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;

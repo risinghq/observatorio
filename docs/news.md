@@ -90,8 +90,8 @@ offline with its text, but its images and styles stay on the outlet's site.
 bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 ```
 
-`app/scripts/incidents.ts` first sorts the stored stories. One is worth
-reading when its title has a crime word, or when title and text together have two
+`app/scripts/incidents.ts` first sorts the stored stories. One is worth reading
+when its title has a crime word, or when title and text together have two
 different ones. Any other is `unrelated` and never reaches a model. The rest
 wait in `readings`, and a model reads them in batches of ten, newest first.
 `--batches` ends the run after that many batches. `--since` leaves the stories
