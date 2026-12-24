@@ -52,19 +52,23 @@ export function App({
   return (
     <GoContext value={go}>
       <PlacesContext value={places}>
-        <TopBar home>
-          <Search
-            // On the lists a choice joins the filters in force.
-            onPick={(sets) =>
-              go({
-                page: "explorar",
-                query:
-                  place.page === "explorar"
-                    ? withFilters({ ...place.query, ver: "" }, sets)
-                    : sets,
-              })
-            }
-          />
+        <TopBar
+          home
+          search={
+            <Search
+              // On the lists a choice joins the filters in force.
+              onPick={(sets) =>
+                go({
+                  page: "explorar",
+                  query:
+                    place.page === "explorar"
+                      ? withFilters({ ...place.query, ver: "" }, sets)
+                      : sets,
+                })
+              }
+            />
+          }
+        >
           {desk.picks.length > 0 && (
             <Link
               to={{ page: "informe", query: { hechos: desk.picks.join() } }}

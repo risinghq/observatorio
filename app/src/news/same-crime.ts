@@ -193,7 +193,7 @@ export class CrimeMatcher {
   }
 
   /** Asks once more about the newest acts that had no second look. */
-  secondRound(most = 40): Promise<number> {
+  secondRound(most = 120, parallel = 24): Promise<number> {
     const waiting = this.db
       .query<Told, [string, number]>(
         `${TOLD} WHERE i.id IN (
@@ -202,13 +202,13 @@ export class CrimeMatcher {
            ORDER BY told DESC, id LIMIT ?)`,
       )
       .all(dayAgo(SETTLED_DAYS), most * PER_CALL);
-    return this.compare(waiting, 2);
+    return this.compare(waiting, 2, parallel);
   }
 
   private async compare(
     waiting: Told[],
     look: Look,
-    parallel = 8,
+    parallel: number,
   ): Promise<number> {
     if (!waiting.length) return 0;
     const candidates = new Candidates(this.db);
