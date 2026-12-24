@@ -319,11 +319,20 @@ const unaccented = (story: string) =>
   story.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const plain = (story: string) => unaccented(story).toLowerCase();
 
-/** Different crime words in a story; one alone is mostly a figure of speech. */
-export function crimeTerms(story: string): number {
+/** How many different crime words a story holds. */
+function crimeTerms(story: string): number {
   const found = plain(story).matchAll(CRIME_TERMS);
   return new Set([...found].map((m) => m[0])).size;
 }
+
+const MIN_TERMS = 2;
+
+const titleTellsCrime = (title: string) => crimeTerms(title) > 0;
+
+/** Whether a model should read a story. One word in its text is mostly in passing. */
+const tellsCrime = (story: { title: string; text: string }) =>
+  titleTellsCrime(story.title) ||
+  crimeTerms(`${story.title}\n${story.text}`) >= MIN_TERMS;
 
 const GANG_WORDS =
   /\b(bandas?|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;
@@ -347,7 +356,6 @@ export function hintsAtGang(story: string): boolean {
 export const modelFor = (n: Note, models: Models) =>
   hintsAtGang(`${n.title}\n${n.text}`) ? models.gang : models.plain;
 
-const MIN_TERMS = 2;
 export const MAX_TEXT = 5000;
 const MAX_TRIES = 3;
 
@@ -420,6 +428,25 @@ export class IncidentReader {
       .run(READING_VERSION).changes;
   }
 
+  /** Queues the stories left out before a crime word in the title was enough. */
+  requeueByTitle(): number {
+    const queue = this.db.query(
+      "UPDATE readings SET status = 'waiting' WHERE article_id = ?",
+    );
+    const leftOut = this.db
+      .query<{ id: number; title: string }, []>(
+        `SELECT a.id, title FROM readings r JOIN articles a ON a.id = r.article_id
+         WHERE r.status = 'unrelated'`,
+      )
+      .all()
+      .filter((story) => titleTellsCrime(story.title));
+
+    this.db.transaction(() => {
+      for (const { id } of leftOut) queue.run(id);
+    })();
+    return leftOut.length;
+  }
+
   /** Sorts the stories stored since the last call into crime and the rest. */
   sort(): number {
     const add = this.db.query(
@@ -436,8 +463,7 @@ export class IncidentReader {
       const now = new Date().toISOString();
       this.db.transaction(() => {
         for (const r of rows) {
-          const crime = crimeTerms(`${r.title}\n${r.text}`) >= MIN_TERMS;
-          add.run(r.id, crime ? "waiting" : "unrelated", now);
+          add.run(r.id, tellsCrime(r) ? "waiting" : "unrelated", now);
         }
       })();
       sorted += rows.length;

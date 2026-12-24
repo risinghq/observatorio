@@ -137,7 +137,8 @@ settled.
   than others. Use police reports for rates.
 - **A model read the stories.** It misses some crimes and gets some dates and
   kinds wrong. Check the story before you cite a case.
-- **Some crimes are missing.** A story with a single word of crime is not read.
+- **Some crimes are missing.** A story is not read when its only
+  word of crime is in the text and not in the title.
 - **Outlets start at different dates.** Check an outlet's first month before you
   compare periods.
 - **It changes.** Each update can join, split or correct cases. Note the commit

@@ -34,7 +34,7 @@ const { values: opts } = parseArgs({
     districts: { type: "string" },
     /** Leaves the stories published before this day waiting. */
     since: { type: "string", default: "" },
-    /** Reads again what an older version of the prompt read. */
+    /** Reads again what an older prompt read, or an older filter left out. */
     reread: { type: "boolean", default: false },
     /** Ends after this many batches; without it the run goes on for good. */
     batches: { type: "string" },
@@ -51,7 +51,10 @@ const reader = new IncidentReader(db, readerFor(ask, opts, log), {
   since: opts.since,
   models,
 });
-if (opts.reread) log(`${reader.requeue()} stories to read again`);
+if (opts.reread) {
+  log(`${reader.requeue()} stories to read again`);
+  log(`${reader.requeueByTitle()} skipped stories with a crime in the title`);
+}
 log(`${reader.dropNames()} stored incidents lost a person's name`);
 log(`${cleanReasons(db)} stored reasons lost a name`);
 const held = new Set<number>();

@@ -41,7 +41,7 @@ function corpus(read: Reader) {
     "Capturan a dos",
     "Policía capturó a extorsionadores con una granada.",
   );
-  add(2, "Robo de cámara", "El delantero sufrió un robo de balón.");
+  add(2, "Gol de cámara", "El delantero sufrió un robo de balón.");
   add(3, "Balacera", "Sicarios atacaron a un transportista.");
   const reader = new IncidentReader(db, read);
   reader.sort();
@@ -52,8 +52,28 @@ function corpus(read: Reader) {
       )
       .all()
       .map((r) => r.s);
-  return { db, reader, status };
+  return { db, reader, status, add };
 }
+
+test("one crime word is enough in the title but not in the text", () => {
+  const { db, reader, status, add } = corpus(async () => []);
+  add(4, "Puno: investigan posible feminicidio", "Vecinos hallaron el cuerpo.");
+  reader.sort();
+  expect(status()).toEqual([
+    "1 waiting 0",
+    "2 unrelated 0",
+    "3 waiting 0",
+    "4 waiting 0",
+  ]);
+
+  // As the older filter left it.
+  db.query(
+    "UPDATE readings SET status = 'unrelated' WHERE article_id = 4",
+  ).run();
+  expect(reader.requeueByTitle()).toBe(1);
+  expect(status()).toContain("4 waiting 0");
+  expect(status()).toContain("2 unrelated 0");
+});
 
 test("crime stories become incidents, and a skipped story is asked again", async () => {
   const asked: number[][] = [];
