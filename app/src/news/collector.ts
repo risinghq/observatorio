@@ -43,8 +43,9 @@ const PASS_PAGES = 250;
 /** Story numbers that are read, and recorded as read, together. */
 const BLOCK = 100;
 const PASS_BLOCKS = 10;
-/** Server errors in a block that mean an outage, not a few broken stories. */
+/** Server errors in a block that may mean an outage. */
 const MAX_BROKEN = 20;
+const NUMBER_TRIES = 3;
 /** Pages of an outlet's search that one pass reads. */
 const PASS_SEARCHES = 50;
 /** Failed pages in a row that mean an outage; Trome never serves some pages. */
@@ -294,16 +295,9 @@ export class OutletCollector {
       const numbers = Array.from({ length: BLOCK }, (_, i) => block + i).filter(
         (n) => n >= history.first && n <= history.last,
       );
-      const found = new Map<number, Story>();
-      let broken = 0;
-      await inLanes(numbers, async (n) => {
-        const reply = await this.first(history.urls(n));
-        if (reply.kind === "broken") broken += 1;
-        const story = reply.kind === "ok" && this.numbered(n, reply);
-        if (story) found.set(n, story);
-      });
+      const { found, broken } = await this.readBlock(history, numbers);
       const stories = dateByNeighbour(found);
-      const final = broken < MAX_BROKEN;
+      const final = broken < MAX_BROKEN || (await this.stillGives(found));
       if (broken) {
         this.log(`${outlet}: ${broken} broken stories from number ${block}`);
       }
@@ -311,6 +305,35 @@ export class OutletCollector {
       outage ||= !final;
     }
     return !outage && blocks.length > PASS_BLOCKS;
+  }
+
+  /**
+   * The stories behind the numbers. El Peruano answers 502 for most numbers it
+   * never used and, now and then, for a story it has, so while the outlet does
+   * give stories, only the broken numbers are asked for again.
+   */
+  private async readBlock(history: NumberHistory, numbers: number[]) {
+    const found = new Map<number, Story>();
+    let pending = numbers;
+
+    for (let round = 0; round < NUMBER_TRIES && pending.length; round++) {
+      const broken: number[] = [];
+      await inLanes(pending, async (n) => {
+        const reply = await this.first(history.urls(n));
+        if (reply.kind === "broken") broken.push(n);
+        const story = reply.kind === "ok" && this.numbered(n, reply);
+        if (story) found.set(n, story);
+      });
+      pending = broken;
+      if (!found.size) break;
+    }
+    return { found, broken: pending.length };
+  }
+
+  /** Whether a story just found opens again: no outage began meanwhile. */
+  private async stillGives(found: Map<number, Story>): Promise<boolean> {
+    const [story] = found.values();
+    return !!story && (await this.get(story.url)).kind === "ok";
   }
 
   /** The story, unless the outlet answered with something else. */

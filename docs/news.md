@@ -42,7 +42,11 @@ always comes from the outlet itself.
 | The Wayback Machine | La República                                                |
 
 - **Story number.** The outlet finds a story by its number, so the collector
-  asks for every number since January 2025, 1,000 in a pass.
+  asks for every number since January 2025, 1,000 in a pass. A number that gives
+  a server error is asked for twice more. El Peruano gives one for most numbers
+  it never used, so a hundred with many errors still counts as read when a story
+  found in it opens again. If none does, the outlet is down and the hundred is
+  read again on the next pass.
 - **The outlet's search.** The collector reads the results of ten crime words,
   newest first, until they are older than January 2025.
 - **The Wayback Machine.** Its index gives the addresses of each month's
