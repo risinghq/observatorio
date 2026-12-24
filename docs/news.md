@@ -142,6 +142,10 @@ A new incident gets its place in the file once, within ten minutes:
    acts have other stories too, and agree in place and days, Haiku 5.5 compares
    those stories and joins the acts only when sure. `act_pairs` keeps the pairs
    asked about. One is asked about again when its stories have doubled.
+5. The same file then looks at acts that no story ties, of one district and at
+   most two days apart. Two outlets can tell one attack so unlike that step 3
+   misses it: one has the driver hurt, the other dead. It covers killings, armed
+   attacks, extortion, robbery and kidnapping, and joins only when sure.
 
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the

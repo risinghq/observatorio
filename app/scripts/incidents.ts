@@ -11,7 +11,12 @@ import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { claudeJudge, CrimeMatcher } from "../src/news/same-crime.ts";
-import { claudePairJudge, SplitMatcher } from "../src/news/split-crime.ts";
+import {
+  claudePairJudge,
+  NEAR,
+  PairMatcher,
+  SPLIT,
+} from "../src/news/split-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
@@ -85,7 +90,8 @@ async function work() {
 
 const places = opts.districts && (await loadPlaces(opts.districts));
 const matcher = new CrimeMatcher(db, claudeJudge(ask), log);
-const splits = new SplitMatcher(db, claudePairJudge(ask), log);
+const splits = new PairMatcher(db, SPLIT, claudePairJudge(ask, SPLIT), log);
+const neighbours = new PairMatcher(db, NEAR, claudePairJudge(ask, NEAR), log);
 
 if (places)
   // One transaction, so the site never shows a half-built file.
@@ -104,7 +110,9 @@ async function follow(): Promise<number> {
     if (settled) log(`${settled} incidents compared; ${budget}`);
     const pairs = await splits.round();
     if (pairs) log(`${pairs} pairs of split cases compared; ${budget}`);
-    if (settled + pairs) return settled + pairs;
+    const near = await neighbours.round();
+    if (near) log(`${near} pairs of near cases compared; ${budget}`);
+    if (settled + pairs + near) return settled + pairs + near;
     const again = await matcher.secondRound();
     if (again) log(`${again} cases looked at again; ${budget}`);
     return again;

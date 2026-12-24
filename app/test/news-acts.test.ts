@@ -17,7 +17,12 @@ import {
 import { Places } from "../src/news/places.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
-import { SplitMatcher, type Pair } from "../src/news/split-crime.ts";
+import {
+  NEAR,
+  PairMatcher,
+  SPLIT,
+  type Pair,
+} from "../src/news/split-crime.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const district = (ubigeo: string, nombre: string, provincia: string) => ({
@@ -679,7 +684,7 @@ test("cases a story tells apart are one when the model is sure, a round-up's are
 
   const asked: Pair[] = [];
   let seguro = false;
-  const matcher = new SplitMatcher(news, async (pairs) => {
+  const matcher = new PairMatcher(news, SPLIT, async (pairs) => {
     asked.push(...pairs);
     return pairs.map(({ id }) => ({ id, por_que: "", mismo: true, seguro }));
   });
@@ -726,6 +731,50 @@ test("cases a story tells apart are one when the model is sure, a round-up's are
     body: JSON.stringify({ incidents: [5, 6] }),
   });
   expect(parted.status).toBe(200);
+  expect(await matcher.round()).toBe(0);
+});
+
+test("two cases of one district and nearly one day are compared once", async () => {
+  const { news } = site();
+  const at = { province: "Trujillo", district: "El Porvenir" } as const;
+  const add = (id: number, day: string, story: Partial<Incident>) =>
+    addStory(news, id, day, { ...at, date: day, ...story });
+  add(5, "2025-05-10", {
+    summary: "Hieren al chofer de un bus en la avenida.",
+  });
+  add(6, "2025-05-12", {
+    crime: "extorsion",
+    summary: "Fallece trabajador del volante tras balacera.",
+  });
+  // Too late, another district, and a crime with no scene of its own.
+  add(7, "2025-05-16", { summary: "Un vendedor muere frente al mercado." });
+  add(8, "2025-05-11", { district: "Trujillo", summary: "Matan a un sastre." });
+  add(9, "2025-05-11", { crime: "lavado", summary: "Allanan una notaría." });
+  buildActs(news, PLACES);
+
+  const asked: string[][] = [];
+  const matcher = new PairMatcher(news, NEAR, async (pairs) => {
+    asked.push(...pairs.map(({ a, b }) => [a.resumen, b.resumen]));
+    return pairs.map(({ id }) => ({
+      id,
+      por_que: "",
+      mismo: true,
+      seguro: true,
+    }));
+  });
+  expect(await matcher.round()).toBe(1);
+  expect(asked).toEqual([
+    [
+      "Hieren al chofer de un bus en la avenida.",
+      "Fallece trabajador del volante tras balacera.",
+    ],
+  ]);
+  const acts = news
+    .query(
+      "SELECT count(DISTINCT act_id) n FROM act_members WHERE incident_id IN (5, 6)",
+    )
+    .get();
+  expect(acts).toEqual({ n: 1 });
   expect(await matcher.round()).toBe(0);
 });
 
