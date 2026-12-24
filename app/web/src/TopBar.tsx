@@ -6,9 +6,11 @@ import css from "./TopBar.module.css";
 /** The bar above every screen. A guest has no home to go back to. */
 export function TopBar({
   home = false,
+  search,
   children,
 }: {
   home?: boolean;
+  search?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -20,7 +22,8 @@ export function TopBar({
       ) : (
         <span className={css.brand}>Observatorio</span>
       )}
-      {children}
+      {search}
+      <div className={css.actions}>{children}</div>
     </header>
   );
 }

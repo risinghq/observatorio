@@ -52,10 +52,9 @@ The Drive folder `observatorio-backups` keeps:
 - `accounts` and `readings`, daily, for seven days. `readings` holds the
   incidents, the groups, which incidents tell one crime, and which story each
   reading came from.
-- `news`, the whole file, from the last two Sundays.
-
-`pages.db` has no backup, because of its size. The collector can fetch the pages
-again, except those an outlet removed.
+- `news` and `pages`, the whole files, from the last two Sundays. `pages` holds
+  about 10 GB. The collector can fetch later pages again, except those an outlet
+  removed.
 
 ```sh
 cd ~/.local/share/observatorio
