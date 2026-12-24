@@ -297,7 +297,12 @@ describe("the news collector", () => {
         outlet: "Diario",
         kind: "recent",
         latest: [],
-        history: { by: "number", first: 1003, last: 1105, url: at },
+        history: {
+          by: "number",
+          first: 1003,
+          last: 1105,
+          urls: (n) => [at(n)],
+        },
       },
       {
         [note]: story("2026-03-02T10:00:00-05:00"),
@@ -331,7 +336,12 @@ describe("the news collector", () => {
         outlet: "Diario",
         kind: "recent",
         latest: [],
-        history: { by: "number", first: 1000, last: 1099, url: at },
+        history: {
+          by: "number",
+          first: 1000,
+          last: 1099,
+          urls: (n) => [at(n)],
+        },
       },
       site,
     );
@@ -341,22 +351,128 @@ describe("the news collector", () => {
     expect(o.asked).toHaveLength(100);
   });
 
+  test("a story opened by section and number keeps its full address and the date its page shows", async () => {
+    const page = (address: string, shown = "") =>
+      `<link rel="canonical" href="https://diario.test/${address}">
+       <article class="nota"><span>Noticiero</span> ${shown}</article>
+       ${story("2407-04-20T10:00:00-05:00")}`;
+    const o = outlet(
+      {
+        outlet: "Diario",
+        kind: "recent",
+        latest: [],
+        shownDate: /<\/span> (\d\d)\/(\d\d)\/(20\d\d)/,
+        history: {
+          by: "number",
+          first: 1001,
+          last: 1003,
+          urls: (n) =>
+            ["lima", "peru"].map((s) => `https://www.diario.test/${s}/${n}`),
+        },
+      },
+      {
+        "https://www.diario.test/lima/1001": page(
+          "tv/lima/1001-a",
+          "02/03/2026",
+        ),
+        "https://www.diario.test/peru/1002": page("peru/1002-b"),
+        "https://www.diario.test/lima/1003": page("lima/1003-c", "03/03/2026"),
+      },
+    );
+    await o.pass();
+    expect(o.rows().map((r) => [r.url, r.published])).toEqual([
+      ["https://www.diario.test/lima/1003-c", "2026-03-03"],
+      ["https://www.diario.test/peru/1002-b", "2026-03-02"],
+      ["https://www.diario.test/tv/lima/1001-a", "2026-03-02"],
+    ]);
+  });
+
+  describe("with the outlet's own search", () => {
+    const at = (word: string, page: number) =>
+      `https://diario.test/buscar/${word}/${page}/`;
+    const source: Source = {
+      outlet: "Diario",
+      kind: "recent",
+      latest: [],
+      history: { by: "search", words: ["robo", "banda"], url: at },
+    };
+    const note = (slug: string) => `https://diario.test/lima/${slug}`;
+    const html = (slug: string, date: string) =>
+      `<a class="story-item__title" href="/lima/${slug}">x</a><p>Actualizado el ${date}</p>`;
+    const data = (slug: string, date: string) =>
+      `<a href="/lima/otra-nota-de-la-portada">x</a><script>Fusion.globalContent=${JSON.stringify(
+        {
+          content_elements: [
+            {
+              display_date: date,
+              websites: { diario: { website_url: `/lima/${slug}` } },
+            },
+          ],
+        },
+      )};Fusion.x={};</script>`;
+
+    test("reads the results of each word back to the start of the corpus", async () => {
+      const o = outlet(source, {
+        [at("robo", 1)]: html("cae-banda-en-viru", "03/03/2026"),
+        [at("robo", 2)]: html("cae-otra-en-viru", "28/02/2026"),
+        [at("banda", 1)]: data("cae-una-en-lima", "2026-03-02T15:00:00Z"),
+        [at("banda", 2)]: data("cae-tres-en-lima", "2026-02-02T15:00:00Z"),
+      });
+      expect((await o.pass()).more).toBe(true);
+      expect(o.asked).toHaveLength(4);
+      expect(o.rows().map((r) => [r.url, r.published])).toEqual([
+        [note("cae-banda-en-viru"), "2026-03-03"],
+        [note("cae-una-en-lima"), "2026-03-02"],
+      ]);
+    });
+
+    test("one page the outlet never serves does not hold back the rest", async () => {
+      const o = outlet(
+        { ...source, history: { by: "search", words: ["robo"], url: at } },
+        {
+          [at("robo", 1)]: html("cae-banda-en-viru", "03/03/2026"),
+          [at("robo", 2)]: 502,
+          [at("robo", 3)]: html("cae-una-en-lima", "02/03/2026"),
+          [at("robo", 4)]: html("cae-otra-en-viru", "28/02/2026"),
+        },
+      );
+      await o.pass();
+      expect(o.rows().map((r) => r.url)).toEqual([
+        note("cae-banda-en-viru"),
+        note("cae-una-en-lima"),
+      ]);
+    });
+
+    test("an outage stops the search until the next pass", async () => {
+      const o = outlet(source, {
+        [at("robo", 1)]: html("cae-banda-en-viru", "03/03/2026"),
+      });
+      expect((await o.pass()).more).toBe(false);
+      expect(o.asked).toHaveLength(4);
+      await o.pass();
+      expect(o.asked.slice(5)).toEqual([2, 3, 4].map((p) => at("robo", p)));
+    });
+
+    test("a search without results is asked again on the next pass", async () => {
+      const o = outlet(source, { [at("robo", 1)]: "<html></html>" });
+      expect((await o.pass()).more).toBe(false);
+      await o.pass();
+      expect(o.asked).toEqual([at("robo", 1), at("robo", 1)]);
+    });
+  });
+
   describe("with the archive's index", () => {
-    const archived = (dated: boolean): Source => ({
+    const archived: Source = {
       outlet: "Diario",
       kind: "recent",
       latest: [],
       history: {
         by: "archive",
         host: "www.diario.test",
-        slash: false,
-        dated,
-        searches: (months) =>
-          months.map((month) => ({ prefix: "diario.test/lima/", from: month })),
+        prefix: () => "diario.test/lima/",
       },
-    });
-    const search = (month: string) =>
-      searchUrl({ prefix: "diario.test/lima/", from: month });
+    };
+    const search = (month: string) => searchUrl("diario.test/lima/", month);
     const note = (slug: string) => `https://www.diario.test/lima/${slug}`;
 
     test("reads the stories of each ended month from the outlet", async () => {
@@ -369,7 +485,7 @@ describe("the news collector", () => {
         ].join("\n"),
         [note("cae-banda-en-viru")]: story("2026-03-02T10:00:00-05:00"),
       };
-      const o = outlet(archived(false), site);
+      const o = outlet(archived, site);
       // The archive may still index copies of a month that has just ended.
       await o.pass("2026-04-03");
       expect(o.asked).toEqual([]);
@@ -382,26 +498,8 @@ describe("the news collector", () => {
       expect(o.asked).toHaveLength(2);
     });
 
-    test("dates a story by the first copy of it or of a later one", async () => {
-      const o = outlet(archived(true), {
-        [search("2026-03")]: [
-          "20260325120000 https://diario.test/lima/101-cae-banda-en-viru",
-          "20260310120000 https://diario.test/lima/102-cae-otra-en-viru",
-          "20260312120000 https://diario.test/lima/103-cae-una-en-lima",
-        ].join("\n"),
-        [note("101-cae-banda-en-viru")]: story("2407-04-20T10:00:00-05:00"),
-      });
-      await o.pass("2026-04-20");
-      await o.pass("2026-04-20");
-      expect(o.rows().map((r) => r.published)).toEqual([
-        "2026-03-10",
-        "2026-03-10",
-        "2026-03-12",
-      ]);
-    });
-
     test("an archive that does not answer is asked again on the next pass", async () => {
-      const o = outlet(archived(false), { [search("2026-03")]: 503 });
+      const o = outlet(archived, { [search("2026-03")]: 503 });
       expect((await o.pass("2026-04-20")).more).toBe(false);
       expect(o.log.join()).toContain("did not answer");
       o.asked.length = 0;

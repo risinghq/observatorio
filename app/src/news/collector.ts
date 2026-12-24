@@ -1,10 +1,11 @@
 import { decodeBody } from "./entities.ts";
-import { readPage } from "./article.ts";
+import { limaDate, readPage } from "./article.ts";
 import {
   clean,
   gobpeStories,
   listedStories,
   pageEntries,
+  searchEntries,
   sitemapEntries,
   wordpressStories,
 } from "./listing.ts";
@@ -13,11 +14,11 @@ import {
   OFF_TOPIC,
   type ArchiveHistory,
   type NumberHistory,
+  type SearchHistory,
   type Source,
 } from "./sources.ts";
 import type { NewsStore, Story } from "./store.ts";
 import {
-  inTurn,
   savedEntries,
   SEARCH_LIMIT,
   SEARCH_TIMEOUT,
@@ -44,6 +45,10 @@ const BLOCK = 100;
 const PASS_BLOCKS = 10;
 /** Server errors in a block that mean an outage, not a few broken stories. */
 const MAX_BROKEN = 20;
+/** Pages of an outlet's search that one pass reads. */
+const PASS_SEARCHES = 50;
+/** Failed pages in a row that mean an outage; Trome never serves some pages. */
+const MAX_FAILED_PAGES = 3;
 const SEARCH_TRIES = 3;
 /** Days the archive gets to index the copies of a month that ended. */
 const SETTLE_DAYS = 7;
@@ -100,6 +105,19 @@ async function inLanes<T>(items: T[], work: (item: T) => Promise<void>) {
   };
   await Promise.all(Array.from({ length: LANES }, lane));
   if (failed) throw failed.error;
+}
+
+/**
+ * The stories in order. Numbers grow with time, so a story without a date takes
+ * that of the dated one before it, or of the first dated one.
+ */
+function dateByNeighbour(found: Map<number, Story>): Story[] {
+  const stories = [...found].sort(([a], [b]) => a - b).map(([, s]) => s);
+  let date = stories.find((s) => s.published)?.published;
+  return stories.map((story) => {
+    date = story.published ?? date;
+    return { ...story, published: date };
+  });
 }
 
 /** Reads one outlet at its own pace. */
@@ -236,8 +254,7 @@ export class OutletCollector {
   }
 
   private async fetchPending() {
-    const { outlet, history } = this.source;
-    const wrongDates = history?.by === "archive" && history.dated;
+    const { outlet } = this.source;
     let stored = 0;
     await inLanes(this.store.pending(outlet, PASS_STORIES), async (story) => {
       const { url } = story;
@@ -245,7 +262,6 @@ export class OutletCollector {
       if (reply.kind === "missing") return this.store.gone(url);
       const page = reply.kind === "ok" && this.readable(url, reply.body);
       if (reply.kind !== "ok" || !page) return this.store.failed(url);
-      if (wrongDates) page.published = undefined;
       if (this.store.save(url, page))
         this.pages.keep(story, reply.bytes, reply.type);
       stored += 1;
@@ -260,9 +276,9 @@ export class OutletCollector {
   private async goBack(today: string): Promise<boolean> {
     const { history } = this.source;
     if (!history) return false;
-    return history.by === "number"
-      ? this.readNumbers(history)
-      : this.searchArchive(history, today);
+    if (history.by === "number") return this.readNumbers(history);
+    if (history.by === "search") return this.readSearch(history);
+    return this.searchArchive(history, today);
   }
 
   private async readNumbers(history: NumberHistory): Promise<boolean> {
@@ -278,14 +294,15 @@ export class OutletCollector {
       const numbers = Array.from({ length: BLOCK }, (_, i) => block + i).filter(
         (n) => n >= history.first && n <= history.last,
       );
-      const stories: Story[] = [];
+      const found = new Map<number, Story>();
       let broken = 0;
       await inLanes(numbers, async (n) => {
-        const reply = await this.get(history.url(n));
+        const reply = await this.first(history.urls(n));
         if (reply.kind === "broken") broken += 1;
         const story = reply.kind === "ok" && this.numbered(n, reply);
-        if (story) stories.push(story);
+        if (story) found.set(n, story);
       });
+      const stories = dateByNeighbour(found);
       const final = broken < MAX_BROKEN;
       if (broken) {
         this.log(`${outlet}: ${broken} broken stories from number ${block}`);
@@ -301,11 +318,74 @@ export class OutletCollector {
     n: number,
     reply: Answer & { kind: "ok" },
   ): Story | undefined {
-    const url = clean(reply.url, reply.url)!;
+    const url = this.fullAddress(reply);
     if (!url.includes(String(n))) return undefined;
     if (OFF_TOPIC.test(new URL(url).pathname)) return undefined;
     const page = this.readable(url, reply.body);
     return page ? { url, ...page } : undefined;
+  }
+
+  /** The first address that has a page. */
+  private async first(urls: string[]): Promise<Answer> {
+    for (const url of urls) {
+      const reply = await this.get(url);
+      if (reply.kind !== "missing") return reply;
+    }
+    return { kind: "missing" };
+  }
+
+  /**
+   * The address the outlet lists the story under. One that does not redirect
+   * there names it in the page, sometimes without the www.
+   */
+  private fullAddress({ url, body }: Answer & { kind: "ok" }): string {
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(body)?.[1];
+    const named = canonical && clean(canonical, url);
+    if (!named || !named.includes(`${new URL(url).pathname.split("/").pop()}-`))
+      return clean(url, url)!;
+    const full = new URL(named);
+    full.host = new URL(url).host;
+    return full.href;
+  }
+
+  /** Reads the results of each word until they are older than the corpus. */
+  private async readSearch(history: SearchHistory): Promise<boolean> {
+    const { outlet } = this.source;
+    let read = 0;
+    for (const word of history.words) {
+      if (this.store.hasListing(outlet, `search:${word}`)) continue;
+      let failed = 0;
+      for (let page = 1; ; page++) {
+        const url = history.url(word, page);
+        if (this.store.hasListing(outlet, url)) continue;
+        if (read === PASS_SEARCHES) return true;
+
+        const reply = await this.get(url);
+        const entries = reply.kind === "ok" ? searchEntries(reply.body) : [];
+        read += 1;
+        if (reply.kind !== "ok" || (page === 1 && !entries.length)) {
+          this.log(`${outlet}: no search results at ${url}`);
+          failed += 1;
+          if (page === 1 || failed === MAX_FAILED_PAGES) return false;
+          continue;
+        }
+        failed = 0;
+
+        const stories = listedStories(
+          entries,
+          url,
+          this.source,
+          this.from,
+          true,
+        );
+        this.store.addListing(outlet, url, stories, true);
+        if (entries.every((e) => (limaDate(e.changed) ?? "") < this.from)) {
+          this.store.addListing(outlet, `search:${word}`, [], true);
+          break;
+        }
+      }
+    }
+    return read > 0;
   }
 
   private async searchArchive(
@@ -317,18 +397,17 @@ export class OutletCollector {
     const months = [
       ...new Set(days(this.from, today).map((d) => d.slice(0, 7))),
     ].filter((month) => month < settled);
-    const [next, ...rest] = history
-      .searches(months)
-      .map(searchUrl)
+    const [next, ...rest] = months
+      .map((month) => searchUrl(history.prefix(month), month))
       .filter((url) => !this.store.hasListing(outlet, url));
     if (!next) return false;
 
-    const body = await inTurn(() => this.search(next));
+    const body = await this.search(next);
     if (body === undefined) {
       this.log(`${outlet}: the archive did not answer ${next}`);
       return false;
     }
-    const entries = savedEntries(body, history);
+    const entries = savedEntries(body, history.host);
     if (entries.length >= SEARCH_LIMIT) {
       this.log(`${outlet}: the archive cut ${next}`);
     }
@@ -337,7 +416,7 @@ export class OutletCollector {
       `https://${history.host}/`,
       this.source,
       this.from,
-      !!history.dated,
+      false,
     );
     this.store.addListing(outlet, next, stories, true);
     return stories.length > 0 || rest.length > 0;
@@ -354,8 +433,14 @@ export class OutletCollector {
 
   /** A page that breaks the parser must not hold back the rest of the outlet. */
   private readable(url: string, body: string) {
+    const { shownDate } = this.source;
     try {
-      return readPage(body);
+      const page = readPage(body);
+      if (shownDate) {
+        const [, day, month, year] = shownDate.exec(body) ?? [];
+        page.published = day && `${year}-${month}-${day}`;
+      }
+      return page;
     } catch (e) {
       this.log(
         `${this.source.outlet}: unreadable story ${url}: ${(e as Error).message}`,
