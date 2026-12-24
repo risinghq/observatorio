@@ -47,8 +47,8 @@ always comes from the outlet itself.
   month is searched a week after it ends. A search that fails is repeated on a
   later pass.
 
-Panamericana's pages declare no date. Such a story takes the date of the first
-copy in the archive, so it can be older than its date says.
+Panamericana's pages declare wrong dates. An older story takes the date of the
+first copy in the archive, so it can be older than its date says.
 
 An outlet that answers 403 or 429 is asked again after a growing wait. After six
 refusals of one page it rests until the next pass.
