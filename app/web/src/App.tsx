@@ -24,6 +24,7 @@ import {
   withFilters,
   type Place,
 } from "./router.ts";
+import { RisingPage } from "./rising/RisingPage.tsx";
 import { Search } from "./search/Search.tsx";
 import { StoryPage } from "./stories/StoryPage.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -101,6 +102,9 @@ export function App({
                 >
                   Víctimas y horas
                 </Link>
+                <Link to={{ page: "alzas" }} onFollow={close}>
+                  Distritos donde sube la extorsión
+                </Link>
                 <Link to={{ page: "donde" }} onFollow={close}>
                   Dónde puede repetirse
                 </Link>
@@ -154,6 +158,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <GroupsPage query={query} />;
     case "empresas":
       return <CompaniesPage query={query} />;
+    case "alzas":
+      return <RisingPage query={query} />;
     case "donde":
       return <NextPage query={query} />;
     case "victimas":
