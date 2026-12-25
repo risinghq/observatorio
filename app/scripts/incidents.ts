@@ -7,7 +7,12 @@ import { parseArgs } from "node:util";
 import { buildActs, describeAgain } from "../src/news/acts.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
-import { connect, MODEL_OPTIONS, readerFor } from "../src/news/provider.ts";
+import {
+  checkerFor,
+  connect,
+  MODEL_OPTIONS,
+  readerFor,
+} from "../src/news/provider.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import { SceneReader, sceneAsk } from "../src/news/scenes.ts";
@@ -15,6 +20,7 @@ import {
   modelPairJudge,
   NEAR,
   PairMatcher,
+  RECALLED,
   SPLIT,
 } from "../src/news/split-crime.ts";
 import { NewsStore } from "../src/news/store.ts";
@@ -105,6 +111,13 @@ const neighbours = new PairMatcher(
   modelPairJudge(ask, models.match, NEAR),
   log,
 );
+const checker = checkerFor(opts) ?? { ask, models, budget };
+const recalls = new PairMatcher(
+  db,
+  RECALLED,
+  modelPairJudge(checker.ask, checker.models.match, RECALLED),
+  log,
+);
 
 if (places)
   // One transaction, so the site never shows a half-built file.
@@ -136,6 +149,23 @@ async function follow(): Promise<number> {
   }
 }
 
+/**
+ * Joins the killings told again without their day. It stands apart from
+ * `follow` because the checker has a quota of its own.
+ */
+async function recall(): Promise<number> {
+  if (!places) return 0;
+  try {
+    const pairs = await recalls.round();
+    if (pairs)
+      log(`${pairs} pairs of recalled killings compared; ${checker.budget}`);
+    return pairs;
+  } catch (e) {
+    log(`recalled killings wait: ${(e as Error).message.slice(-200)}`);
+    return 0;
+  }
+}
+
 const scenes = new SceneReader(db, sceneAsk(ask, models.plain), log);
 
 /** Reads who the victims of the violent acts were, when and where. */
@@ -161,8 +191,8 @@ const reading = Promise.all(
 );
 if (opts.batches) {
   await reading;
-  while (await follow());
+  while ((await follow()) + (await recall()));
 } else {
   if (places) void describe();
-  for (;;) if (!(await follow())) await Bun.sleep(IDLE);
+  for (;;) if (!((await follow()) + (await recall()))) await Bun.sleep(IDLE);
 }
