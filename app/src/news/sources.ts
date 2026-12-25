@@ -26,6 +26,11 @@ export type Source = {
       host: string;
       /** Ids of the sections never asked for, as sports or legal notices. */
       without?: number[];
+      /**
+       * Ids of the only sections asked for, on a site where intruders publish
+       * advertising. They open new sections every week.
+       */
+      only?: number[];
     }
   | { kind: "recent"; latest: string[] }
 );
@@ -100,7 +105,7 @@ const search = (host: string, section: string): SearchHistory => ({
 const wp = (
   outlet: string,
   host: string,
-  options: { delay?: number; without?: number[] } = {},
+  options: { delay?: number; without?: number[]; only?: number[] } = {},
 ): Source => ({ outlet, kind: "wordpress", host, ...options });
 
 const gob = (outlet: string, institution: string): Source => ({
@@ -205,8 +210,12 @@ export const SOURCES: Source[] = [
   wp("El Tiempo", "eltiempo.pe"),
   wp("Diario Sin Fronteras", "diariosinfronteras.com.pe"),
   wp("Diario de Chimbote", "diariodechimbote.com", { delay: 10_000 }),
-  // Section 1 holds casino advertising that intruders publish.
-  wp("Ahora", "diarioahora.pe", { without: [1] }),
+  wp("Ahora", "diarioahora.pe", {
+    only: [
+      25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 40, 42, 44, 45, 46,
+      47, 48, 52, 57, 60, 61, 69, 91, 115, 567, 647,
+    ],
+  }),
   wp("Inforegión", "inforegion.pe"),
   wp("Los Andes", "losandes.com.pe"),
   wp("El Pueblo", "diarioelpueblo.com.pe", { without: [59] }),
@@ -239,8 +248,13 @@ export const SOURCES: Source[] = [
   }),
   wp("VIA Televisión", "viatelevision.pe", { without: [847, 1807] }),
   wp("Hechicera", "cms.hechicera.pe"),
-  // Its site until 2026. Intruders publish casino advertising in section 1.
-  wp("Diario Hechicera", "diariohechicera.com", { without: [1] }),
+  // Its site until the end of 2025.
+  wp("Diario Hechicera", "diariohechicera.com", {
+    only: [
+      25, 32, 33, 37, 119, 124, 126, 128, 129, 130, 132, 134, 136, 140, 142,
+      144, 146, 148, 149, 212, 461, 462, 463,
+    ],
+  }),
   {
     outlet: "Gaceta Ucayalina",
     kind: "sitemap",

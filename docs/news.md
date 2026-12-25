@@ -26,7 +26,9 @@ so a long history does not hold back today's news. The last two days are listed
 again on every pass.
 
 Sports, entertainment, world and opinion sections are never fetched. A WordPress
-outlet can also name the ids of sections to leave out, such as legal notices.
+outlet can also name the ids of sections to leave out, such as legal notices, or
+the only ones to read. Ahora and Diario Hechicera need the second: intruders
+publish casino advertising on both sites, in new sections every week.
 `/wp-json/wp/v2/categories` on its site lists them.
 
 A page that fails is tried three times, then up to three more times a day apart.
