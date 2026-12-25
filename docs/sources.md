@@ -241,7 +241,13 @@ extortion reports of SIDPOL:
 
 - Police reports were six times higher in 2023 than in 2019. The survey shows
   the same share of people extorted in both years. Do not read the jump of
-  reports in 2022 as a jump in extortion. Its cause is unknown.
+  reports in 2022 as a jump in extortion.
+- The reports climbed month by month, from 328 in July 2021 to 2,051 in November
+  2022, in every department. Street loans are the likeliest cause, not a proven
+  one. [InSight Crime](https://insightcrime.org/es/?p=272206) blames them, and
+  says the ministry's platform got six times more reports about them in 2023
+  than about all other extortion. No source found mentions a change in how the
+  police record it.
 - The survey covers people in cities. It misses extortion that a company or a
   transport line reports, so the two can differ.
 - The fraud rate of each year from 2019 to 2023 is within 0.1 points of the

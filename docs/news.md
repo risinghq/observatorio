@@ -506,7 +506,45 @@ or a station. Where no case had that point before, they do no better than the
 district. A logistic model and boosted trees did not clearly beat a count of all
 past cases. So the map stays by district.
 
+### Two ways of extorting
+
+On 2026-12-25 the extortion cases since 2025 with explosives were compared with
+those with shots. 86 cases with both are left out.
+
+| Share of the cases that say it | Explosives (1,117) | Shots (1,256) |
+| ------------------------------ | ------------------ | ------------- |
+| Before dawn                    | 57 %               | 30 %          |
+| At a home or a shop            | 69 %               | 33 %          |
+| The victim was working         | 32 %               | 75 %          |
+| One payment asked              | 89 %               | 64 %          |
+| Someone hurt or killed         | 5 %                | 40 %          |
+
+Each year shows the same. So do shops alone, except for the kind of place and
+the payment, which are alike there. Gangs do not specialise more than chance
+gives (26 gangs, p 0.27). A killing for extortion counts as a killing, so the
+last row leaves those out.
+
+In Lima, cases with explosives fell from 201 in the first half of 2025 to 80 in
+the first half of 2026, while cases with shots went from 197 to 233. About half
+of the change in shares comes from more attacks on transport. The rest remains
+with the mix of targets held fixed. La Libertad shows no fall.
+
+Attacks on transport for extortion keep to working days: 19 % fall on a weekend
+in 2025 and in 2026 (95 % interval 16 to 23 %), where an even spread gives 29 %.
+
+These links were tested and not found:
+
+- Extortion reports do not announce killings, by month or by year.
+- Attacks do not clearly fall in the 28 days after an arrest or a gang capture:
+  0.92 times in 2025 and 0.90 in 2026, within chance.
+- Paydays make no difference.
+- Provinces where the police seize more explosives have more attacks with them,
+  but the link fades when each is taken as a share of arms cases (p 0.10).
+
 ### What these counts miss
+
+The press seldom tells of extortion by street lenders: 2 to 4 % of the stories
+with extortion in the title mention such loans.
 
 An attack makes another in the same area a little likelier for three days: 1.12
 times for killings and 1.22 for transport, against 400 shuffles of the dates.
