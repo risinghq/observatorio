@@ -1,5 +1,6 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
 
+import { VIOLENT_CRIMES } from "./act-reader.ts";
 import type { Arms } from "./arms.ts";
 import { ATTACK_FILTERS } from "./attack-patterns.ts";
 import type { People } from "./incidents.ts";
@@ -105,6 +106,14 @@ const WAYS: Record<string, [threat: string, without: string]> = {
   disparos: ["disparos", "explosivo"],
 };
 
+/** What is only read, and only counted, for violent crimes. */
+const READ_FILTERS = [
+  "trade",
+  "shift",
+  "setting",
+  ...Object.keys(ATTACK_FILTERS),
+];
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -122,6 +131,9 @@ export function actFilter(q: ActQuery): Filter {
     );
   if (q.crime) add("acts.crime = ?", q.crime);
   if (q.target) add("acts.target = ?", q.target);
+  // An act can be judged another crime after its details were read.
+  if (READ_FILTERS.some((name) => q[name]))
+    add(`acts.crime IN (${VIOLENT_CRIMES})`);
   if (q.trade)
     add("acts.id IN (SELECT act_id FROM victims WHERE trade = ?)", q.trade);
   if (q.shift)
