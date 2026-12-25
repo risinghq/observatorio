@@ -426,6 +426,28 @@ table says what share of the next 30 days' cases fell in the 10 districts named:
 The site counts 180 days: the best for three of the five, and never worse than
 90 days.
 
+### Smaller than a district
+
+The same was tried on cells of 500 m in Lima, Callao and Trujillo, over 17
+months. Matching the corner, spot or short street a case names with
+OpenStreetMap gave a point to 27% of the violent cases with a district. The
+table says what share of the next month's cases fell in the 3% of cells flagged
+by each rule. By chance it would be 3%.
+
+| Cases tested                             | Cases | Most acts in the district | Most acts in the cell, 1 year |
+| ---------------------------------------- | ----- | ------------------------- | ----------------------------- |
+| All with a point                         | 1,537 | 11.0%                     | 29.9%                         |
+| Without whole neighbourhoods             | 1,164 | 12.3%                     | 25.5%                         |
+| Also with an exact date, one record each | 803   | 13.3%                     | 22.0%                         |
+| Of those, at a point not seen before     | 570   | 11.6%                     | 9.5%                          |
+
+The cells win only by naming again a spot already in the news, such as a market
+or a station. Where no case had that point before, they do no better than the
+district. A logistic model and boosted trees did not clearly beat a count of all
+past cases. So the map stays by district.
+
+### What these counts miss
+
 An attack makes another in the same area a little likelier for three days: 1.12
 times for killings and 1.22 for transport, against 400 shuffles of the dates.
 That is too weak to name a place.
