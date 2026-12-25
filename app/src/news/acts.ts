@@ -60,6 +60,8 @@ export function createActTables(db: Database) {
   });
   createSceneTables(db);
   createAttackTables(db);
+  addColumns(db, "scenes", { model: "TEXT" });
+  addColumns(db, "attacks", { model: "TEXT" });
   createGroupTables(db);
   addColumns(db, "act_groups", { backing: "TEXT" });
   createCaseTables(db);

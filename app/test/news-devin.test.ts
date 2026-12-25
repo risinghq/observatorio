@@ -66,16 +66,23 @@ test("an answer without a required field is refused", async () => {
 });
 
 test("a rate limit rests the account until the reset it names", async () => {
-  const { budget, read } = await fakeDevin(
-    `echo "Reached free model rate limit. Your limit will reset in 5 minutes (at 03:51 UTC)." >&2; exit 1`,
-  );
-  const start = Date.now();
+  for (const [said, least] of [
+    ["5 minutes", 5],
+    ["2 hours 31 minutes", 151],
+  ] as const) {
+    const { budget, read } = await fakeDevin(
+      `echo "Reached free model rate limit. Your limit will reset in ${said} (at 03:51 UTC)." >&2; exit 1`,
+    );
+    const start = Date.now();
 
-  await expect(read([NOTE], "swe-2-medium")).rejects.toBeInstanceOf(OutOfQuota);
+    await expect(read([NOTE], "swe-2-medium")).rejects.toBeInstanceOf(
+      OutOfQuota,
+    );
 
-  const minutes = (budget.nextFree() - start) / 60_000;
-  expect(minutes).toBeGreaterThan(5);
-  expect(minutes).toBeLessThan(7);
+    const minutes = (budget.nextFree() - start) / 60_000;
+    expect(minutes).toBeGreaterThan(least);
+    expect(minutes).toBeLessThan(least + 2);
+  }
 });
 
 test("no more tasks run at once than the queue allows, and a failure frees its place", async () => {

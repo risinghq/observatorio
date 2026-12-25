@@ -4,12 +4,14 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { ActReader } from "../src/news/act-reader.ts";
+import { ActReader, firstFree } from "../src/news/act-reader.ts";
 import { buildActs, describeAgain } from "../src/news/acts.ts";
 import { attackAsk, ATTACKS } from "../src/news/attacks.ts";
+import type { Budget } from "../src/news/budget.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
 import {
+  attackConnections,
   checkerFor,
   connect,
   MODEL_OPTIONS,
@@ -55,7 +57,8 @@ const log = (line: string) =>
   console.log(`${new Date().toISOString()} ${line}`);
 const IDLE = 10 * 60_000;
 
-const { ask, models, budget } = connect(opts, opts["whole-week"]);
+const main = connect(opts, opts["whole-week"]);
+const { ask, models, budget } = main;
 const { db } = new NewsStore(opts.db, opts.from);
 const reader = new IncidentReader(db, readerFor(ask, opts, log), {
   since: opts.since,
@@ -176,21 +179,32 @@ async function recall(): Promise<number> {
 }
 
 const scenes = new ActReader(db, SCENES, sceneAsk(ask, models.plain), log);
-const attacks = new ActReader(db, ATTACKS, attackAsk(ask, models.plain), log);
+const attackers = attackConnections(opts, main);
+const attacks = new ActReader(
+  db,
+  ATTACKS,
+  firstFree(attackers.map((to) => attackAsk(to.ask, to.models.plain))),
+  log,
+);
 
-/** Reads the violent acts closer: the victims first, then the attackers. */
-async function describe() {
+/** Reads the violent acts closer, for good, on whichever budget has room. */
+async function describe<Answer>(
+  what: string,
+  acts: ActReader<Answer>,
+  budgets: Budget[],
+) {
   for (;;) {
     let wait = IDLE;
     try {
-      const seen = await scenes.round();
-      if (seen) log(`${seen} scenes read; ${budget}`);
-      const told = await attacks.round();
-      if (told) log(`${told} attacks read; ${budget}`);
-      if (seen + told) continue;
+      const read = await acts.round();
+      if (read) {
+        log(`${read} ${what} read; ${budget}`);
+        continue;
+      }
     } catch (e) {
-      log(`closer reading stopped: ${(e as Error).message.slice(-200)}`);
-      wait = Math.max(budget.nextFree() - Date.now(), 60_000);
+      log(`${what} stopped: ${(e as Error).message.slice(-200)}`);
+      const free = Math.min(...budgets.map((b) => b.nextFree()));
+      wait = Math.max(free - Date.now(), 60_000);
     }
     await Bun.sleep(wait);
   }
@@ -203,6 +217,10 @@ if (opts.batches) {
   await reading;
   while ((await follow()) + (await recall()));
 } else {
-  if (places) void describe();
+  if (places) {
+    const budgets = attackers.map((to) => to.budget);
+    void describe("scenes", scenes, [budget]);
+    void describe("attacks", attacks, budgets);
+  }
   for (;;) if (!((await follow()) + (await recall()))) await Bun.sleep(IDLE);
 }
