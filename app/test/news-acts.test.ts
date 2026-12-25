@@ -1217,7 +1217,10 @@ test("each count of motives, vehicles, attackers and demands opens its acts", as
     `INSERT INTO acts (crime, outcome, date, dated, ubigeo, summary, stories)
      VALUES (?, 'ataque', '2026-05-01', 1, '130102', '', 1) RETURNING id`,
   );
-  const attack = (crime: string, told: Record<string, string | number>) => {
+  const attack = (
+    crime: string,
+    told: Record<string, string | number | null>,
+  ) => {
     const { id } = addAct.get(crime)!;
     news.query("INSERT INTO scenes (act_id, stories) VALUES (?, 1)").run(id);
     const values = { act_id: id, stories: 1, ...told };
@@ -1240,6 +1243,8 @@ test("each count of motives, vehicles, attackers and demands opens its acts", as
   attack("sicariato", { motive: "venganza", vehicle: "moto", attackers: 5 });
   attack("homicidio", { motive: "extorsion", vehicle: "auto", attackers: 3 });
   attack("homicidio", {});
+  // Waiting to be read again.
+  attack("homicidio", { motive: "extorsion", vehicle: "moto", stories: null });
   for (const amount of [500, 1000, 2000, 90_000]) demand(amount, "soles");
   demand(7000, "dolares");
   // A ransom is no extortion.
