@@ -98,6 +98,12 @@ export const RELATION = `CASE
 const organisedOnly = (q: ActQuery) =>
   !(q.todo || q.crime || q.group || q.q || q.hechos);
 
+/** The threat that marks each way of extorting, and the one it goes without. */
+const WAYS: Record<string, [threat: string, without: string]> = {
+  explosivos: ["explosivo", "disparos"],
+  disparos: ["disparos", "explosivo"],
+};
+
 export function actFilter(q: ActQuery): Filter {
   const conds: string[] = ["1"];
   const args: SQLQueryBindings[] = [];
@@ -121,6 +127,15 @@ export function actFilter(q: ActQuery): Filter {
     add("acts.id IN (SELECT act_id FROM scenes WHERE shift = ?)", q.shift);
   if (q.setting)
     add("acts.id IN (SELECT act_id FROM scenes WHERE setting = ?)", q.setting);
+  const way = WAYS[q.way ?? ""];
+  // The ways are compared by half-year, so an act known only by its year is out.
+  if (way)
+    add(
+      `acts.dated <> 3
+       AND acts.id IN (SELECT act_id FROM threats WHERE threat = ?)
+       AND acts.id NOT IN (SELECT act_id FROM threats WHERE threat = ?)`,
+      ...way,
+    );
   if (q.state) add(`${STATE} = ?`, q.state);
   if (q.place && /^\d+$/.test(q.place))
     add("acts.ubigeo GLOB ?", `${q.place}*`);

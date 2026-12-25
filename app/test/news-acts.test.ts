@@ -1211,6 +1211,66 @@ test("the patterns mark the hours when one trade is attacked more", async () => 
   expect(cell.total).toBe(20);
 });
 
+test("extortion with explosives is set beside extortion with shots", async () => {
+  const { news, get } = site();
+  const addAct = news.query<{ id: number }, [string, number, string]>(
+    `INSERT INTO acts (crime, outcome, date, dated, ubigeo, summary, stories)
+     VALUES ('extorsion', 'ataque', ?, ?, ?, '', 1) RETURNING id`,
+  );
+  const extort = (
+    date: string,
+    place: string,
+    threats: string[],
+    { shift = null as string | null, dated = 1 } = {},
+  ) => {
+    const { id } = addAct.get(date, dated, place)!;
+    for (const threat of threats)
+      news.query("INSERT INTO threats VALUES (?, ?)").run(id, threat);
+    news
+      .query("INSERT INTO scenes (act_id, stories, shift) VALUES (?, 1, ?)")
+      .run(id, shift);
+    return id;
+  };
+
+  extort("2025-06-30", "130102", ["explosivo", "nota"], { shift: "madrugada" });
+  extort("2025-07-01", "150101", ["explosivo"], { shift: "noche" });
+  extort("2025-07-02", "13", ["explosivo"]);
+  const shot = extort("2025-07-03", "130101", ["disparos"], { shift: "tarde" });
+  news
+    .query("INSERT INTO victims VALUES (?, 'herido', 'hombre', 30, 'chofer')")
+    .run(shot);
+  // Both ways, neither, only the year, and before the news begins.
+  extort("2025-07-04", "130101", ["explosivo", "disparos"]);
+  extort("2025-07-04", "130101", ["llamada"]);
+  extort("2025-01-01", "130101", ["disparos"], { dated: 3 });
+  extort("2024-12-31", "130101", ["disparos"]);
+
+  // The period on screen does not cut the comparison.
+  const ways = await get("/acts/extortion?days=7");
+  expect(ways.cases).toEqual([3, 1]);
+  expect(ways.halves.slice(0, 2)).toEqual([
+    { from: "2025-01-01", to: "2025-06-30", cases: [1, 0] },
+    { from: "2025-07-01", to: "2025-12-31", cases: [2, 1] },
+  ]);
+  expect(ways.departments).toEqual([
+    { place: "13", cases: [2, 1] },
+    { place: "15", cases: [1, 0] },
+  ]);
+  const trait = (name: string) =>
+    ways.traits.find((t: any) => t.trait === name);
+  expect(trait("madrugada")).toMatchObject({ yes: [1, 0], known: [2, 1] });
+  expect(trait("heridos_o_muertos")).toMatchObject({
+    yes: [0, 1],
+    known: [3, 1],
+  });
+
+  // A count opens the cases it holds.
+  const opened = await get(
+    "/acts/summary?crime=extorsion&way=explosivos&place=13&from=2025-01-01",
+  );
+  expect(opened.total).toBe(2);
+});
+
 test("the dead of a year are counted once by province", async () => {
   const { news, app, get } = site();
   const add = news.query(

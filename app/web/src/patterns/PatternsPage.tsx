@@ -9,6 +9,7 @@ import { Link } from "../Link.tsx";
 import { PlacesContext } from "../places.ts";
 import { GoContext, queryString, withFilters, type Query } from "../router.ts";
 import { Ages } from "./Ages.tsx";
+import { ExtortionWays } from "./ExtortionWays.tsx";
 import css from "./PatternsPage.module.css";
 import { TradeHours } from "./TradeHours.tsx";
 
@@ -59,6 +60,9 @@ export function PatternsPage({ query }: { query: Query }) {
         <Found patterns={data} filters={filters} />
       ) : (
         <p className="empty">Cargando…</p>
+      )}
+      {(!query.crime || query.crime === "extorsion") && (
+        <ExtortionWays query={query} />
       )}
     </div>
   );

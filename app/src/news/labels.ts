@@ -118,6 +118,12 @@ export const ARMS_NAMES: Record<Arms, string> = {
   blanca: "Armas blancas",
 };
 
+/** An extortion backed by one of these and not by the other. */
+export const WAY_NAMES = {
+  explosivos: "Con explosivos, sin disparos",
+  disparos: "Con disparos, sin explosivos",
+};
+
 export const BACKING_NAMES: Record<Backing, string> = {
   oficial: "Una entidad del Estado",
   varios: "Dos o más medios",

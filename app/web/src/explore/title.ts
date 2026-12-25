@@ -8,6 +8,7 @@ import {
   stateName,
   targetName,
   tradeName,
+  wayName,
 } from "../format.ts";
 import { placeName, type Places } from "../places.ts";
 import type { Query } from "../router.ts";
@@ -26,7 +27,7 @@ export function titleParts(
   places: Places,
 ): { filter: string; text: string }[] {
   const { group, crime, state, arms, target, place, q, moved } = query;
-  const { trade, shift, setting } = query;
+  const { trade, shift, setting, way } = query;
   // These speak of the chosen group.
   const { family, backing, with: other } = Number(group) ? query : {};
   return [
@@ -47,6 +48,7 @@ export function titleParts(
     trade && { filter: "trade", text: `Víctima: ${tradeName(trade)}` },
     shift && { filter: "shift", text: shiftName(shift) },
     setting && { filter: "setting", text: settingName(setting) },
+    way && { filter: "way", text: wayName(way) },
     place && { filter: "place", text: placeName(places, place) },
     q && { filter: "q", text: `«${q}»` },
     moved && { filter: "moved", text: "Casos anteriores con novedades" },
