@@ -1462,6 +1462,28 @@ test("short forms join a group, and a faction stays apart under the group it is 
   expect(await found("&family=1")).toBe(6);
 });
 
+test("a nickname that more bands carry than acts tell of it ties none together", async () => {
+  const { news, get } = site();
+  const names = [
+    "Los Malditos",
+    "Los Malditos",
+    "Los Malditos de Ate",
+    "Los Malditos de Virú",
+    "Los Malditos de Ica",
+  ];
+  names.forEach((name, i) =>
+    addStory(news, 5 + i, `2026-06-0${i + 1}`, {
+      crime: "robo",
+      summary: `Caso ${i}`,
+      groups: [{ name, role: "autor" }],
+    }),
+  );
+  buildActs(news, PLACES);
+  const { groups } = await get("/groups");
+  const { id } = groups.find((g: any) => g.name === "Los Malditos");
+  expect((await get(`/groups/${id}`)).members).toEqual([]);
+});
+
 test("a group is new when no earlier act names it, and a new outlet makes none grow", async () => {
   const { news, get } = site();
   const DAY = 86_400_000;

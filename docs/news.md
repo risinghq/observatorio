@@ -340,8 +340,10 @@ Places, groups and counts:
   spellings too: "NG", "D.E.S.A." and "SJL".
 - A group whose name holds another's whole name, as "Los Pulpos de Moche" holds
   "Los Pulpos", is kept apart and listed under it. The one listed above must
-  have more acts. `family=1` adds the acts of the groups listed under the chosen
-  one. A shared name does not prove one organisation, and the site says so.
+  have more acts, and more acts than groups that carry its name: "Los Malditos"
+  is a nickname of hundreds of unrelated bands and heads none. `family=1` adds
+  the acts of the groups listed under the chosen one. A shared name does not
+  prove one organisation, and the site says so.
 - `group-trends.ts` lists the groups first named in the last 30, 90 or 180 days
   and the known ones the press accuses most. Each needs two acts. It counts only
   the acts told by outlets read about equally in this period and the one before,
