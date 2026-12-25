@@ -137,9 +137,10 @@ the stories do not say, so report how many cases have a field before you use it.
 | `motive`                       | The motive the press, police or family give, even a guess     |
 
 `victims` has one row per person hurt or threatened: `harm`, `sex`, `age` and
-`trade`. `suspects` has one row per person held or sought: `sex`, `age` and
-`nationality`. Neither holds names. The press gives a nationality more often
-when it is foreign, so do not use it as a share of all suspects.
+`trade`. `suspects` has one row per person held, sought or accused: `sex`, `age`
+and `nationality`. Unknown attackers are only in `attackers`. Neither table
+holds names. The press gives a nationality more often when it is foreign, so do
+not use it as a share of all suspects.
 
 ## reports
 

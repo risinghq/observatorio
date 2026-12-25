@@ -44,7 +44,10 @@ export const MOTIVES = [
   "otro",
 ] as const;
 
-/** A person held or sought for an attack, never named. */
+/**
+ * A person held, sought or accused, never named. An unknown gunman is not one:
+ * "dos sujetos" would make every one of them a man.
+ */
 export type Suspect = {
   sex: "hombre" | "mujer" | null;
   age: number | null;
@@ -62,6 +65,7 @@ export type Attack = {
   threats: (typeof THREATS)[number][];
   attackers: number | null;
   vehicle: (typeof VEHICLES)[number] | null;
+  vehicleSaid: string | null;
   suspects: Suspect[];
   relation: (typeof RELATIONS)[number] | null;
   relationSaid: string | null;
@@ -90,6 +94,7 @@ const SCHEMA = strict({
       threats: { type: "array", items: { enum: THREATS } },
       attackers: nullable("integer"),
       vehicle: orNull(VEHICLES),
+      vehicleSaid: nullable("string"),
       suspects: {
         type: "array",
         items: strict({
@@ -115,8 +120,8 @@ const PROMPT = `De cada hecho delictivo del Perú dices qué exigieron los ataca
 - "period" es cada cuánto exigen ese "amount": unico si es un solo pago o la nota no dice que se repita. Es null si "amount" es null.
 - "threats" son todas las formas en que amenazaron o atacaron a la víctima: mensaje (WhatsApp, SMS, audio, video o redes), llamada, nota (papel, carta o panfleto), explosivo (dejado, lanzado o detonado), disparos (contra personas, locales o vehículos, o balas dejadas), incendio, en persona (le hablaron o cobraron cara a cara). No vale lo que la policía incautó si la nota no dice que lo usaron contra la víctima.
 - "attackers" es cuántas personas ejecutaron el ataque o la amenaza en el lugar, solo si la nota lo dice. "Un sicario" es 1. No cuentes a todos los detenidos de la banda si la nota no dice que fueron ellos.
-- "vehicle" es en qué llegaron o huyeron los atacantes. auto incluye camioneta.
-- "suspects" lleva una entrada por cada detenido o sospechoso de este hecho del que la nota dé el sexo, la edad o la nacionalidad, hasta 10. "sex" es el que dicen palabras como "un hombre", "el joven", "los sujetos" o "la detenida". "nationality" va en femenino y minúsculas ("venezolana", "peruana"), solo si la nota la dice; no la deduzcas del nombre ni de la banda.
+- "vehicle" es en qué llegaron o huyeron los atacantes. auto incluye camioneta. "vehicleSaid" son las palabras que dicen que llegaron o huyeron en él. No vale el vehículo de la víctima, ni el que la policía halló, persiguió o incautó después. Si usaron varios, pon el de quien atacó.
+- "suspects" lleva una entrada por cada persona detenida, buscada o acusada por este hecho a la que la policía ya identificó, hasta 10, si la nota da su sexo, su edad o su nacionalidad. No vale un atacante sin identificar, como "dos sujetos", "un sicario" o "los delincuentes". "sex" es el que dicen su nombre o palabras como "el detenido" o "la mujer". "nationality" va en femenino y minúsculas ("venezolana", "peruana"), solo si la nota la dice; no la deduzcas del nombre ni de la banda.
 - "relation" es qué era el atacante para la víctima: pareja, expareja, familiar, conocido (amigo o vecino), o trabajo (compañero, empleado o jefe), solo si la nota lo dice. Es null si no se conocían o no se sabe quién fue.
 - "feminicide" es true solo si la nota llama feminicidio o tentativa de feminicidio a este hecho.
 - "motive" es el motivo que la nota, la policía o la familia dan para este hecho, aunque sea una hipótesis:
@@ -167,6 +172,7 @@ function backed(attack: Attack, notes: Note[]): Attack {
     period: asked ? attack.period : null,
     threats: [...new Set(attack.threats)],
     attackers: attack.attackers || null,
+    vehicle: quoted(attack.vehicleSaid) ? attack.vehicle : null,
     suspects: suspects.filter((s) => s.sex || s.age !== null || s.nationality),
     relation: quoted(attack.relationSaid) ? attack.relation : null,
     feminicide: attack.feminicide && text.includes(" feminicid"),

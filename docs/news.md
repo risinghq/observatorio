@@ -399,10 +399,14 @@ vehicle, each suspect's sex, age and nationality, what the attacker was to the
 victim, whether the press calls it a feminicide, and the motive. It writes no
 names. `act-reader.ts` runs this read and the one above.
 
-The model copies the words that say the amount, the relation and the motive. A
-value stays only when those words are in the stories. An age, a nationality and
-the word feminicide must be there too. The threats, the number of attackers and
-the vehicle have no such check.
+The model copies the words that say the amount, the vehicle, the relation and
+the motive. A value stays only when those words are in the stories. An age, a
+nationality and the word feminicide must be there too. The threats and the
+number of attackers have no such check.
+
+A suspect is a person the police hold, seek or accuse. Unknown attackers only
+count in the number of attackers: the press calls them "dos sujetos" or
+"sicarios", and a sex read from those words would make them all men.
 
 Haiku and Sonnet read the same 120 acts, half of them extortions. This is how
 many answers were the same:
@@ -420,7 +424,7 @@ many answers were the same:
 | Motive              | 101         |
 
 They are models of one family, so they can share mistakes. The prompt was
-corrected after this test for the sex of suspects and the relation.
+corrected after this test for the suspects, the vehicle and the relation.
 
 ### Why string matching does not replace the model
 
