@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { followedQuery } from "../../src/desk.ts";
-import type { Act, Group, GroupInfo, Summary } from "../src/api.ts";
+import type {
+  Act,
+  Group,
+  GroupInfo,
+  GroupTrends,
+  Summary,
+} from "../src/api.ts";
 import { App } from "../src/App.tsx";
 import type { Role } from "../src/auth/session.ts";
 import { formatDay } from "../src/format.ts";
@@ -58,6 +64,46 @@ const INFO: GroupInfo = {
   group: { id: 1, name: "Los Pulpos", hidden: 0 },
   spellings: [{ id: 3, name: "Pulpos de Trujillo" }],
   similar: [2],
+  members: [{ id: 5, name: "Los Pulpos de Moche", acts: 4 }],
+  heads: [],
+};
+const TREND = {
+  crime: "extorsion",
+  place: "1301",
+  last: "2026-12-01",
+  official: false,
+};
+const TRENDS: GroupTrends = {
+  now: { from: "2026-09-23", to: "2026-12-21" },
+  before: { from: "2026-06-25", to: "2026-09-22" },
+  fresh: [
+    {
+      ...TREND,
+      id: 5,
+      name: "Los Pulpos de Moche",
+      acts: 4,
+      from: [{ id: 1, name: "Los Pulpos" }],
+    },
+  ],
+  active: [
+    {
+      ...TREND,
+      id: 1,
+      name: "Los Pulpos",
+      now: 10,
+      before: 6,
+      family: { now: 30, before: 8 },
+    },
+    {
+      ...TREND,
+      id: 2,
+      name: "La Nueva Jauría",
+      now: 5,
+      before: 20,
+      family: null,
+    },
+  ],
+  uneven: ["Diario Nuevo"],
 };
 
 const SUMMARY: Summary = {
@@ -207,6 +253,7 @@ const ANSWERS: [RegExp, unknown][] = [
   ],
   [/^\/groups$/, { groups: GROUPS }],
   [/^\/groups\/\d+$/, INFO],
+  [/^\/groups\/trends/, TRENDS],
   [
     /^\/acts\/next/,
     {
@@ -468,6 +515,30 @@ describe("web ui", () => {
     ]);
     await page.getByRole("link", { name: "Trujillo" }).click();
     expect(query()).toEqual({ place: "1301" });
+  });
+
+  test("the groups page marks only the changes beyond chance, and a group opens with those of its name", async () => {
+    open("/grupos?place=1301");
+    await shows(page.getByText(/^Lleva el nombre de Los Pulpos\./));
+    const changes = [...el.querySelectorAll("tbody tr")].map((row) => [
+      row.querySelector("a")!.textContent,
+      row.lastElementChild!.textContent,
+    ]);
+    expect(changes).toEqual([
+      ["Los Pulpos", "—"],
+      ["La Nueva Jauría", "baja"],
+    ]);
+    await shows(page.getByText(/8 antes, 30 ahora \(sube\)$/));
+
+    await page.getByRole("link", { name: "Los Pulpos", exact: true }).click();
+    await button("Ver también sus hechos").click();
+    await shows(
+      heading("Los Pulpos, Y los que llevan su nombre, Trujillo, La Libertad"),
+    );
+    const kept = { place: "1301", ...TRENDS.now };
+    expect(query()).toEqual({ ...kept, group: "1", family: "1" });
+    await button("Los Pulpos de Moche").click();
+    await until(() => expect(query()).toEqual({ ...kept, group: "5" }));
   });
 
   test("common crimes stay out until they are asked for", async () => {

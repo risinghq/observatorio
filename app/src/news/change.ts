@@ -3,7 +3,7 @@ import type { Database } from "bun:sqlite";
 import { dayAgo, firstDay, type ActQuery } from "./acts-query.ts";
 
 const DAY = 86_400_000;
-type Range = { from: string; to: string };
+export type Range = { from: string; to: string };
 
 const addDays = (day: string, n: number) =>
   new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);

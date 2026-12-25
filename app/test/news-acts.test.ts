@@ -1423,6 +1423,86 @@ test("a number in a name reads the same however it is written", async () => {
   expect(told.filter((n: string) => n.includes("años"))).toEqual([]);
 });
 
+test("short forms join a group, and a faction stays apart under the group it is named after", async () => {
+  const { news, get } = site();
+  const names = [
+    "Los Zorros",
+    "Los Zorros",
+    "Los Zorros",
+    "Los Zorros de Moche",
+    "Anti Zorros",
+    "La Nueva Generación de los Zorros",
+    "Los Zorros NG",
+    "La D.E.S.A.",
+    "La DESA",
+  ];
+  names.forEach((name, i) =>
+    addStory(news, 5 + i, `2026-06-0${i + 1}`, {
+      crime: "robo",
+      summary: `Caso ${i}`,
+      groups: [{ name, role: "autor" }],
+    }),
+  );
+  buildActs(news, PLACES);
+  const { groups } = await get("/groups");
+  const acts = (name: string) => groups.find((g: any) => g.name === name)?.acts;
+  expect(acts("Los Zorros")).toBe(3);
+  expect(acts("La DESA") ?? acts("La D.E.S.A.")).toBe(2);
+
+  const zorros = groups.find((g: any) => g.name === "Los Zorros").id;
+  const { members } = await get(`/groups/${zorros}`);
+  expect(members.map((m: any) => m.acts)).toEqual([2, 1]);
+  const moche = members.find((m: any) => m.name === "Los Zorros de Moche");
+  expect((await get(`/groups/${moche.id}`)).heads).toEqual([
+    { id: zorros, name: "Los Zorros", acts: 3 },
+  ]);
+  const found = async (query: string) =>
+    (await get(`/acts?group=${zorros}${query}`)).acts.length;
+  expect(await found("")).toBe(3);
+  expect(await found("&family=1")).toBe(6);
+});
+
+test("a group is new when no earlier act names it, and a new outlet makes none grow", async () => {
+  const { news, get } = site();
+  const DAY = 86_400_000;
+  const tell = (name: string, daysAgo: number, outlet = "Diario") => {
+    const id = news
+      .query<{ n: number }, []>("SELECT max(id) + 1 n FROM articles")
+      .get()!.n;
+    const day = new Date(Date.now() - daysAgo * DAY).toISOString().slice(0, 10);
+    addStory(news, id, day, {
+      date: day,
+      crime: "robo",
+      summary: `Caso ${id}`,
+      groups: [{ name, role: "autor" }],
+    });
+    news.query("UPDATE articles SET outlet = ? WHERE id = ?").run(outlet, id);
+  };
+  for (const daysAgo of [3, 9, 40, 46]) tell("Los Zorros", daysAgo);
+  for (const daysAgo of [5, 12]) tell("Los Zorros de Moche", daysAgo);
+  tell("Los Búhos", 7);
+  for (const daysAgo of [38, 50]) tell("Los Cóndores", daysAgo);
+  // The outlet was not read a month ago, so its acts show no trend.
+  for (const daysAgo of [4, 8, 14]) tell("Los Zorros", daysAgo, "Recién");
+  buildActs(news, PLACES);
+
+  const trends = await get("/groups/trends?days=30");
+  expect(trends.uneven).toEqual(["Recién"]);
+  expect(
+    trends.fresh.map((g: any) => [
+      g.name,
+      g.acts,
+      g.from.map((f: any) => f.name),
+    ]),
+  ).toEqual([["Los Zorros de Moche", 2, ["Los Zorros"]]]);
+  expect(
+    trends.active.map((g: any) => [g.name, g.before, g.now, g.family]),
+  ).toEqual([["Los Zorros", 2, 2, { before: 2, now: 4 }]]);
+  expect(await get("/groups/trends?from=2030-01-01&days=x")).toEqual({
+    error: "invalid_period",
+  });
+});
+
 test("the search finds a story by its text and opens it whole", async () => {
   const { get } = site();
   const found = await get("/stories?q=granada");

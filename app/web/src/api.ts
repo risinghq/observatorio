@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { GroupRef } from "../../src/news/acts-query.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
 import type { How } from "../../src/news/cases.ts";
+import type { GroupTrends } from "../../src/news/group-trends.ts";
 import type { People } from "../../src/news/incidents.ts";
 import type { Next } from "../../src/news/next.ts";
 import type { Patterns } from "../../src/news/patterns.ts";
@@ -12,7 +13,7 @@ import { request, type Role, type User } from "./auth/session.ts";
 /** A value and how many acts hold it, most first. */
 export type Count = [value: string, acts: number];
 
-export type { GroupRef, Next, Patterns };
+export type { GroupRef, GroupTrends, Next, Patterns };
 
 export type Act = {
   id: number;
@@ -132,6 +133,9 @@ export type GroupInfo = {
   spellings: { id: number; name: string }[];
   /** Groups that may be this one under another spelling. */
   similar: number[];
+  /** The groups that carry this one's name, and those whose name it carries. */
+  members: { id: number; name: string; acts: number }[];
+  heads: { id: number; name: string; acts: number }[];
 };
 
 export type Status = {

@@ -10,6 +10,7 @@ import { CoveragePage } from "./coverage/CoveragePage.tsx";
 import { DeskContext, useDesk } from "./desk/desk.ts";
 import { News } from "./desk/News.tsx";
 import { Explore } from "./explore/Explore.tsx";
+import { GroupsPage } from "./groups/GroupsPage.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
 import { NextPage } from "./next/NextPage.tsx";
@@ -87,6 +88,9 @@ export function App({
                 <Link to={{ page: "explorar" }} onFollow={close}>
                   Todos los hechos
                 </Link>
+                <Link to={{ page: "grupos" }} onFollow={close}>
+                  Grupos nuevos y en crecimiento
+                </Link>
                 <Link
                   to={{ page: "victimas", query: { days: "365" } }}
                   onFollow={close}
@@ -142,6 +146,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <Explore query={query} me={me} />;
     case "informe":
       return <Brief query={query} />;
+    case "grupos":
+      return <GroupsPage query={query} />;
     case "donde":
       return <NextPage query={query} />;
     case "victimas":

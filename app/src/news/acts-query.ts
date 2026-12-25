@@ -76,6 +76,10 @@ export const STATE =
 export const THE_GROUP =
   "(SELECT coalesce(joined_to, id) FROM groups WHERE id = ?)";
 
+/** The group and those that carry its name. */
+const ITS_FAMILY = `(SELECT ${THE_GROUP} UNION SELECT member_id FROM group_families
+  JOIN groups ON groups.id = member_id WHERE NOT hidden AND head_id = ${THE_GROUP})`;
+
 /** The press says the group did the act, or that it is believed to have. */
 export const ACCUSED = "role IN ('autor', 'presunto_autor')";
 
@@ -137,10 +141,17 @@ export function actFilter(q: ActQuery): Filter {
     );
   } else if (q.group) {
     const id = Number(q.group);
-    add(
-      `acts.id IN (SELECT act_id FROM act_groups WHERE group_id = ${THE_GROUP})`,
-      id,
-    );
+    if (q.family)
+      add(
+        `acts.id IN (SELECT act_id FROM act_groups WHERE group_id IN ${ITS_FAMILY})`,
+        id,
+        id,
+      );
+    else
+      add(
+        `acts.id IN (SELECT act_id FROM act_groups WHERE group_id = ${THE_GROUP})`,
+        id,
+      );
     if (q.backing)
       add(
         `acts.id IN (SELECT act_id FROM act_groups

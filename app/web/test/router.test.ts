@@ -9,6 +9,7 @@ describe("router", () => {
       { page: "explorar" },
       { page: "explorar", query: { place: "1301", from: "2026-01-01" } },
       { page: "explorar", query: { q: "La Nueva Jauría", ver: "noticias" } },
+      { page: "grupos", query: { days: "30" } },
       { page: "hechos", id: 7 },
       { page: "noticias", id: 9 },
       { page: "mapa", query: { modalidad: "Extorsión" } },

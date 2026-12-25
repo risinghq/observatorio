@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite";
 
 import type { Backing } from "./acts-query.ts";
 import { mostUsed } from "./crime.ts";
-import { calledGroup, groupKey } from "./group-names.ts";
+import { calledGroup, groupKey, namesWithin } from "./group-names.ts";
 import { OFFICIAL } from "./sources.ts";
 
 const SCHEMA = `
@@ -21,6 +21,12 @@ CREATE TABLE IF NOT EXISTS act_groups (
   PRIMARY KEY (act_id, group_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS act_groups_group ON act_groups (group_id);
+CREATE TABLE IF NOT EXISTS group_families (
+  head_id INTEGER NOT NULL REFERENCES groups (id),
+  member_id INTEGER NOT NULL REFERENCES groups (id),
+  PRIMARY KEY (head_id, member_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS group_families_member ON group_families (member_id);
 `;
 
 export function createGroupTables(db: Database) {
@@ -115,6 +121,30 @@ export function nameGroups(db: Database) {
   }
 }
 
+/**
+ * Puts each group under those whose whole name its own name holds. A gang is
+ * told of more than what splits from it, so a name with fewer acts heads none.
+ */
+function relateNames(db: Database) {
+  const groups = db
+    .query<{ key: string; id: number; acts: number }, []>(
+      `WITH told AS (SELECT group_id, count(*) acts FROM act_groups GROUP BY 1)
+       SELECT key, coalesce(joined_to, id) id, coalesce(acts, 0) acts
+       FROM groups LEFT JOIN told ON group_id = coalesce(joined_to, id)`,
+    )
+    .all();
+  const byKey = new Map(groups.map((g) => [g.key, g]));
+  const add = db.query(
+    "INSERT OR IGNORE INTO group_families (head_id, member_id) VALUES (?, ?)",
+  );
+  db.exec("DELETE FROM group_families");
+  for (const { key, id, acts } of groups)
+    for (const name of namesWithin(key)) {
+      const head = byKey.get(name);
+      if (head && head.acts > acts) add.run(head.id, id);
+    }
+}
+
 type Link = { act: number; group: number; role: string; outlet: string };
 
 /** Links the acts to the groups their stories name: all of them, or some. */
@@ -148,6 +178,7 @@ export function linkGroups(db: Database, acts?: number[]) {
     const pairs = Map.groupBy(links, (l) => `${l.act} ${l.group}`);
     for (const said of pairs.values())
       add.run(said[0]!.act, said[0]!.group, ...settleRole(said));
+    relateNames(db);
   }).immediate();
 }
 
