@@ -21,7 +21,12 @@ export type Source = {
   | { kind: "month"; pages: (month: string) => string[] }
   | { kind: "gobpe"; institution: string }
   | { kind: "sitemap"; index: string; child: RegExp }
-  | { kind: "wordpress"; host: string }
+  | {
+      kind: "wordpress";
+      host: string;
+      /** Ids of the sections never asked for, as sports or legal notices. */
+      without?: number[];
+    }
   | { kind: "recent"; latest: string[] }
 );
 
@@ -92,12 +97,11 @@ const search = (host: string, section: string): SearchHistory => ({
     `https://${host}/buscar/${word}/${section}/descendiente/${page > 1 ? `${page}/` : ""}`,
 });
 
-const wp = (outlet: string, host: string, delay?: number): Source => ({
-  outlet,
-  kind: "wordpress",
-  host,
-  delay,
-});
+const wp = (
+  outlet: string,
+  host: string,
+  options: { delay?: number; without?: number[] } = {},
+): Source => ({ outlet, kind: "wordpress", host, ...options });
 
 const gob = (outlet: string, institution: string): Source => ({
   outlet,
@@ -200,11 +204,12 @@ export const SOURCES: Source[] = [
   wp("El Búho", "elbuho.pe"),
   wp("El Tiempo", "eltiempo.pe"),
   wp("Diario Sin Fronteras", "diariosinfronteras.com.pe"),
-  wp("Diario de Chimbote", "diariodechimbote.com", 10_000),
-  wp("Ahora", "diarioahora.pe"),
+  wp("Diario de Chimbote", "diariodechimbote.com", { delay: 10_000 }),
+  // Section 1 holds casino advertising that intruders publish.
+  wp("Ahora", "diarioahora.pe", { without: [1] }),
   wp("Inforegión", "inforegion.pe"),
   wp("Los Andes", "losandes.com.pe"),
-  wp("El Pueblo", "elpueblo.com.pe"),
+  wp("El Pueblo", "diarioelpueblo.com.pe", { without: [59] }),
   wp("Sol TV", "soltvperu.com"),
   wp("Macronorte", "macronorte.pe"),
   wp("Altavoz", "altavoz.pe"),
@@ -214,6 +219,45 @@ export const SOURCES: Source[] = [
   wp("Willax", "willax.pe"),
   wp("Radio Uno", "radiouno.pe"),
   wp("Diario Uno", "diariouno.pe"),
+  wp("Reina de la Selva", "reinadelaselva.pe"),
+  wp("Huaraz Noticias", "huaraznoticias.com"),
+  wp("Radio Marañón", "radiomaranon.org.pe"),
+  wp("La Última", "laultima.pe", { without: [234] }),
+  wp("Diario del Cusco", "diariodelcusco.pe", { without: [150, 171] }),
+  wp("El Tiempo de Cusco", "eltiempocusco.pe", { without: [35] }),
+  wp("Tu Diario", "tudiariohuanuco.pe", { without: [5, 7693] }),
+  wp("La Opinión", "diariolaopinion.pe", { without: [29, 36] }),
+  wp("Primicia", "diarioprimicia.com", {
+    without: [11, 12, 13, 14, 16, 17, 25, 28, 30],
+  }),
+  wp("La Región", "diariolaregion.com", { without: [3, 4, 5, 6] }),
+  wp("Prensa Regional", "prensaregional.pe", { without: [107, 8808, 12143] }),
+  wp("Pasco 4380", "pasco4380.pe", { without: [22, 40] }),
+  wp("Voces", "diariovoces.com.pe", { without: [8, 13, 15, 498, 499] }),
+  wp("Televisión Tarapoto", "www.televisiontarapoto.pe", {
+    without: [11, 1659],
+  }),
+  wp("VIA Televisión", "viatelevision.pe", { without: [847, 1807] }),
+  wp("Hechicera", "cms.hechicera.pe"),
+  // Its site until 2026. Intruders publish casino advertising in section 1.
+  wp("Diario Hechicera", "diariohechicera.com", { without: [1] }),
+  {
+    outlet: "Gaceta Ucayalina",
+    kind: "sitemap",
+    index: "https://www.gacetaucayalina.com/sitemap.xml",
+    child: /\/posts-\d+\.xml$/,
+  },
+  {
+    outlet: "Jornada",
+    kind: "day",
+    delay: 10_000,
+    // A busy day fills four pages.
+    pages: (day) =>
+      ["", "page/2/", "page/3/", "page/4/"].map(
+        (page) => `https://jornada.com.pe/${day.replaceAll("-", "/")}/${page}`,
+      ),
+    keep: /^(?!.*-(opinion|editorial)\/?$)/,
+  },
   gob("Ministerio Público", "mpfn"),
   gob("Policía Nacional", "pnp"),
   gob("Ministerio del Interior", "mininter"),

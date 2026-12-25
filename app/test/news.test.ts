@@ -163,11 +163,12 @@ describe("the news collector", () => {
 
   test("a second pass asks only for the days that can still change", async () => {
     const site = Object.fromEntries(
-      ["01", "02", "03", "04"].map((d) => [
+      ["01", "03", "04"].map((d) => [
         `https://diario.test/archivo/2026-03-${d}/`,
         "<html></html>",
       ]),
     );
+    // The outlet published nothing on the 2nd, so that day has no page.
     const o = outlet(daily, site);
     await o.pass();
     expect(o.asked).toHaveLength(4);
@@ -219,9 +220,14 @@ describe("the news collector", () => {
   });
 
   test("a WordPress outlet needs no request per story", async () => {
-    const wp: Source = { outlet: "Blog", kind: "wordpress", host: "blog.test" };
+    const wp: Source = {
+      outlet: "Blog",
+      kind: "wordpress",
+      host: "blog.test",
+      without: [7, 9],
+    };
     const day = (d: string) =>
-      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59`;
+      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59&categories_exclude=7,9`;
     const o = outlet(wp, {
       [day("2026-03-03")]: JSON.stringify([
         {
