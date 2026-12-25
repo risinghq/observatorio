@@ -29,14 +29,21 @@ export type AttackPatterns = {
  * that a count opens as many acts as it says.
  */
 export const ATTACK_FILTERS = {
-  motive: `SELECT act_id FROM attacks JOIN acts ON acts.id = act_id
-    WHERE crime <> 'extorsion' AND motive = ?`,
-  vehicle: "SELECT act_id FROM attacks WHERE vehicle = ?",
-  attackers:
-    "SELECT act_id FROM attacks WHERE attackers > 0 AND min(attackers, 3) = CAST(? AS INTEGER)",
-  demand: `SELECT act_id FROM attacks JOIN acts ON acts.id = act_id
-    WHERE crime = 'extorsion' AND currency = 'soles' AND amount > 0 AND period = ?`,
+  motive: actsWhere("crime <> 'extorsion' AND motive = ?"),
+  vehicle: actsWhere("vehicle = ?"),
+  attackers: actsWhere(
+    "attackers > 0 AND min(attackers, 3) = CAST(? AS INTEGER)",
+  ),
+  demand: actsWhere(
+    "crime = 'extorsion' AND currency = 'soles' AND amount > 0 AND period = ?",
+  ),
 };
+
+/** An act waiting to be read again keeps its old answer but has no `stories`. */
+function actsWhere(condition: string): string {
+  return `SELECT act_id FROM attacks JOIN acts ON acts.id = act_id
+    WHERE attacks.stories IS NOT NULL AND ${condition}`;
+}
 
 type Row = {
   crime: string;
