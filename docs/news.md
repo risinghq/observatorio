@@ -541,6 +541,49 @@ These links were tested and not found:
 - Provinces where the police seize more explosives have more attacks with them,
   but the link fades when each is taken as a share of arms cases (p 0.10).
 
+### Groups and repeated victims
+
+On 2026-12-25 the cases since 2025 with an exact day and a district were tested
+against the same cases with their dates or groups shuffled.
+
+**Groups keep to an area more than they move.** Of the 12 groups with 14 or more
+cases in Lima and Callao, six stay closer together than chance gives (p 0.003 or
+less): Los Injertos del Rímac (4.5 km between its cases on average, where any
+accused cases are 16.6 km apart), La Federación, Los Occidentales, Los Injertos
+del Norte, La Nueva Generación and Los Injertos del Cono Norte. Tren de Aragua,
+Los Mexicanos and Los Chukis are spread over the city. No group's centre clearly
+moved between its first and second half, and groups do not reach new districts
+by going to the nearest one (9.3 km, the same as chance). Any band can sign with
+a known name, so a wide spread may be several bands.
+
+**An attack is repeated on the victim, not on the streets around it.** Pairs of
+cases of 2 to 7 days apart, for the 1,209 with a map point:
+
+| Distance      | Found | By chance |
+| ------------- | ----- | --------- |
+| Same point    | 46    | 25        |
+| 50 to 500 m   | 26    | 27        |
+| 500 m to 1 km | 75    | 71        |
+| 1 to 2 km     | 205   | 231       |
+
+Most extortion pairs at one point are the same home, shop or company.
+
+**Transport companies are hit again soon, and elsewhere.** The summaries name
+233 companies in 362 attacks that the press told within three days:
+
+| Attacked again within | Found | By chance |
+| --------------------- | ----- | --------- |
+| 7 days                | 7 %   | 2 %       |
+| 14 days               | 12 %  | 3 %       |
+| 30 days               | 16 %  | 7 %       |
+
+Of the repeats within 30 days, 68 % fall in another district, 7 km away in the
+median. A list of the companies hit in the last 30 days has 13 names a week; 3.7
+% of them are hit the next week, against 0.9 % of all those ever hit, and it
+catches 15 % of that week's attacks on named companies. The reader stores no
+company name: the test took them from the summaries, and most attacks on
+transport name none. A few repeats are a threat and an attack of one demand.
+
 ### What these counts miss
 
 The press seldom tells of extortion by street lenders: 2 to 4 % of the stories
