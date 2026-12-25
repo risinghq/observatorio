@@ -20,6 +20,7 @@ import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import {
   NEAR,
   PairMatcher,
+  RECALLED,
   SPLIT,
   type Pair,
 } from "../src/news/split-crime.ts";
@@ -782,6 +783,63 @@ test("two cases of one district and nearly one day are compared once", async () 
   expect(await matcher.round()).toBe(1);
   expect(acts()).toEqual({ n: 1 });
   expect(await matcher.round()).toBe(0);
+});
+
+test("a killing recalled without its day joins the first case of its victim", async () => {
+  const { news } = site();
+  const at = { province: "Trujillo", district: "El Porvenir" } as const;
+  addStory(news, 5, "2025-05-10", {
+    ...at,
+    date: "2025-05-10",
+    summary: "Balean a un hombre en la avenida Sánchez Carrión.",
+  });
+  addStory(news, 6, "2025-05-20", {
+    ...at,
+    date: "2025-05-20",
+    summary: "Hallan sin vida a una persona cerca del mercado.",
+  });
+  addStory(news, 7, "2025-11-03", {
+    ...at,
+    outcome: "captura",
+    news: "paso",
+    happened: "2025-05",
+    summary: "Cae el presunto autor del crimen de un mototaxista.",
+  });
+  buildActs(news, PLACES);
+  // The victim of case 6 is much older than the one the late story recalls.
+  news.exec(`INSERT INTO victims VALUES (5, 'muerto', 'hombre', 34, NULL),
+    (6, 'muerto', 'hombre', 61, NULL), (7, 'muerto', NULL, 35, 'mototaxista')`);
+
+  const asked: string[][] = [];
+  let sure: boolean[] = [];
+  const matcher = new PairMatcher(news, RECALLED, async (pairs) => {
+    asked.push(...pairs.map(({ a, b }) => [a.resumen, b.resumen]));
+    const seguro = sure.shift()!;
+    return pairs.map(({ id }) => ({ id, por_que: "", mismo: true, seguro }));
+  });
+  const cases = () =>
+    news
+      .query(
+        "SELECT act_id FROM act_members WHERE incident_id > 4 ORDER BY incident_id",
+      )
+      .values()
+      .flat();
+  const pair = [
+    "Balean a un hombre en la avenida Sánchez Carrión.",
+    "Cae el presunto autor del crimen de un mototaxista.",
+  ];
+
+  // A doubt about the pair seen alone is enough to keep them apart.
+  sure = [true, false];
+  expect(await matcher.round()).toBe(1);
+  expect(asked).toEqual([pair, pair]);
+  expect(cases()).toEqual([5, 6, 7]);
+  expect(await matcher.round()).toBe(0);
+
+  news.exec("DELETE FROM act_pairs");
+  sure = [true, true];
+  expect(await matcher.round()).toBe(1);
+  expect(cases()).toEqual([5, 6, 5]);
 });
 
 test("an analyst's word on what is one case acts at once and outlives a new reading", async () => {

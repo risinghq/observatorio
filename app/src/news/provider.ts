@@ -25,7 +25,7 @@ export const MODEL_OPTIONS = {
   devin: { type: "string", default: "devin" },
   /** A Devin data folder. With one and no Codex home, Devin does all the work. */
   "devin-account": { type: "string", multiple: true, default: [] as string[] },
-  /** A Codex home that only checks the dates another provider read. */
+  /** A Codex home that checks another provider's dates and recalled killings. */
   "date-check-account": {
     type: "string",
     multiple: true,
@@ -52,11 +52,18 @@ export function readerFor(
   log: (line: string) => void = console.log,
 ): Reader {
   const read = modelReader(ask);
-  const accounts = choice["date-check-account"];
-  if (!accounts.length) return read;
+  const checker = checkerFor(choice);
+  return checker
+    ? dateChecked(read, checker.ask, checker.models.plain, log)
+    : read;
+}
 
-  const checker = codex(choice.codex, new Budget(accounts));
-  return dateChecked(read, checker, CODEX_MODELS.plain, log);
+/** The Codex account that only checks, when one is given. */
+export function checkerFor(choice: Choice): Connection | null {
+  const accounts = choice["date-check-account"];
+  if (!accounts.length) return null;
+  const budget = new Budget(accounts);
+  return { ask: codex(choice.codex, budget), models: CODEX_MODELS, budget };
 }
 
 /** Who answers the questions, with which models and on what budget. */

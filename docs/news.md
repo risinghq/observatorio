@@ -184,10 +184,16 @@ A new incident gets its place in the file once, within ten minutes:
    most two days apart. Two outlets can tell one attack so unlike that step 3
    misses it: one has the driver hurt, the other dead. It covers killings, armed
    attacks, extortion, robbery and kidnapping, and joins only when sure.
+6. It last looks at killings told without their exact day. A later story on an
+   arrest or a sentence may recall one as "last year", and would count as a
+   second death. Each is compared with the killings of its place and time whose
+   victim fits: the same age within a year, or the same trade when an age is
+   missing. `scenes.ts` reads the victims, so a killing waits for that first.
 
-Steps 4 and 5 ask about eight pairs in one call, and the model can give one pair
+Steps 4 to 6 ask about eight pairs in one call, and the model can give one pair
 the answer of another. So each sure match is asked about again, alone, before it
-joins. A sure "different" there keeps the acts apart.
+joins. A sure "different" there keeps the acts apart, and in step 6 a doubt does
+too. The Codex account that checks the dates answers step 6 when there is one.
 
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the
