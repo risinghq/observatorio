@@ -79,7 +79,7 @@ TABLES = {
             attack.amount, attack.currency, attack.period,
             (SELECT list(threat ORDER BY threat) FROM news.threats WHERE act_id = c.id) AS threats,
             attack.attackers, attack.vehicle, attack.relation,
-            attack.feminicide = 1 AS feminicide, attack.motive
+            attack.feminicide = 1 AS feminicide, attack.motive, attack.model AS attack_model
         FROM news.acts c
         LEFT JOIN news.scenes scene ON scene.act_id = c.id
         LEFT JOIN news.attacks attack ON attack.act_id = c.id

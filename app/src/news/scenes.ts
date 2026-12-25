@@ -156,7 +156,7 @@ export const sceneAsk =
         prompt: "Responde por cada hecho de la entrada estándar.",
         input: acts.map((act) => ({ ...act, notes: act.notes.map(dated) })),
       })
-    ).scenes;
+    ).scenes.map((scene) => ({ ...scene, model }));
 
 const shiftOf = (hour: number) => SHIFTS[Math.floor(hour / 6)]!;
 

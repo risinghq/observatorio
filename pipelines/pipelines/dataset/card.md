@@ -135,6 +135,7 @@ the stories do not say, so report how many cases have a field before you use it.
 | `relation`                     | What the attacker was to the victim                           |
 | `feminicide`                   | True when a story calls it a feminicide or an attempt         |
 | `motive`                       | The motive the press, police or family give, even a guess     |
+| `attack_model`                 | The model that read from `amount` on. Check a result by model |
 
 `victims` has one row per person hurt or threatened: `harm`, `sex`, `age` and
 `trade`. `suspects` has one row per person held, sought or accused: `sex`, `age`

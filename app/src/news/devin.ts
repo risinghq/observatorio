@@ -39,8 +39,11 @@ export function answerIn(out: string, schema: object): unknown {
 
 /** How long a refusal asks to wait, in ms, when it says so. */
 export function waitIn(refusal: string): number | undefined {
-  const minutes = /reset in (\d+) minutes?/i.exec(refusal)?.[1];
-  return minutes ? (Number(minutes) + 1) * MINUTE : undefined;
+  const said = /reset in (?:(\d+) hours?)?\s*(?:(\d+) minutes?)?/i.exec(
+    refusal,
+  );
+  const minutes = Number(said?.[1] ?? 0) * 60 + Number(said?.[2] ?? 0);
+  return minutes ? (minutes + 1) * MINUTE : undefined;
 }
 
 /** Runs at most `most` tasks at once; the rest wait their turn. */

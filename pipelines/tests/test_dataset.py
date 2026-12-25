@@ -23,7 +23,7 @@ CREATE TABLE places (ubigeo TEXT PRIMARY KEY, name TEXT);
 CREATE TABLE scenes (act_id INTEGER PRIMARY KEY, stories INTEGER, hour INTEGER, shift TEXT, setting TEXT, doing TEXT);
 CREATE TABLE victims (act_id INTEGER, harm TEXT, sex TEXT, age INTEGER, trade TEXT);
 CREATE TABLE attacks (act_id INTEGER PRIMARY KEY, stories INTEGER, amount REAL, currency TEXT, period TEXT,
-  attackers INTEGER, vehicle TEXT, relation TEXT, feminicide INTEGER, motive TEXT);
+  attackers INTEGER, vehicle TEXT, relation TEXT, feminicide INTEGER, motive TEXT, model TEXT);
 CREATE TABLE threats (act_id INTEGER, threat TEXT);
 CREATE TABLE suspects (act_id INTEGER, sex TEXT, age INTEGER, nationality TEXT);
 

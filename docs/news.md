@@ -408,23 +408,29 @@ A suspect is a person the police hold, seek or accuse. Unknown attackers only
 count in the number of attackers: the press calls them "dos sujetos" or
 "sicarios", and a sex read from those words would make them all men.
 
-Haiku and Sonnet read the same 120 acts, half of them extortions. This is how
-many answers were the same:
+SWE-2 on the free Devin accounts reads the acts first, and the reader's own
+model takes over while those accounts rest. `--attack-devin-account` names them,
+and `attacks.model` says which model read an act.
 
-| What                | Same answer |
-| ------------------- | ----------- |
-| Amount              | 117         |
-| How often           | 118         |
-| Threats             | 102         |
-| Number of attackers | 101         |
-| Vehicle             | 118         |
-| Suspects            | 106         |
-| Relation            | 114         |
-| Feminicide          | 120         |
-| Motive              | 101         |
+Three models read the same 120 acts, half of them extortions. This is how many
+answers were the same as Sonnet's:
 
-They are models of one family, so they can share mistakes. The prompt was
-corrected after this test for the suspects, the vehicle and the relation.
+| What                | Haiku | SWE-2 |
+| ------------------- | ----- | ----- |
+| Amount              | 117   | 119   |
+| How often           | 118   | 119   |
+| Threats             | 102   | 98    |
+| Number of attackers | 101   | 109   |
+| Vehicle             | 118   | 115   |
+| Suspects            | 106   |       |
+| Relation            | 114   | 114   |
+| Feminicide          | 120   | 120   |
+| Motive              | 101   | 105   |
+
+Sonnet is a reference here, not the truth. The prompt was corrected between the
+two tests, so a few points between Haiku and SWE-2 mean little. SWE-2 lists more
+threats than Sonnet, and most of those are in the story. The suspects were not
+compared for SWE-2.
 
 ### Why string matching does not replace the model
 

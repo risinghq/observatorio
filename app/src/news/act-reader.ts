@@ -4,13 +4,28 @@ import { type Note, OutOfQuota } from "./incidents.ts";
 
 /** An act and the stories that tell most of it. */
 export type Told = { id: number; summary: string; notes: Note[] };
-export type ActAsk<Answer> = (
-  acts: Told[],
-) => Promise<(Answer & { id: number })[]>;
+/** An answer about one act and the model that gave it. */
+export type Answered<Answer> = Answer & { id: number; model: string };
+export type ActAsk<Answer> = (acts: Told[]) => Promise<Answered<Answer>[]>;
+
+/** Asks the first one that has quota left. */
+export const firstFree =
+  <Answer>(asks: ActAsk<Answer>[]): ActAsk<Answer> =>
+  async (acts) => {
+    let spent: unknown;
+    for (const ask of asks)
+      try {
+        return await ask(acts);
+      } catch (e) {
+        if (!(e instanceof OutOfQuota)) throw e;
+        spent = e;
+      }
+    throw spent;
+  };
 
 /** What a second read of the acts asks for and where it goes. */
 export type ActRead<Answer> = {
-  /** Holds `act_id`, `tries` and `stories`, among the read's own columns. */
+  /** Holds `READ_COLUMNS` and the read's own columns. */
   table: string;
   /** Letters of each story the model gets. */
   letters: number;
@@ -22,7 +37,8 @@ export type ActRead<Answer> = {
 export const READ_COLUMNS = `
   act_id INTEGER PRIMARY KEY,
   tries INTEGER NOT NULL DEFAULT 0,
-  stories INTEGER`;
+  stories INTEGER,
+  model TEXT`;
 
 /** The crimes against people, for an SQL `IN`. */
 export const VIOLENT_CRIMES =
@@ -117,7 +133,7 @@ export class ActReader<Answer> {
   }
 
   /** An act the model gave no answer for counts a try. */
-  private keep(batch: Told[], given: (Answer & { id: number })[]): number {
+  private keep(batch: Told[], given: Answered<Answer>[]): number {
     const answers = new Map(given.map((answer) => [answer.id, answer]));
     const { table, store } = this.read;
 
@@ -126,7 +142,8 @@ export class ActReader<Answer> {
        ON CONFLICT DO UPDATE SET tries = tries + 1`,
     );
     const read = this.db.query(
-      `UPDATE ${table} SET stories = (SELECT stories FROM acts WHERE id = ?1)
+      `UPDATE ${table}
+       SET stories = (SELECT stories FROM acts WHERE id = ?1), model = ?2
        WHERE act_id = ?1`,
     );
 
@@ -138,7 +155,7 @@ export class ActReader<Answer> {
           const answer = answers.get(act.id);
           if (!answer) continue;
 
-          read.run(act.id);
+          read.run(act.id, answer.model);
           store(this.db, act, answer);
           done += 1;
         }

@@ -1,8 +1,14 @@
 import type { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 
-import { type ActAsk, ActReader, type Told } from "../src/news/act-reader.ts";
+import {
+  type ActAsk,
+  ActReader,
+  firstFree,
+  type Told,
+} from "../src/news/act-reader.ts";
 import { type Attack, ATTACKS } from "../src/news/attacks.ts";
+import { OutOfQuota } from "../src/news/incidents.ts";
 import { type Scene, SCENES } from "../src/news/scenes.ts";
 import { newsDb } from "./helpers.ts";
 
@@ -43,9 +49,26 @@ const SCENE: Scene = {
   victims: [{ harm: "muerto", sex: "hombre", age: 34, trade: "mototaxista" }],
 };
 const answering =
-  <Answer>(answer: Answer): ActAsk<Answer> =>
+  <Answer>(answer: Answer, model = "example"): ActAsk<Answer> =>
   async (acts) =>
-    acts.map(({ id }) => ({ ...answer, id }));
+    acts.map(({ id }) => ({ ...answer, id, model }));
+
+test("a spent account passes the acts to the next, and its model is kept", async () => {
+  const db = newsDb();
+  addAct(db, 1, "homicidio", "2026-03-02");
+  const spent: ActAsk<Scene> = async () => {
+    throw new OutOfQuota("spent");
+  };
+
+  const allSpent = new ActReader(db, SCENES, firstFree([spent, spent]));
+  await expect(allSpent.round()).rejects.toBeInstanceOf(OutOfQuota);
+  const oneLeft = firstFree([spent, answering(SCENE, "second")]);
+  expect(await new ActReader(db, SCENES, oneLeft).round()).toBe(1);
+
+  expect(db.query("SELECT act_id, tries, model FROM scenes").all()).toEqual([
+    { act_id: 1, tries: 1, model: "second" },
+  ]);
+});
 
 test("a scene keeps only the hour and ages its stories say", async () => {
   const db = newsDb();
