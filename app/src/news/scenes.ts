@@ -1,7 +1,14 @@
 import type { Database } from "bun:sqlite";
 
+import {
+  type ActAsk,
+  type ActRead,
+  plain,
+  READ_COLUMNS,
+  wordsOf,
+} from "./act-reader.ts";
 import { type Ask, dated } from "./ask.ts";
-import { type Note, OutOfQuota } from "./incidents.ts";
+import type { Note } from "./incidents.ts";
 
 /** What a victim does for a living. */
 export const TRADES = [
@@ -72,9 +79,6 @@ export type Scene = {
   doing: (typeof DOING)[number] | null;
   victims: Victim[];
 };
-/** An act and the stories that tell most of it. */
-export type Told = { id: number; summary: string; notes: Note[] };
-export type SceneAsk = (acts: Told[]) => Promise<(Scene & { id: number })[]>;
 
 const orNull = (values: readonly string[]) => ({ enum: [...values, null] });
 const SCHEMA = {
@@ -142,7 +146,7 @@ const PROMPT = `De cada hecho delictivo del Perú dices quiénes fueron las víc
 - No escribas nombres de personas en ningún campo.`;
 
 export const sceneAsk =
-  (ask: Ask, model: string): SceneAsk =>
+  (ask: Ask, model: string): ActAsk<Scene> =>
   async (acts) =>
     (
       await ask<{ scenes: (Scene & { id: number })[] }>({
@@ -154,12 +158,6 @@ export const sceneAsk =
       })
     ).scenes;
 
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ");
 const shiftOf = (hour: number) => SHIFTS[Math.floor(hour / 6)]!;
 
 /**
@@ -168,7 +166,7 @@ const shiftOf = (hour: number) => SHIFTS[Math.floor(hour / 6)]!;
  * an empty place, though a model says they worked.
  */
 export function backed(scene: Scene, notes: Note[]): Scene {
-  const text = plain(notes.map((n) => `${n.title} ${n.text}`).join(" "));
+  const text = wordsOf(notes);
   const said = scene.when !== null && text.includes(plain(scene.when).trim());
   const hour =
     said && scene.hour !== null && scene.hour >= 0 && scene.hour < 24
@@ -183,19 +181,15 @@ export function backed(scene: Scene, notes: Note[]): Scene {
     victims: scene.victims.map((v) => ({
       ...v,
       age:
-        v.age !== null && v.age < 110 && ` ${text} `.includes(` ${v.age} `)
+        v.age !== null && v.age < 110 && text.includes(` ${v.age} `)
           ? v.age
           : null,
     })),
   };
 }
 
-/** `stories` is how many the act had when it was read; null is not read. */
 const TABLES = `
-CREATE TABLE IF NOT EXISTS scenes (
-  act_id INTEGER PRIMARY KEY,
-  tries INTEGER NOT NULL DEFAULT 0,
-  stories INTEGER,
+CREATE TABLE IF NOT EXISTS scenes (${READ_COLUMNS},
   said TEXT,
   hour INTEGER,
   shift TEXT,
@@ -214,115 +208,20 @@ CREATE INDEX IF NOT EXISTS victims_act ON victims (act_id);
 
 export const createSceneTables = (db: Database) => db.exec(TABLES);
 
-/** The crimes against people, for an SQL `IN`. */
-export const SCENE_CRIMES =
-  "'homicidio', 'sicariato', 'extorsion', 'ataque_armado', 'secuestro'";
+/** Who the victims of a violent act were, when and where. */
+export const SCENES: ActRead<Scene> = {
+  table: "scenes",
+  // An hour stands in the first lines, so a long story is cut.
+  letters: 3500,
+  store(db, act, answer) {
+    const s = backed(answer, act.notes);
+    db.query(
+      `UPDATE scenes SET said = ?2, hour = ?3, shift = ?4, setting = ?5, doing = ?6
+       WHERE act_id = ?1`,
+    ).run(act.id, s.when, s.hour, s.shift, s.setting, s.doing);
 
-/** An hour stands in the first lines, so a long story is cut. */
-const LETTERS = 3500;
-const STORIES = 2;
-const PER_CALL = 6;
-const TRIES = 3;
-
-/**
- * The crimes against people without a scene, the deaths first. An act read
- * from its only story is read again once the press has told more.
- */
-const WAITING = `SELECT acts.id, acts.summary FROM acts LEFT JOIN scenes ON act_id = acts.id
-  WHERE crime IN (${SCENE_CRIMES})
-  AND (act_id IS NULL OR (scenes.stories IS NULL AND tries < ${TRIES})
-    OR (scenes.stories = 1 AND acts.stories > 2 AND tries < ${2 * TRIES}))
-  ORDER BY crime IN ('homicidio', 'sicariato') DESC, acts.date DESC, acts.id LIMIT ?`;
-
-/** Reads who the victims of each violent act were, when and where. */
-export class SceneReader {
-  constructor(
-    private readonly db: Database,
-    private readonly ask: SceneAsk,
-    private readonly log: (line: string) => void = () => {},
-  ) {
-    createSceneTables(db);
-  }
-
-  /** Reads the next acts that wait. Returns how many it settled. */
-  async round(calls = 8): Promise<number> {
-    const waiting = this.db
-      .query<{ id: number; summary: string }, [number]>(WAITING)
-      .all(calls * PER_CALL)
-      .map((act) => this.told(act));
-    const batches = Array.from(
-      { length: Math.ceil(waiting.length / PER_CALL) },
-      (_, i) => waiting.slice(i * PER_CALL, (i + 1) * PER_CALL),
-    );
-
-    let done = 0;
-    let spent: OutOfQuota | null = null;
-    await Promise.all(
-      batches.map(async (batch) => {
-        try {
-          const scenes = await this.ask(batch);
-          done += this.keep(batch, scenes);
-        } catch (e) {
-          if (e instanceof OutOfQuota) {
-            spent = e;
-            return;
-          }
-          this.keep(batch, []);
-          this.log(`scenes failed: ${(e as Error).message}`);
-        }
-      }),
-    );
-
-    if (spent) throw spent;
-    return done;
-  }
-
-  /** The act with its longest stories, one of each outlet. */
-  private told(act: { id: number; summary: string }): Told {
-    const rows = this.db
-      .query<Note & { size: number }, [number]>(
-        `SELECT a.id, outlet, published, title, substr(text, 1, ${LETTERS}) text,
-           max(min(length(text), ${LETTERS})) size
-         FROM act_members JOIN incidents i ON i.id = incident_id
-         JOIN articles a ON a.id = i.article_id
-         WHERE act_id = ? GROUP BY outlet ORDER BY size DESC, a.id LIMIT ${STORIES}`,
-      )
-      .all(act.id);
-    return { ...act, notes: rows.map(({ size: _size, ...note }) => note) };
-  }
-
-  /** An act the model gave no answer for counts a try. */
-  private keep(batch: Told[], scenes: (Scene & { id: number })[]): number {
-    const answers = new Map(scenes.map((s) => [s.id, s]));
-
-    const tried = this.db.query(
-      `INSERT INTO scenes (act_id, tries) VALUES (?, 1)
-       ON CONFLICT DO UPDATE SET tries = tries + 1`,
-    );
-    const read = this.db.query(
-      `UPDATE scenes SET stories = (SELECT stories FROM acts WHERE id = ?1),
-         said = ?2, hour = ?3, shift = ?4, setting = ?5, doing = ?6 WHERE act_id = ?1`,
-    );
-    const clear = this.db.query("DELETE FROM victims WHERE act_id = ?");
-    const add = this.db.query("INSERT INTO victims VALUES (?, ?, ?, ?, ?)");
-
-    let done = 0;
-    this.db
-      .transaction(() => {
-        for (const act of batch) {
-          tried.run(act.id);
-          const answer = answers.get(act.id);
-          if (!answer) continue;
-
-          const s = backed(answer, act.notes);
-          read.run(act.id, s.when, s.hour, s.shift, s.setting, s.doing);
-          clear.run(act.id);
-          for (const v of s.victims)
-            add.run(act.id, v.harm, v.sex, v.age, v.trade);
-          done += 1;
-        }
-      })
-      .immediate();
-    return done;
-  }
-}
+    db.query("DELETE FROM victims WHERE act_id = ?").run(act.id);
+    const add = db.query("INSERT INTO victims VALUES (?, ?, ?, ?, ?)");
+    for (const v of s.victims) add.run(act.id, v.harm, v.sex, v.age, v.trade);
+  },
+};

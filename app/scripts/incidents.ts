@@ -4,7 +4,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
+import { ActReader } from "../src/news/act-reader.ts";
 import { buildActs, describeAgain } from "../src/news/acts.ts";
+import { attackAsk, ATTACKS } from "../src/news/attacks.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
 import {
@@ -15,7 +17,7 @@ import {
 } from "../src/news/provider.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
-import { SceneReader, sceneAsk } from "../src/news/scenes.ts";
+import { sceneAsk, SCENES } from "../src/news/scenes.ts";
 import {
   MASSACRES,
   modelPairJudge,
@@ -173,20 +175,21 @@ async function recall(): Promise<number> {
   }
 }
 
-const scenes = new SceneReader(db, sceneAsk(ask, models.plain), log);
+const scenes = new ActReader(db, SCENES, sceneAsk(ask, models.plain), log);
+const attacks = new ActReader(db, ATTACKS, attackAsk(ask, models.plain), log);
 
-/** Reads who the victims of the violent acts were, when and where. */
+/** Reads the violent acts closer: the victims first, then the attackers. */
 async function describe() {
   for (;;) {
     let wait = IDLE;
     try {
-      const read = await scenes.round();
-      if (read) {
-        log(`${read} scenes read; ${budget}`);
-        continue;
-      }
+      const seen = await scenes.round();
+      if (seen) log(`${seen} scenes read; ${budget}`);
+      const told = await attacks.round();
+      if (told) log(`${told} attacks read; ${budget}`);
+      if (seen + told) continue;
     } catch (e) {
-      log(`scenes stopped: ${(e as Error).message.slice(-200)}`);
+      log(`closer reading stopped: ${(e as Error).message.slice(-200)}`);
       wait = Math.max(budget.nextFree() - Date.now(), 60_000);
     }
     await Bun.sleep(wait);
