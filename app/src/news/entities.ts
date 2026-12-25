@@ -23,9 +23,14 @@ export function decodeEntities(s: string): string {
 
 /**
  * The body as text in the charset its Content-Type names. Exitosa serves its
- * articles in ISO-8859-1, which a UTF-8 read turns into replacement marks.
+ * articles in ISO-8859-1, which a UTF-8 read turns into replacement marks. A
+ * sitemap served as a .gz file arrives still compressed.
  */
-export function decodeBody(bytes: ArrayBuffer, contentType: string | null) {
+export function decodeBody(body: ArrayBuffer, contentType: string | null) {
+  const [first, second] = new Uint8Array(body);
+  const gzipped = first === 0x1f && second === 0x8b;
+  const bytes = gzipped ? Bun.gunzipSync(new Uint8Array(body)) : body;
+
   const charset = /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1];
   try {
     return new TextDecoder(charset ?? "utf-8").decode(bytes);

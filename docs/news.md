@@ -27,9 +27,13 @@ again on every pass.
 
 Sports, entertainment, world and opinion sections are never fetched. A WordPress
 outlet can also name the ids of sections to leave out, such as legal notices, or
-the only ones to read. Ahora and Diario Hechicera need the second: intruders
-publish casino advertising on both sites, in new sections every week.
-`/wp-json/wp/v2/categories` on its site lists them.
+the only ones to read. `/wp-json/wp/v2/categories` on its site lists them.
+
+Intruders publish casino advertising on some WordPress outlets. On Ahora and
+Diario Hechicera they open new sections, so the collector reads only the news
+ones. On Cutivalú they used one account, which the collector leaves out. On
+every WordPress outlet a story that is not in Spanish is never stored. A story
+the outlet files outside its news sections is lost with the advertising.
 
 A page that fails is tried three times, then up to three more times a day apart.
 
@@ -38,26 +42,31 @@ A page that fails is tried three times, then up to three more times a day apart.
 National papers tell few crimes of the smaller departments, so these have an
 outlet of their own:
 
-| Department | Outlets                                                     |
-| ---------- | ----------------------------------------------------------- |
-| Amazonas   | Reina de la Selva                                           |
-| Áncash     | Huaraz Noticias (the highlands), Diario de Chimbote         |
-| Arequipa   | El Pueblo, El Búho                                          |
-| Ayacucho   | Jornada                                                     |
-| Cajamarca  | Radio Marañón (Jaén)                                        |
-| Cusco      | La Última, Diario del Cusco, El Tiempo de Cusco             |
-| Huánuco    | Tu Diario                                                   |
-| Ica        | La Opinión                                                  |
-| Junín      | Primicia, which also covers Huancavelica, Huánuco and Pasco |
-| Loreto     | La Región                                                   |
-| Moquegua   | Prensa Regional                                             |
-| Pasco      | Pasco 4380                                                  |
-| San Martín | Voces, Televisión Tarapoto, VIA Televisión                  |
-| Tumbes     | Hechicera, and Diario Hechicera for its site until 2026     |
-| Ucayali    | Gaceta Ucayalina, Ahora                                     |
+| Department    | Outlets                                                     |
+| ------------- | ----------------------------------------------------------- |
+| Amazonas      | Reina de la Selva                                           |
+| Áncash        | Huaraz Noticias (the highlands), Diario de Chimbote         |
+| Apurímac      | Expresión, Radio Titanka (Andahuaylas)                      |
+| Arequipa      | El Pueblo, El Búho                                          |
+| Ayacucho      | Jornada                                                     |
+| Cajamarca     | Radio Marañón (Jaén)                                        |
+| Cusco         | La Última, Diario del Cusco, El Tiempo de Cusco             |
+| Huánuco       | Tu Diario                                                   |
+| Ica           | La Opinión                                                  |
+| Junín         | Primicia, which also covers Huancavelica, Huánuco and Pasco |
+| Lambayeque    | Chiclayo en Línea, La Industria de Chiclayo                 |
+| Loreto        | La Región                                                   |
+| Madre de Dios | Radio Madre de Dios                                         |
+| Moquegua      | Prensa Regional                                             |
+| Pasco         | Pasco 4380                                                  |
+| San Martín    | Voces, Televisión Tarapoto, VIA Televisión                  |
+| Tumbes        | Hechicera, and Diario Hechicera for its site until 2026     |
+| Ucayali       | Gaceta Ucayalina, Ahora                                     |
 
-Apurímac, Lambayeque and Madre de Dios have no local outlet that lists its older
-stories for a program.
+The courts of Cajamarca, Huánuco, La Libertad and Piura publish their sentences
+on gob.pe. The city of Cajamarca has no other local source, and Huancavelica has
+only Primicia. La Industria de Chiclayo lists only what its front page shows,
+and Radio Titanka serves no story from before October 2026.
 
 ### Stories an outlet no longer lists
 
@@ -65,11 +74,11 @@ Some outlets list only their last stories, or only part of a busy day. When no
 listed story is pending, the collector goes further back, newest first. The text
 always comes from the outlet itself.
 
-| Route               | Outlets                                                     |
-| ------------------- | ----------------------------------------------------------- |
-| Story number        | Andina, El Peruano, América Noticias, Canal N, Panamericana |
-| The outlet's search | Trome and Ojo                                               |
-| The Wayback Machine | La República                                                |
+| Route               | Outlets                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| Story number        | Andina, El Peruano, América Noticias, Canal N, Panamericana, Radio Titanka |
+| The outlet's search | Trome and Ojo                                                              |
+| The Wayback Machine | La República                                                               |
 
 - **Story number.** The outlet finds a story by its number, so the collector
   asks for every number since January 2025, 1,000 in a pass. A number that gives
@@ -85,6 +94,8 @@ always comes from the outlet itself.
 
 Panamericana's pages declare wrong dates, so the collector takes the date the
 page shows. A story that shows none takes the date of the number before it.
+Radio Titanka declares only when a story last changed, and La Industria de
+Chiclayo gives the time in the address, so the collector takes those.
 
 El Comercio and Correo have the same search as Trome, but ask programs not to
 use it. The collector reads only their day archive and their sitemap. The older

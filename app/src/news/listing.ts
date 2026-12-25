@@ -93,7 +93,7 @@ export function listedStories(
     if (OFF_TOPIC.test(u.pathname)) continue;
     // A story's slug is a sentence; section and tag pages have short ones.
     const slug = u.pathname
-      .replace(/(\/\d+)?\/?$/, "")
+      .replace(/(\/\d+(\.html)?)?\/?$/, "")
       .split("/")
       .pop()!;
     if (slug.split("-").length < 4) continue;
@@ -113,6 +113,27 @@ type WpPost = {
   content: { rendered: string };
 };
 
+const SPANISH = new Set(
+  "de la el los las en del por para con que un una al y se su es lo como más fue".split(
+    " ",
+  ),
+);
+
+/**
+ * Whether a text is long enough to tell its language and is not Spanish. These
+ * words are a quarter or more of a Spanish story and under a tenth of others.
+ */
+function foreign(text: string): boolean {
+  const words =
+    text
+      .slice(0, 1500)
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? [];
+  const spanish = words.filter((word) => SPANISH.has(word)).length;
+  return words.length >= 30 && spanish / words.length < 0.1;
+}
+
+/** Intruders publish advertising in other languages on local outlets. */
 export function wordpressStories(json: string): Story[] {
   return (JSON.parse(json) as WpPost[])
     .filter((p) => !OFF_TOPIC.test(new URL(p.link).pathname))
@@ -121,7 +142,8 @@ export function wordpressStories(json: string): Story[] {
       title: htmlToText(p.title.rendered),
       published: limaDate(p.date),
       text: htmlToText(p.content.rendered),
-    }));
+    }))
+    .filter((story) => !foreign(story.text));
 }
 
 /** The day's news in gob.pe's search, which answers with links in HTML. */
