@@ -10,6 +10,7 @@ import { loadPlaces } from "../src/news/places.ts";
 import { connect, MODEL_OPTIONS, readerFor } from "../src/news/provider.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
+import { SceneReader, sceneAsk } from "../src/news/scenes.ts";
 import {
   modelPairJudge,
   NEAR,
@@ -135,6 +136,26 @@ async function follow(): Promise<number> {
   }
 }
 
+const scenes = new SceneReader(db, sceneAsk(ask, models.plain), log);
+
+/** Reads who the victims of the violent acts were, when and where. */
+async function describe() {
+  for (;;) {
+    let wait = IDLE;
+    try {
+      const read = await scenes.round();
+      if (read) {
+        log(`${read} scenes read; ${budget}`);
+        continue;
+      }
+    } catch (e) {
+      log(`scenes stopped: ${(e as Error).message.slice(-200)}`);
+      wait = Math.max(budget.nextFree() - Date.now(), 60_000);
+    }
+    await Bun.sleep(wait);
+  }
+}
+
 const reading = Promise.all(
   Array.from({ length: Number(opts.parallel) }, work),
 );
@@ -142,5 +163,6 @@ if (opts.batches) {
   await reading;
   while (await follow());
 } else {
+  if (places) void describe();
   for (;;) if (!(await follow())) await Bun.sleep(IDLE);
 }

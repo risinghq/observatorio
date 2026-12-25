@@ -6,6 +6,7 @@ import { addColumns } from "./columns.ts";
 import { crimeTime, describeCrime, type Telling } from "./crime.ts";
 import type { Named, Places } from "./places.ts";
 import { joinSameWords } from "./same-words.ts";
+import { createSceneTables } from "./scenes.ts";
 
 // What the pages read of an act. cases.ts says which stories tell it.
 
@@ -56,6 +57,7 @@ export function createActTables(db: Database) {
     told: "TEXT",
     arms: "TEXT",
   });
+  createSceneTables(db);
   createGroupTables(db);
   addColumns(db, "act_groups", { backing: "TEXT" });
   createCaseTables(db);
