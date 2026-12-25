@@ -124,6 +124,8 @@ export function nameGroups(db: Database) {
 /**
  * Puts each group under those whose whole name its own name holds. A gang is
  * told of more than what splits from it, so a name with fewer acts heads none.
+ * Nor does a nickname such as "Los Malditos", which unrelated bands take: more
+ * groups carry it than acts are told of it alone.
  */
 function relateNames(db: Database) {
   const groups = db
@@ -137,12 +139,18 @@ function relateNames(db: Database) {
   const add = db.query(
     "INSERT OR IGNORE INTO group_families (head_id, member_id) VALUES (?, ?)",
   );
-  db.exec("DELETE FROM group_families");
+  const carriers = new Map<(typeof groups)[number], Set<number>>();
   for (const { key, id, acts } of groups)
     for (const name of namesWithin(key)) {
       const head = byKey.get(name);
-      if (head && head.acts > acts) add.run(head.id, id);
+      if (!head || head.acts <= acts) continue;
+      carriers.set(head, (carriers.get(head) ?? new Set()).add(id));
     }
+
+  db.exec("DELETE FROM group_families");
+  for (const [head, members] of carriers)
+    if (head.acts > members.size)
+      for (const member of members) add.run(head.id, member);
 }
 
 type Link = { act: number; group: number; role: string; outlet: string };
