@@ -65,16 +65,19 @@ test("only attacks on transport are asked, and only names the story holds stay",
     text: "Balean la bodega Etusa.",
     target: "comercio",
   });
+  addAttack(db, { id: 4, date, text: "Balean un bus de «Sol de Oro»." });
 
   const ask = naming({
     1: ["Etusa S.A.", "ETUSA"],
     2: ["Etusa"],
     3: ["Etusa"],
+    4: ["Transportes Sol de Oro S.A."],
   });
-  expect(await new ActReader(db, COMPANIES, ask).round()).toBe(2);
+  expect(await new ActReader(db, COMPANIES, ask).round()).toBe(3);
 
   expect(db.query("SELECT act_id, company FROM act_companies").all()).toEqual([
     { act_id: 1, company: "etusa" },
+    { act_id: 4, company: "soloro" },
   ]);
 });
 

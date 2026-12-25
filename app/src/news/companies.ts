@@ -69,11 +69,19 @@ export function companyKey(name: string): string {
     .replace(/([a-z])\1/g, "$1");
 }
 
+/** A name without the loose words around it: "Transportes Sol de Oro S.A.". */
+function coreOf(name: string): string {
+  const words = plain(name).trim().split(" ");
+  const first = words.findIndex((word) => !LOOSE.has(word));
+  const last = words.findLastIndex((word) => !LOOSE.has(word));
+  return (first < 0 ? words : words.slice(first, last + 1)).join(" ");
+}
+
 /** The names its stories hold, each company once. */
 function backed({ companies }: Attacked, notes: Note[]): Map<string, string> {
   const text = wordsOf(notes);
   const said = companies.filter(
-    (name) => companyKey(name) && text.includes(` ${plain(name).trim()} `),
+    (name) => companyKey(name) && text.includes(` ${coreOf(name)} `),
   );
   return new Map(said.map((name) => [companyKey(name), name.trim()]));
 }
