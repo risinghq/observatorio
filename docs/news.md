@@ -300,6 +300,61 @@ killing, kidnapping, armed attacks, terrorism, trafficking, illegal mining and
 logging, smuggling and laundering; a robbery or a homicide with firearms or
 explosives; and any act with a named group. The rest stays searchable.
 
+## Victims, hours and kinds of place
+
+`app/src/news/scenes.ts` reads each homicide, contract killing, extortion, armed
+attack and kidnapping a second time, once its act is built. From the act's two
+longest stories a model says the hour, the kind of place, what the victims were
+doing, and each victim's harm, sex, age and trade. It writes no names. The
+killings go first, then the newest acts.
+
+A time stays only when its words are in the story, and an age only when the
+number is. What the story does not say is empty, and the site says how many acts
+that is. An act read from one story is read again when more arrive.
+
+SWE-2 and Terra read the same 90 acts and gave the same answer in these shares:
+
+| What            | Same answer |
+| --------------- | ----------- |
+| Part of the day | 85%         |
+| Ages            | 86%         |
+| Trades          | 83%         |
+| Deaths          | 89%         |
+| Kind of place   | 70%         |
+| What they did   | 57%         |
+
+No person has checked an answer key, so this says how far two models agree and
+not how often they are right. The site does not show what the victims did.
+
+## Where the next ones are likeliest
+
+Each rule named 20 of the country's districts for each past month, knowing only
+what was known before it. The table says what share of that month's cases fell
+in them. "Best possible" names the 20 that turned out to have most.
+
+| Rule                   | Police extortion | Violent acts in the news | Killings in the news |
+| ---------------------- | ---------------- | ------------------------ | -------------------- |
+| Months, cases          | 47, 91,502       | 14, 3,125                | 14, 1,483            |
+| Most people            | 40.3%            | 42.5%                    | 40.1%                |
+| Most acts in 3 months  | 47.4%            | 44.7%                    | 39.9%                |
+| Most acts in 12 months | 47.7%            | 47.0%                    | 42.2%                |
+| Linear model           | 47.3%            | 47.3%                    | 41.7%                |
+| Boosted trees          | 47.5%            | 47.2%                    | 41.9%                |
+| Best possible          | 49.5%            | 54.8%                    | 57.6%                |
+
+The models saw the counts of several past periods, the neighbours' counts, the
+population and the police reports. They do no better than the count of 12
+months, so the site uses the count, which an analyst can check by hand.
+
+An attack makes another in the same area a little likelier for three days: 1.12
+times for killings and 1.22 for transport, against 400 shuffles of the dates.
+That is too weak to name a place.
+
+The count follows the press, so a district the press ignores looks calm. The
+same happens with police reports: in a simulation of Bogotá with uneven
+reporting, a model found a fifth of one district's true hot spots and too many
+in another ([Akpinar et al., 2021](https://arxiv.org/abs/2102.00128)).
+
 ## Running it
 
 The host runs it as the service `observatorio-incidents`. It spends

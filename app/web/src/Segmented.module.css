@@ -1,5 +1,6 @@
 .segmented {
   display: flex;
+  flex-wrap: wrap;
   width: fit-content;
   min-inline-size: 0;
   margin: 0;
@@ -15,6 +16,7 @@
   border-radius: 2px;
   background: none;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 
 .option:hover {

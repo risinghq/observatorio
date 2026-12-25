@@ -13,6 +13,7 @@ import { Explore } from "./explore/Explore.tsx";
 import { Link } from "./Link.tsx";
 import { Menu } from "./Menu.tsx";
 import { NextPage } from "./next/NextPage.tsx";
+import { PatternsPage } from "./patterns/PatternsPage.tsx";
 import { PlacesContext } from "./places.ts";
 import {
   GoContext,
@@ -86,6 +87,15 @@ export function App({
                 <Link to={{ page: "explorar" }} onFollow={close}>
                   Todos los hechos
                 </Link>
+                <Link
+                  to={{ page: "victimas", query: { days: "365" } }}
+                  onFollow={close}
+                >
+                  Víctimas y horas
+                </Link>
+                <Link to={{ page: "donde" }} onFollow={close}>
+                  Dónde puede repetirse
+                </Link>
                 <Link to={{ page: "mapa" }} onFollow={close}>
                   Denuncias oficiales
                 </Link>
@@ -134,6 +144,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <Brief query={query} />;
     case "donde":
       return <NextPage query={query} />;
+    case "victimas":
+      return <PatternsPage query={query} />;
     case "cobertura":
       return <CoveragePage place={query.place} />;
     case "hechos":

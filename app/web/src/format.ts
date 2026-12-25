@@ -3,8 +3,11 @@ import {
   BACKING_NAMES,
   CRIME_NAMES,
   OUTCOME_NAMES,
+  SETTING_NAMES,
+  SHIFT_NAMES,
   STATE_NAMES,
   TARGET_NAMES,
+  TRADE_NAMES,
 } from "../../src/news/labels.ts";
 import type { Act, Count } from "./api.ts";
 
@@ -58,6 +61,9 @@ export const crimeName = (code: string): string => named(CRIME_NAMES, code);
 export const armsName = (code: string): string => named(ARMS_NAMES, code);
 export const backingName = (code: string): string => named(BACKING_NAMES, code);
 export const targetName = (code: string): string => named(TARGET_NAMES, code);
+export const tradeName = (code: string): string => named(TRADE_NAMES, code);
+export const shiftName = (code: string): string => named(SHIFT_NAMES, code);
+export const settingName = (code: string): string => named(SETTING_NAMES, code);
 export const outcomeName = (code: string): string => named(OUTCOME_NAMES, code);
 /** Takes a state or an act's outcome: one that is not a state leaves it open. */
 export const stateName = (code: string): string =>

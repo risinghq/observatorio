@@ -36,6 +36,7 @@ import { alike, groupKey, namingSentence } from "./group-names.ts";
 import { deathsByPlace } from "./deaths.ts";
 import { nextPlaces } from "./next.ts";
 import type { PageStore } from "./pages.ts";
+import { findPatterns } from "./patterns.ts";
 import { backingCounts, groupRelations } from "./relations.ts";
 import { similarActs } from "./similar.ts";
 
@@ -185,6 +186,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   api.get("/acts/brief", (c) => c.json({ acts: briefActs(db, c.req.query()) }));
 
   api.get("/acts/next", (c) => c.json(nextPlaces(db, c.req.query())));
+
+  api.get("/acts/patterns", (c) => c.json(findPatterns(db, c.req.query())));
 
   api.get("/acts/deaths", (c) => {
     const year = c.req.query("year") ?? "";

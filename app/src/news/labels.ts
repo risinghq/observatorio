@@ -8,6 +8,49 @@ import type {
   ROLES,
   TARGETS,
 } from "./incidents.ts";
+import type { SETTINGS, SHIFTS, TRADES } from "./scenes.ts";
+
+export const TRADE_NAMES: Record<(typeof TRADES)[number], string> = {
+  chofer: "Chofer de transporte",
+  mototaxista: "Mototaxista",
+  taxista: "Taxista",
+  cobrador: "Cobrador de transporte",
+  comerciante: "Comerciante",
+  empresario: "Empresario",
+  construccion: "Trabajador de construcción",
+  minero: "Minero",
+  agricultor: "Agricultor",
+  vigilante: "Vigilante",
+  policia: "Policía",
+  autoridad: "Autoridad o funcionario",
+  dirigente: "Dirigente",
+  abogado: "Abogado",
+  docente: "Docente",
+  estudiante: "Estudiante",
+  artista: "Artista",
+  empleado: "Otro empleado",
+  otro: "Otro oficio",
+};
+
+export const SHIFT_NAMES: Record<(typeof SHIFTS)[number], string> = {
+  madrugada: "Madrugada",
+  mañana: "Mañana",
+  tarde: "Tarde",
+  noche: "Noche",
+};
+
+export const SETTING_NAMES: Record<(typeof SETTINGS)[number], string> = {
+  "via publica": "En la calle, a pie",
+  vehiculo: "En un vehículo",
+  paradero: "Paradero o terminal",
+  negocio: "Negocio, mercado u oficina",
+  "bar o restaurante": "Bar, restaurante o discoteca",
+  vivienda: "Vivienda",
+  obra: "Obra de construcción",
+  colegio: "Colegio",
+  campo: "Campo o descampado",
+  otro: "Otro lugar",
+};
 
 export const TARGET_NAMES: Record<(typeof TARGETS)[number], string> = {
   transporte: "Transporte",

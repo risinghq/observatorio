@@ -111,6 +111,12 @@ export function actFilter(q: ActQuery): Filter {
     );
   if (q.crime) add("acts.crime = ?", q.crime);
   if (q.target) add("acts.target = ?", q.target);
+  if (q.trade)
+    add("acts.id IN (SELECT act_id FROM victims WHERE trade = ?)", q.trade);
+  if (q.shift)
+    add("acts.id IN (SELECT act_id FROM scenes WHERE shift = ?)", q.shift);
+  if (q.setting)
+    add("acts.id IN (SELECT act_id FROM scenes WHERE setting = ?)", q.setting);
   if (q.state) add(`${STATE} = ?`, q.state);
   if (q.place && /^\d+$/.test(q.place))
     add("acts.ubigeo GLOB ?", `${q.place}*`);

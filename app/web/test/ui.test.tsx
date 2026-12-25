@@ -218,8 +218,11 @@ const ANSWERS: [RegExp, unknown][] = [
           last: "2026-11-20",
           crime: { name: "extorsion", acts: 12 },
           group: null,
+          shift: null,
+          trade: null,
         },
       ],
+      areas: [["130102", 12]],
       unplaced: 3,
       districts: 11,
       check: { found: 20, acts: 50, named: 3 },
@@ -684,7 +687,7 @@ describe("web ui", () => {
     await page.getByText("El Porvenir", { exact: true }).click();
     await until(() =>
       expect(window.location.search).toBe(
-        "?crime=extorsion&place=130102&days=90",
+        "?crime=extorsion&place=130102&days=365",
       ),
     );
   });
