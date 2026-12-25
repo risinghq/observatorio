@@ -17,6 +17,7 @@ import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import { SceneReader, sceneAsk } from "../src/news/scenes.ts";
 import {
+  MASSACRES,
   modelPairJudge,
   NEAR,
   PairMatcher,
@@ -112,12 +113,15 @@ const neighbours = new PairMatcher(
   log,
 );
 const checker = checkerFor(opts) ?? { ask, models, budget };
-const recalls = new PairMatcher(
-  db,
-  RECALLED,
-  modelPairJudge(checker.ask, checker.models.match, RECALLED),
-  log,
-);
+const [recalls, massacres] = [RECALLED, MASSACRES].map(
+  (kind) =>
+    new PairMatcher(
+      db,
+      kind,
+      modelPairJudge(checker.ask, checker.models.match, kind),
+      log,
+    ),
+) as [PairMatcher, PairMatcher];
 
 if (places)
   // One transaction, so the site never shows a half-built file.
@@ -150,7 +154,8 @@ async function follow(): Promise<number> {
 }
 
 /**
- * Joins the killings told again without their day. It stands apart from
+ * Joins the killings told again without their day, and the massacres told
+ * again with another. It stands apart from
  * `follow` because the checker has a quota of its own.
  */
 async function recall(): Promise<number> {
@@ -159,7 +164,9 @@ async function recall(): Promise<number> {
     const pairs = await recalls.round();
     if (pairs)
       log(`${pairs} pairs of recalled killings compared; ${checker.budget}`);
-    return pairs;
+    const many = await massacres.round();
+    if (many) log(`${many} pairs of massacres compared; ${checker.budget}`);
+    return pairs + many;
   } catch (e) {
     log(`recalled killings wait: ${(e as Error).message.slice(-200)}`);
     return 0;
