@@ -229,6 +229,7 @@ export const SOURCES: Source[] = [
   wp("Los Andes", "losandes.com.pe"),
   wp("El Pueblo", "diarioelpueblo.com.pe", { without: [59] }),
   wp("Sol TV", "soltvperu.com"),
+  wp("Ozono Televisión", "ozonotv.com", { without: [47, 48, 366] }),
   wp("Macronorte", "macronorte.pe"),
   wp("Altavoz", "altavoz.pe"),
   wp("Cutivalú", "www.cutivalu.pe", { withoutAuthors: [31] }),

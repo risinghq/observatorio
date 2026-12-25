@@ -223,6 +223,14 @@ counts only.
 | Chachapoyas Online      | Its sitemap                             | Most of its crime news is from Lima and abroad.                                         |
 | Pregón (Apurímac)       | Story pages and RSS                     | It reuses its story numbers and lists only the last ones.                               |
 | Chaski (Apurímac)       | Home page                               | It shows its stories only to a browser. So does Huachos (Huancavelica).                 |
+| Facebook pages          | Searches for posts about local crimes   | Meta's terms ban automated collection without its permission. See below.                |
+
+Much of the local crime news of Huancavelica and Cajamarca is only on Facebook.
+On 2026-12-25 posts there told crimes the file did not have. Do not collect it
+with a signed-in browser: Meta can close the account. The permitted route is the
+[Meta Content Library](https://developers.facebook.com/docs/content-library-and-api/get-access),
+for academic and non-profit research institutions that apply. A Facebook page is
+still a good way to find an outlet's own site, as with Ozono Televisión.
 
 ## Open questions
 
