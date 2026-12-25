@@ -104,7 +104,7 @@ crimes and places both sources have, and calls its own count by month what the
 press tells.
 
 `next` names the districts where more of the same is likeliest: those with most
-acts in the last 12 months, under the filters in force. `app/src/news/next.ts`
+acts in the last 180 days, under the filters in force. `app/src/news/next.ts`
 holds the rule, and [news.md](news.md#where-the-next-ones-are-likeliest) the
 models it was tried against. Each answer also tries the rule on the three months
 just passed and says how many acts of the following month it would have placed.

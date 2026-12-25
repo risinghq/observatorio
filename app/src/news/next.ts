@@ -2,7 +2,7 @@ import type { Database, SQLQueryBindings } from "bun:sqlite";
 
 import { ACCUSED, actFilter, dayAgo, type ActQuery } from "./acts-query.ts";
 
-const BASE = 365;
+const BASE = 180;
 const RECENT = 30;
 const AHEAD = 30;
 /** The months just passed that the ranking is tried on. */
@@ -42,7 +42,7 @@ export type Next = {
 
 /**
  * The districts where more of the same is likeliest: those with most acts in
- * the last year. On past months this found more of the next one than 90 days
+ * the last six months. On past months this found more of the next one than 90 days
  * did, and as much as the models tried (docs/news.md). The period asked for
  * does not count.
  */
