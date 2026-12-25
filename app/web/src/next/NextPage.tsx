@@ -43,7 +43,7 @@ export function NextPage({ query }: { query: Query }) {
     .join(", ");
   const acts = (ubigeo: string) => ({
     page: "explorar" as const,
-    query: { ...filters, place: ubigeo, days: "365" },
+    query: { ...filters, place: ubigeo, days: "180" },
   });
   const change = (values: Query) =>
     go({ page: "donde", query: withFilters(query, values) });
@@ -54,7 +54,7 @@ export function NextPage({ query }: { query: Query }) {
         <h1>Dónde puede repetirse</h1>
         {about && <p>{about}</p>}
         <p className="muted">
-          Los distritos con más hechos en los últimos 12 meses, según la prensa.
+          Los distritos con más hechos en los últimos 6 meses, según la prensa.
           Donde la prensa cuenta poco, el mapa sale claro aunque haya violencia:{" "}
           <Link to={{ page: "cobertura", query: { place: place.slice(0, 2) } }}>
             cuánto cubre la prensa
@@ -65,8 +65,7 @@ export function NextPage({ query }: { query: Query }) {
       </header>
       {data.places.length === 0 ? (
         <p className="empty">
-          Ninguna noticia de los últimos 12 meses da el distrito de un hecho
-          así.
+          Ninguna noticia de los últimos 6 meses da el distrito de un hecho así.
         </p>
       ) : (
         <div className={css.columns}>

@@ -687,7 +687,7 @@ describe("web ui", () => {
     await page.getByText("El Porvenir", { exact: true }).click();
     await until(() =>
       expect(window.location.search).toBe(
-        "?crime=extorsion&place=130102&days=365",
+        "?crime=extorsion&place=130102&days=180",
       ),
     );
   });

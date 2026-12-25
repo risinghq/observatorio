@@ -83,7 +83,7 @@ export function NextMap({
         <p>
           {hovered
             ? `${areaName(places, hovered.ubigeo)}: ${plural(acts.get(hovered.ubigeo) ?? 0, "hecho", "hechos")}`
-            : "Hechos en 12 meses, por distrito"}
+            : "Hechos en 6 meses, por distrito"}
         </p>
         <HeatLegend cuts={cuts} />
       </figcaption>

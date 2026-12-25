@@ -337,14 +337,29 @@ in them. "Best possible" names the 20 that turned out to have most.
 | Months, cases          | 47, 91,502       | 14, 3,125                | 14, 1,483            |
 | Most people            | 40.3%            | 42.5%                    | 40.1%                |
 | Most acts in 3 months  | 47.4%            | 44.7%                    | 39.9%                |
+| Most acts in 6 months  | 47.5%            | 47.5%                    | 41.1%                |
 | Most acts in 12 months | 47.7%            | 47.0%                    | 42.2%                |
 | Linear model           | 47.3%            | 47.3%                    | 41.7%                |
 | Boosted trees          | 47.5%            | 47.2%                    | 41.9%                |
 | Best possible          | 49.5%            | 54.8%                    | 57.6%                |
 
 The models saw the counts of several past periods, the neighbours' counts, the
-population and the police reports. They do no better than the count of 12
-months, so the site uses the count, which an analyst can check by hand.
+population and the police reports. They do no better than a plain count, so the
+site uses the count, which an analyst can check by hand.
+
+How far back to count was tried again on the news alone, over 11 months. The
+table says what share of the next 30 days' cases fell in the 10 districts named:
+
+| Crime            | Cases | 90 days | 180 days | 365 days |
+| ---------------- | ----- | ------- | -------- | -------- |
+| Extortion        | 1,404 | 36.3%   | 36.8%    | 34.2%    |
+| Homicide         | 916   | 26.0%   | 26.1%    | 27.4%    |
+| Contract killing | 379   | 25.1%   | 30.6%    | 32.5%    |
+| Armed attack     | 325   | 25.8%   | 27.7%    | 25.5%    |
+| Robbery          | 1,925 | 23.5%   | 25.5%    | 24.8%    |
+
+The site counts 180 days: the best for three of the five, and never worse than
+90 days.
 
 An attack makes another in the same area a little likelier for three days: 1.12
 times for killings and 1.22 for transport, against 400 shuffles of the dates.
