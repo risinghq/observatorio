@@ -2,6 +2,7 @@ import type { Database, SQLQueryBindings } from "bun:sqlite";
 
 import { VIOLENT_CRIMES } from "./act-reader.ts";
 import { actFilter, type ActQuery } from "./acts-query.ts";
+import { type AttackPatterns, findAttackPatterns } from "./attack-patterns.ts";
 import { SHIFTS } from "./scenes.ts";
 
 /** The first age of each band. The last one has no end. */
@@ -33,9 +34,10 @@ export type Patterns = {
   ages: { from: number; men: number; women: number }[];
   /** People killed, and those whose sex or age no story says. */
   dead: { people: number; noSex: number; noAge: number };
+  attacks: AttackPatterns;
 };
 
-/** Who is attacked, at what time of day and in what kind of place. */
+/** Who is attacked, when, in what kind of place, how and why. */
 export function findPatterns(db: Database, q: ActQuery): Patterns {
   const { where, args } = actFilter(q);
   const matching = `SELECT id FROM acts WHERE ${where} AND crime IN (${VIOLENT_CRIMES})`;
@@ -74,6 +76,7 @@ export function findPatterns(db: Database, q: ActQuery): Patterns {
          WHERE act_id IN (${matching}) AND harm = 'muerto' GROUP BY 1, 2`,
       ),
     ),
+    attacks: findAttackPatterns(db, matching, args),
   };
 }
 

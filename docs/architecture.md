@@ -117,6 +117,13 @@ the age and sex of the dead and the kind of place. Each count opens its acts. A
 cell gets a border only when it holds far more acts than its row and column
 explain. `app/src/news/patterns.ts` holds that test.
 
+It also counts the motives, the vehicles and the number of attackers
+([Demands, attackers and motives](news.md#demands-attackers-and-motives)).
+Extortions have no motive there, because theirs is the crime itself. For
+extortions it gives the median amount demanded and the range of the middle half,
+in soles, by how often it is paid. `app/src/news/attack-patterns.ts` holds these
+counts and the filters that open them.
+
 `extortion` sets the extortion cases with explosives beside those with shots, by
 half-year and department
 ([Two ways of extorting](news.md#two-ways-of-extorting)). It always counts from

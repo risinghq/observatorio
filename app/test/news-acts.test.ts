@@ -1211,6 +1211,68 @@ test("the patterns mark the hours when one trade is attacked more", async () => 
   expect(cell.total).toBe(20);
 });
 
+test("each count of motives, vehicles, attackers and demands opens its acts", async () => {
+  const { news, get } = site();
+  const addAct = news.query<{ id: number }, [string]>(
+    `INSERT INTO acts (crime, outcome, date, dated, ubigeo, summary, stories)
+     VALUES (?, 'ataque', '2026-05-01', 1, '130102', '', 1) RETURNING id`,
+  );
+  const attack = (crime: string, told: Record<string, string | number>) => {
+    const { id } = addAct.get(crime)!;
+    news.query("INSERT INTO scenes (act_id, stories) VALUES (?, 1)").run(id);
+    const values = { act_id: id, stories: 1, ...told };
+    const columns = Object.keys(values);
+    news
+      .query(
+        `INSERT INTO attacks (${columns}) VALUES (${columns.map(() => "?")})`,
+      )
+      .run(...Object.values(values));
+  };
+  const demand = (amount: number, currency: string) =>
+    attack("extorsion", {
+      amount,
+      currency,
+      period: "unico",
+      motive: "extorsion",
+    });
+
+  attack("homicidio", { motive: "venganza", vehicle: "moto", attackers: 2 });
+  attack("sicariato", { motive: "venganza", vehicle: "moto", attackers: 5 });
+  attack("homicidio", { motive: "extorsion", vehicle: "auto", attackers: 3 });
+  attack("homicidio", {});
+  for (const amount of [500, 1000, 2000, 90_000]) demand(amount, "soles");
+  demand(7000, "dolares");
+  // A ransom is no extortion.
+  attack("secuestro", { amount: 1, currency: "soles", period: "unico" });
+
+  const query = "todo=1&place=130102&from=2026-05-01&to=2026-05-01";
+  const { attacks } = await get(`/acts/patterns?${query}`);
+  expect(attacks).toEqual({
+    read: 10,
+    readForMotive: 5,
+    motives: [
+      ["venganza", 2],
+      ["extorsion", 1],
+    ],
+    vehicles: [
+      ["moto", 2],
+      ["auto", 1],
+    ],
+    attackers: [
+      ["2", 1],
+      ["3", 2],
+    ],
+    demands: [{ period: "unico", acts: 4, quarters: [500, 1000, 2000] }],
+  });
+
+  const opened = async (filter: string) =>
+    (await get(`/acts/summary?${query}&${filter}`)).total;
+  expect(await opened("motive=extorsion")).toBe(1);
+  expect(await opened("vehicle=moto")).toBe(2);
+  expect(await opened("attackers=3")).toBe(2);
+  expect(await opened("demand=unico")).toBe(4);
+});
+
 test("extortion with explosives is set beside extortion with shots", async () => {
   const { news, get } = site();
   const addAct = news.query<{ id: number }, [string, number, string]>(

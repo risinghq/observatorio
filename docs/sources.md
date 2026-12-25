@@ -274,6 +274,26 @@ straight-line trend of each region, and what all regions share each month.
 - Reports are not extortions, and police go where crime rises. The test cannot
   show that operations have no effect.
 
+### Station officers do not follow the killings
+
+The same ministry publishes the number of officers by unit, district and month.
+On 2026-12-25 the officers of neighbourhood stations (`COMISARÍAS BÁSICAS`,
+about 50,000 of 136,000) were compared with police reports and press cases in
+the 295 districts with 20,000 people or more, from January 2025 to
+November 2026.
+
+- There are 1.27 station officers per 1,000 people: 0.96 in Lima and Callao and
+  1.49 elsewhere. Villa El Salvador (0.36) and San Martín de Porres (0.39) have
+  the fewest among districts over 100,000 people.
+- Officers per person have no link with killings in the press (rank correlation
+  -0.04) or extortion reports (0.07). They go with theft reports (0.37).
+- The fifth of the districts with the fewest officers per person holds 39 % of
+  the people, 19 % of the station officers and about 43 % of the killings.
+- This compares places at one time. It cannot show that more officers reduce
+  crime. People file reports at stations, and city centres have many visitors.
+- Other units are left out: their district is where they are based, not where
+  they work. The rows of October 2026 repeat those of September.
+
 ## Turned down or deferred
 
 On 2026-12-25 the 3,658 dataset names of the open data catalog were searched for
@@ -281,7 +301,7 @@ crime words and 24 datasets were opened. The table has those worth knowing.
 
 | Source                  | What was measured                       | Why not                                                                                 |
 | ----------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| Police personnel        | By district and month, 2025 and 2026    | Usable. Deferred: it can control for police presence in a comparison.                   |
+| Police personnel        | By district and month, 2025 and 2026    | No use on the site. See "Station officers do not follow the killings".                  |
 | ENAPRES indicators      | By department and year, 2013 to 2024    | Usable. Deferred: victims, robbery, fraud and trust, but no extortion.                  |
 | Municipal patrol logs   | Eight municipalities and Callao         | Local, old or mostly minor incidents. Some hold phone numbers or name people.           |
 | Prosecutor flagrancy    | First rows                              | The place is the prosecutor's seat.                                                     |

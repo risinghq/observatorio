@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from "react";
+import { useContext } from "react";
 
 import { useApi, type GroupInfo, type Patterns } from "../api.ts";
 import { CrimePick } from "../explore/CrimePick.tsx";
@@ -9,11 +9,14 @@ import { Link } from "../Link.tsx";
 import { PlacesContext } from "../places.ts";
 import { GoContext, queryString, withFilters, type Query } from "../router.ts";
 import { Ages } from "./Ages.tsx";
+import { Attacks } from "./Attacks.tsx";
 import { ExtortionWays } from "./ExtortionWays.tsx";
 import css from "./PatternsPage.module.css";
+import { Section } from "./Section.tsx";
+import { Tally } from "./Tally.tsx";
 import { TradeHours } from "./TradeHours.tsx";
 
-/** Who is attacked, at what hour and where, as far as the press says. */
+/** Who is attacked, when, where, how and why, as far as the press says. */
 export function PatternsPage({ query }: { query: Query }) {
   const places = useContext(PlacesContext);
   const go = useContext(GoContext);
@@ -117,50 +120,15 @@ function Found({ patterns, filters }: { patterns: Patterns; filters: Query }) {
           title="En qué clase de lugar"
           note={`${formatCount(placed)} de ${plural(read, "hecho leído lo dice", "hechos leídos lo dicen")}.`}
         >
-          <Settings settings={settings} filters={filters} />
+          <Tally
+            counts={settings}
+            filter="setting"
+            name={settingName}
+            filters={filters}
+          />
         </Section>
+        <Attacks attacks={patterns.attacks} filters={filters} />
       </div>
     </>
-  );
-}
-
-function Section({
-  title,
-  note,
-  children,
-}: {
-  title: string;
-  note: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={css.section}>
-      <h2>{title}</h2>
-      {children}
-      <p className="muted">{note}</p>
-    </section>
-  );
-}
-
-function Settings({
-  settings,
-  filters,
-}: {
-  settings: Patterns["settings"];
-  filters: Query;
-}) {
-  const most = settings[0]?.[1] ?? 1;
-  return (
-    <ul className={css.settings}>
-      {settings.map(([setting, acts]) => (
-        <li key={setting}>
-          <Link to={{ page: "explorar", query: { ...filters, setting } }}>
-            {settingName(setting)}
-          </Link>
-          <span>{formatCount(acts)}</span>
-          <i style={{ width: `${(100 * acts) / most}%` }} />
-        </li>
-      ))}
-    </ul>
   );
 }

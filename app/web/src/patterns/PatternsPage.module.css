@@ -17,35 +17,9 @@
   gap: var(--space-3);
 }
 
-.section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  align-content: start;
-}
-
-.section h2 {
-  font-size: var(--text-lg);
-}
-
 .pair {
   display: grid;
   gap: var(--space-8);
-}
-
-.settings li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--space-3);
-  padding-block: var(--space-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.settings i {
-  grid-column: 1 / -1;
-  height: 3px;
-  margin-top: 2px;
-  background: var(--chart);
 }
 
 @media (min-width: 48rem) {

@@ -1,5 +1,6 @@
 import type { Backing, GroupRef } from "./acts-query.ts";
 import type { Arms } from "./arms.ts";
+import type { MOTIVES, PERIODS, VEHICLES } from "./attacks.ts";
 import type {
   CRIMES,
   OUTCOMES,
@@ -122,6 +123,41 @@ export const ARMS_NAMES: Record<Arms, string> = {
 export const WAY_NAMES = {
   explosivos: "Con explosivos, sin disparos",
   disparos: "Con disparos, sin explosivos",
+};
+
+export const MOTIVE_NAMES: Record<(typeof MOTIVES)[number], string> = {
+  extorsion: "Cobro de cupos",
+  bandas: "Pelea entre bandas",
+  venganza: "Venganza o ajuste de cuentas",
+  deuda: "Deuda",
+  robo: "Robo",
+  pareja: "Celos o fin de una relación",
+  pelea: "Discusión del momento",
+  familia: "Conflicto familiar",
+  gremio: "Sindicato u obra",
+  tierras: "Tierras o mina",
+  otro: "Otro motivo",
+};
+
+export const VEHICLE_NAMES: Record<(typeof VEHICLES)[number], string> = {
+  moto: "En moto",
+  mototaxi: "En mototaxi",
+  auto: "En auto o camioneta",
+  "a pie": "A pie",
+};
+
+/** How many took part in the attack itself. */
+export const ATTACKERS_NAMES = {
+  1: "Un atacante",
+  2: "Dos atacantes",
+  3: "Tres o más atacantes",
+};
+
+export const DEMAND_NAMES: Record<(typeof PERIODS)[number], string> = {
+  unico: "Un solo pago",
+  diario: "Pago diario",
+  semanal: "Pago semanal",
+  mensual: "Pago mensual",
 };
 
 export const BACKING_NAMES: Record<Backing, string> = {
