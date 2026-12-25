@@ -32,7 +32,7 @@ const daily: Source = {
  */
 function outlet(
   source: Source,
-  site: Record<string, string | number>,
+  site: Record<string, string | number | Uint8Array<ArrayBuffer>>,
   moved: Record<string, string> = {},
 ) {
   const store = new NewsStore(":memory:", FROM);
@@ -74,6 +74,7 @@ describe("the news collector", () => {
       `<url><loc>${url}</loc><lastmod>2026-03-02T10:00:00-05:00</lastmod></url>`;
     const old = "https://diario.test/policiales/caen-los-ejemplos-en-trujillo/";
     const fresh = "https://diario.test/policiales/cae-otra-banda-en-viru/9001/";
+    const file = "https://diario.test/policiales/roban-un-banco-en-lima/7.html";
     const o = outlet(
       {
         outlet: "Diario",
@@ -85,16 +86,20 @@ describe("the news collector", () => {
       {
         "https://diario.test/sitemap.xml":
           "<sitemapindex><sitemap><loc>https://diario.test/sitemap.xml?page=1</loc></sitemap></sitemapindex>",
-        "https://diario.test/sitemap.xml?page=1": `<urlset>${entry(old)}</urlset>`,
+        "https://diario.test/sitemap.xml?page=1": Bun.gzipSync(
+          `<urlset>${entry(old)}${entry(file)}</urlset>`,
+        ),
         "https://diario.test/news.xml": `<urlset>${entry(fresh)}</urlset>`,
         [old]: story("2026-03-02T10:00:00-05:00"),
         [fresh]: story("2026-03-02T10:00:00-05:00"),
+        [file]: story("2026-03-02T10:00:00-05:00"),
       },
     );
     await o.pass();
     expect(o.rows().map((r) => [r.url, r.status])).toEqual([
       [fresh, "stored"],
       [old, "stored"],
+      [file, "stored"],
     ]);
   });
 
@@ -226,9 +231,10 @@ describe("the news collector", () => {
       host: "blog.test",
       only: [4],
       without: [7, 9],
+      withoutAuthors: [31],
     };
     const day = (d: string) =>
-      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59&categories=4&categories_exclude=7,9`;
+      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59&categories=4&categories_exclude=7,9&author_exclude=31`;
     const o = outlet(wp, {
       [day("2026-03-03")]: JSON.stringify([
         {
@@ -248,6 +254,14 @@ describe("the news collector", () => {
           date: "2026-03-03T06:10:00",
           title: { rendered: "Portada del día" },
           content: { rendered: "<p>Edición impresa 03.03.26</p>" },
+        },
+        {
+          link: "https://blog.test/2026/03/best-online-casino/",
+          date: "2026-03-03T05:10:00",
+          title: { rendered: "Best online casino" },
+          content: {
+            rendered: "Play the best casino games and win big. ".repeat(5),
+          },
         },
       ]),
     });
@@ -397,7 +411,7 @@ describe("the news collector", () => {
         outlet: "Diario",
         kind: "recent",
         latest: [],
-        shownDate: /<\/span> (\d\d)\/(\d\d)\/(20\d\d)/,
+        shownDate: ({ html }) => /<\/span> (20[\d-]+)/.exec(html)?.[1],
         history: {
           by: "number",
           first: 1001,
@@ -409,10 +423,10 @@ describe("the news collector", () => {
       {
         "https://www.diario.test/lima/1001": page(
           "tv/lima/1001-a",
-          "02/03/2026",
+          "2026-03-02",
         ),
         "https://www.diario.test/peru/1002": page("peru/1002-b"),
-        "https://www.diario.test/lima/1003": page("lima/1003-c", "03/03/2026"),
+        "https://www.diario.test/lima/1003": page("lima/1003-c", "2026-03-03"),
       },
     );
     await o.pass();

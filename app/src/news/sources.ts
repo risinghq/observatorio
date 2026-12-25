@@ -1,3 +1,5 @@
+import { limaDate } from "./article.ts";
+
 /**
  * How each outlet lists its stories. `day` and `month` pages reach back to
  * 2025 by date, `sitemap` children say when they last changed, and `wordpress`
@@ -11,10 +13,10 @@ export type Source = {
   /** Pages with the last stories, read on every pass. */
   latest?: string[];
   /**
-   * Finds the day, month and year a story's page shows, for an outlet whose
-   * pages declare wrong dates.
+   * Finds the day of a story, as YYYY-MM-DD, for an outlet whose pages declare
+   * a wrong date or none.
    */
-  shownDate?: RegExp;
+  shownDate?: (page: { url: string; html: string }) => string | undefined;
   history?: History;
 } & (
   | { kind: "day"; pages: (day: string) => string[] }
@@ -31,6 +33,8 @@ export type Source = {
        * advertising. They open new sections every week.
        */
       only?: number[];
+      /** Ids of the accounts intruders publish with, in the outlet's sections. */
+      withoutAuthors?: number[];
     }
   | { kind: "recent"; latest: string[] }
 );
@@ -105,15 +109,20 @@ const search = (host: string, section: string): SearchHistory => ({
 const wp = (
   outlet: string,
   host: string,
-  options: { delay?: number; without?: number[]; only?: number[] } = {},
+  options: {
+    delay?: number;
+    without?: number[];
+    only?: number[];
+    withoutAuthors?: number[];
+  } = {},
 ): Source => ({ outlet, kind: "wordpress", host, ...options });
 
 const gob = (outlet: string, institution: string): Source => ({
   outlet,
   kind: "gobpe",
   institution,
-  // Five institutions share the host.
-  delay: 4000,
+  // Nine institutions share the host.
+  delay: 7000,
 });
 
 /** For the two outlets with the longest history. */
@@ -222,7 +231,7 @@ export const SOURCES: Source[] = [
   wp("Sol TV", "soltvperu.com"),
   wp("Macronorte", "macronorte.pe"),
   wp("Altavoz", "altavoz.pe"),
-  wp("Cutivalú", "www.cutivalu.pe"),
+  wp("Cutivalú", "www.cutivalu.pe", { withoutAuthors: [31] }),
   wp("Walac", "walac.pe"),
   wp("La Hora", "lahora.pe"),
   wp("Willax", "willax.pe"),
@@ -255,6 +264,54 @@ export const SOURCES: Source[] = [
       144, 146, 148, 149, 212, 461, 462, 463,
     ],
   }),
+  wp("Expresión", "www.expresiondiario.pe", {
+    without: [8, 9, 38, 115, 121, 123],
+  }),
+  {
+    outlet: "Radio Titanka",
+    kind: "recent",
+    latest: ["https://radiotitanka.pe/noticias"],
+    keep: /\/noticias\/\d+\//,
+    shownDate: ({ html }) =>
+      /"og:updated_time" content="(20\d\d-\d\d-\d\d)/.exec(html)?.[1],
+    history: {
+      by: "number",
+      // It no longer serves the ones before October 2026.
+      first: 22_444,
+      last: 22_713,
+      urls: (n) => [`https://radiotitanka.pe/noticias/${n}/x`],
+    },
+  },
+  {
+    outlet: "Chiclayo en Línea",
+    kind: "recent",
+    // Four pages of its crime section reach back to the start of 2025.
+    latest: [
+      ...[1, 2, 3, 4].map((page) => `policiales?page=${page}`),
+      "locales",
+      "regionales",
+    ].map((page) => `https://chiclayoenlinea.com/noticias/${page}`),
+    keep: /\/noticias\/[a-z]+\/\d\d\/\d\d\/202[5-9]\//,
+  },
+  {
+    outlet: "La Industria de Chiclayo",
+    kind: "recent",
+    latest: ["https://laindustriadechiclayo.pe/"],
+    keep: /\/noticia\/\d{10}-/,
+    // The number of a story is the second it was published.
+    shownDate: ({ url }) => {
+      const second = /\/noticia\/(\d{10})-/.exec(url)?.[1];
+      return second && limaDate(new Date(Number(second) * 1000).toISOString());
+    },
+  },
+  {
+    outlet: "Radio Madre de Dios",
+    kind: "sitemap",
+    index: "https://noticias.madrededios.com/sitemap.xml",
+    child: /\/sitemap\.contents\.202[5-9]\.\d\d\.\d+\.xml\.gz$/,
+    latest: ["https://noticias.madrededios.com/sitemap.contents.latest.xml.gz"],
+    keep: /\/articulo\//,
+  },
   {
     outlet: "Gaceta Ucayalina",
     kind: "sitemap",
@@ -277,6 +334,10 @@ export const SOURCES: Source[] = [
   gob("Ministerio del Interior", "mininter"),
   gob("Poder Judicial", "pj"),
   gob("INPE", "inpe"),
+  gob("Corte de Cajamarca", "csjcajamarca"),
+  gob("Corte de Huánuco", "csjhuanuco"),
+  gob("Corte de La Libertad", "csjlalibertad"),
+  gob("Corte de Piura", "csjpiura"),
   {
     outlet: "La República",
     kind: "recent",
@@ -334,8 +395,13 @@ export const SOURCES: Source[] = [
       (s) => `https://www.panamericana.pe/sitemap_${s}.xml`,
     ),
     // Some pages name the programme first. A few show only "Hace 6 meses".
-    shownDate:
-      /<article class="nota">\s*<span>(?:[^<]*<\/span>\s*)?(\d\d)\/(\d\d)\/(20\d\d)/,
+    shownDate: ({ html }) => {
+      const [, day, month, year] =
+        /<article class="nota">\s*<span>(?:[^<]*<\/span>\s*)?(\d\d)\/(\d\d)\/(20\d\d)/.exec(
+          html,
+        ) ?? [];
+      return day && `${year}-${month}-${day}`;
+    },
     history: {
       by: "number",
       first: 431_400,

@@ -192,7 +192,9 @@ export class OutletCollector {
         for (const url of s.pages(day)) await this.page(url, final, url, day);
       } else if (s.kind === "wordpress") {
         const only = s.only ? `&categories=${s.only}` : "";
-        const without = s.without ? `&categories_exclude=${s.without}` : "";
+        const without =
+          (s.without ? `&categories_exclude=${s.without}` : "") +
+          (s.withoutAuthors ? `&author_exclude=${s.withoutAuthors}` : "");
         await this.page(
           `https://${s.host}/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${day}T00:00:00&before=${day}T23:59:59${only}${without}`,
           final,
@@ -466,11 +468,9 @@ export class OutletCollector {
     const { shownDate } = this.source;
     try {
       const page = readPage(body);
-      if (shownDate) {
-        const [, day, month, year] = shownDate.exec(body) ?? [];
-        page.published = day && `${year}-${month}-${day}`;
-      }
-      return page;
+      return shownDate
+        ? { ...page, published: shownDate({ url, html: body }) }
+        : page;
     } catch (e) {
       this.log(
         `${this.source.outlet}: unreadable story ${url}: ${(e as Error).message}`,
