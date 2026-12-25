@@ -141,7 +141,8 @@ the stories do not say, so report how many cases have a field before you use it.
 `trade`. `suspects` has one row per person held, sought or accused: `sex`, `age`
 and `nationality`. Unknown attackers are only in `attackers`. Neither table
 holds names. The press gives a nationality more often when it is foreign, so do
-not use it as a share of all suspects.
+not use it as a share of all suspects. `attackers` includes whoever drove, kept
+watch or waited to flee.
 
 ## reports
 

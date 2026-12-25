@@ -406,7 +406,9 @@ number of attackers have no such check.
 
 A suspect is a person the police hold, seek or accuse. Unknown attackers only
 count in the number of attackers: the press calls them "dos sujetos" or
-"sicarios", and a sex read from those words would make them all men.
+"sicarios", and a sex read from those words would make them all men. Whoever
+drove, kept watch or waited to flee counts as an attacker: a gunman who leaves
+on a motorcycle someone else drives makes two.
 
 SWE-2 on the free Devin accounts reads the acts first, and the reader's own
 model takes over while those accounts rest. `--attack-devin-account` names them,
