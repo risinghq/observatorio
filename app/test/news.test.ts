@@ -224,10 +224,11 @@ describe("the news collector", () => {
       outlet: "Blog",
       kind: "wordpress",
       host: "blog.test",
+      only: [4],
       without: [7, 9],
     };
     const day = (d: string) =>
-      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59&categories_exclude=7,9`;
+      `https://blog.test/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${d}T00:00:00&before=${d}T23:59:59&categories=4&categories_exclude=7,9`;
     const o = outlet(wp, {
       [day("2026-03-03")]: JSON.stringify([
         {
