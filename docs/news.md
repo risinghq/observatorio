@@ -641,6 +641,12 @@ These were tested the same day and do not hold either:
 - **Transport strikes show no effect.** In the week after 9 strikes in Lima and
   Callao there were 0.92 attacks on transport a day, against 0.96 on other days.
   With 9 strikes, only a large change would show.
+- **Vehicle thefts do not rise before attacks.** Many attackers ride a
+  motorcycle, so thefts could come first. In the two weeks before 862 shootings
+  and killings of 2026, their districts had 1.02 times their usual reports of
+  stolen vehicles (1.00 to 1.04). Before 475 attacks by motorcycle it was 1.02
+  (0.99 to 1.04). The reports do not tell motorcycles from cars, so a rise in
+  motorcycles alone could be hidden.
 
 ### What these counts miss
 

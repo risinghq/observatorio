@@ -127,6 +127,17 @@ centres as if they were events. Aggregate by district, shift and sector, and do
 not request geometry. `direccion_hecho` is free text that can name a business;
 leave it out too.
 
+On 2026-12-25 the layer held 537,120 reports of January to October 2026, and
+`ESTADO_COORD` and `direccion_hecho` were gone. It adds reports in monthly
+uploads, dated in `fecha_actualizacion`. The upload of 2026-12-02 is the one of
+2026-11-02 again, so 49,333 reports are there twice and October looks double.
+The pipeline leaves out an upload whose count for every month equals an earlier
+one's.
+
+`modalidad_hecho` separates crimes the CSVs join, such as vehicle theft
+(`HURTO DE VEHICULO`, `ASALTO Y ROBO DE VEHICULOS`) and killings by firearm
+(`HOMICIDIO POR PAF`). It does not tell motorcycles from cars.
+
 ### The INPE layer exposes names
 
 `MAPEO_2022/FeatureServer/0` has 101,881 rows, one per inmate. It is public and
@@ -145,9 +156,9 @@ others never enter memory.
 
 ### The news and the official homicide counts complete each other
 
-SIDPOL has no homicide series, so two other sources were measured on 2026-12-24
-against the deaths in the news cases. Both are in the open data catalog under
-ODC-BY.
+The SIDPOL CSVs have no homicide series, and the layer has one for 2026 only. So
+two other sources were measured on 2026-12-24 against the deaths in the news
+cases. Both are in the open data catalog under ODC-BY.
 
 | Source                                             | What it gives                                                                  | Limits                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
