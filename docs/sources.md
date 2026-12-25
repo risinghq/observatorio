@@ -98,12 +98,12 @@ allow-list of columns and only aggregates are published.
 The retired extortion map used these. The Mapa leaves them out because none of
 them gives a figure for every district.
 
-| Source                       | What it gives                                             | Why the Mapa leaves it out                                                       |
-| ---------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Gobierno Regional del Callao | Victim sex, age and occupation, one province              | One province out of 196. A national map would show it as the only data.          |
-| Piura judicial district      | Sentences by year, court province and offence             | The place is the court's seat, not the event. It records sentences, not reports. |
-| INPE inmate layer            | Inmate profile by home district                           | It exposes names and ID numbers, has no licence and has no time field.           |
-| INEI ENAPRES microdata       | National urban share of extortion victims who reported it | One national figure, not a district series. The terms could not be read.         |
+| Source                       | What it gives                                 | Why the Mapa leaves it out                                                       |
+| ---------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------- |
+| Gobierno Regional del Callao | Victim sex, age and occupation, one province  | One province out of 196. A national map would show it as the only data.          |
+| Piura judicial district      | Sentences by year, court province and offence | The place is the court's seat, not the event. It records sentences, not reports. |
+| INPE inmate layer            | Inmate profile by home district               | It exposes names and ID numbers, has no licence and has no time field.           |
+| INEI ENAPRES microdata       | Urban crime victims by department and year    | It has no district figure. See "The INEI survey counts the unreported".          |
 
 ## Findings that shaped the design
 
@@ -197,10 +197,50 @@ violent death and causes. Do not store its rows or a link between a case and a
 death. A link would attach a health record to a person the press names. Publish
 counts only.
 
+### The INEI survey counts the unreported
+
+ENAPRES asks people of 15 and older in urban homes about the crimes they lived
+in the 12 months before the interview. The open data catalog has the 2024 and
+2025 microdata under ODbL. It was measured on 2026-12-25. The margins are 95 %,
+with the sampled block as the cluster and no strata.
+
+| Measure                          | 2024          | 2025          |
+| -------------------------------- | ------------- | ------------- |
+| People asked                     | 62,349        | 60,214        |
+| Suffered extortion or an attempt | 0.87 % ± 0.12 | 1.23 % ± 0.16 |
+| Suffered extortion               | 0.24 % ± 0.06 | 0.48 % ± 0.12 |
+| Extorted people who reported it  | 31 % ± 14     | 24 % ± 12     |
+
+- In 2025, 2.47 % ± 0.66 of the people in a household with a business suffered
+  extortion or an attempt, against 0.74 % ± 0.18 of the rest. The question asks
+  about the household, not about the person.
+- La Libertad is the highest in both years: 2.21 % and 3.58 % ± 0.79. The
+  margins of most other departments are too wide to rank them.
+- By department in 2025, the rank correlation of the rates is 0.80 between
+  police reports and news cases, and about 0.5 between the survey and either.
+  The wide margins of the survey lower that figure.
+- The questionnaire changed between the years: the crime chapter moved and lost
+  offences. Fraud fell from 3.8 % to 2.0 %. Do not read the whole rise in
+  extortion as real.
+- The calculation gives 3.76 % for fraud and 15.4 % for robbery in 2024, against
+  the 3.8 % and 15.7 % published. For any offence it gives 28 to 30 %, depending
+  on the offences counted, against 27.1 %. The official list was not found.
+
+A row describes a person. Publish totals only.
+
 ## Turned down or deferred
+
+On 2026-12-25 the 3,658 dataset names of the open data catalog were searched for
+crime words and 24 datasets were opened. The table has those worth knowing.
 
 | Source                  | What was measured                       | Why not                                                                                 |
 | ----------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| Police personnel        | By district and month, 2025 and 2026    | Usable. Deferred: it can control for police presence in a comparison.                   |
+| ENAPRES indicators      | By department and year, 2013 to 2024    | Usable. Deferred: victims, robbery, fraud and trust, but no extortion.                  |
+| Municipal patrol logs   | Eight municipalities and Callao         | Local, old or mostly minor incidents. Some hold phone numbers or name people.           |
+| Prosecutor flagrancy    | First rows                              | The place is the prosecutor's seat.                                                     |
+| Piura warrants, intake  | First rows                              | One row per person, with birth dates. The place is the court's seat.                    |
+| SUCAMEC gun cards       | 2016 to 2022                            | It ends in 2022.                                                                        |
 | MPFN reported offences  | Counts by prosecution district and year | The district is the prosecutor's seat, not the place of the event. It cannot be mapped. |
 | Forensic institute      | Services by prosecution district, year  | It has no month and no district.                                                        |
 | Femicides, CEM centres  | First rows of one of the nine files     | The rows seen give a department and a year. The files need joining.                     |
