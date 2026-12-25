@@ -7,6 +7,7 @@ const SCREENS = [
   "inicio",
   "explorar",
   "informe",
+  "resumen",
   "grupos",
   "empresas",
   "alzas",

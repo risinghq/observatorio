@@ -215,8 +215,26 @@ const ANSWERS: [RegExp, unknown][] = [
     {
       rows: {
         "130102": [...Array(12).fill(10), ...Array(12).fill(15)],
+        "130201": [...Array(21).fill(10), 40, 40, 40],
         "150101": Array(24).fill(99),
       },
+    },
+  ],
+  [
+    /^\/companies\?place=13&days=30$/,
+    {
+      from: "2026-11-25",
+      since: "2025-01-01",
+      acts: 9,
+      named: 4,
+      companies: Array.from({ length: 16 }, (_, i) => ({
+        name: `Línea ${i + 1}`,
+        recent: i ? 1 : 3,
+        total: 5,
+        last: "2026-12-20",
+        place: "130102",
+        groups: [{ id: 1, name: "Los Pulpos", acts: 2 }],
+      })),
     },
   ],
   [
@@ -761,6 +779,15 @@ describe("web ui", () => {
         "?crime=extorsion&place=130102&days=180",
       ),
     );
+  });
+
+  test("the weekly summary of a department fits its districts and companies", async () => {
+    open("/resumen?place=13");
+    await shows(page.getByText(/120 denuncias, se esperaban/));
+    await shows(page.getByText(/^Línea 1: 3 hechos, el último el 20 dic/));
+    await shows(page.getByText("1 empresa más"));
+    // A printed sheet leaves out accusations, which need their sources.
+    await expect.element(page.getByText(/Los Pulpos/)).not.toBeInTheDocument();
   });
 
   test("a reader sees the cases like one, and an analyst corrects it", async () => {
