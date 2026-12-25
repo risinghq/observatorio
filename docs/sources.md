@@ -219,14 +219,52 @@ with the sampled block as the cluster and no strata.
 - By department in 2025, the rank correlation of the rates is 0.80 between
   police reports and news cases, and about 0.5 between the survey and either.
   The wide margins of the survey lower that figure.
-- The questionnaire changed between the years: the crime chapter moved and lost
-  offences. Fraud fell from 3.8 % to 2.0 %. Do not read the whole rise in
-  extortion as real.
+- The questionnaire changed in 2024 and again in 2025, when the crime chapter
+  moved and lost offences. Fraud fell from 3.8 % to 2.0 % that year. Do not read
+  the whole rise in extortion as real.
 - The calculation gives 3.76 % for fraud and 15.4 % for robbery in 2024, against
   the 3.8 % and 15.7 % published. For any offence it gives 28 to 30 %, depending
   on the offences counted, against 27.1 %. The official list was not found.
 
+The editions of 2019 to 2023 share one questionnaire. Beside them are the
+extortion reports of SIDPOL:
+
+| Year | Extortion or an attempt | Extortion     | Police reports |
+| ---- | ----------------------- | ------------- | -------------- |
+| 2019 | 1.92 % ± 0.22           | 0.22 % ± 0.07 | 3,710          |
+| 2020 | 1.21 % ± 0.19           | 0.12 % ± 0.05 | 2,688          |
+| 2021 | 0.80 % ± 0.14           | 0.11 % ± 0.06 | 4,352          |
+| 2022 | 0.82 % ± 0.12           | 0.11 % ± 0.04 | 15,456         |
+| 2023 | 1.21 % ± 0.15           | 0.21 % ± 0.06 | 22,264         |
+| 2024 | 0.87 % ± 0.12           | 0.24 % ± 0.06 | 22,175         |
+| 2025 | 1.23 % ± 0.16           | 0.48 % ± 0.12 | 27,102         |
+
+- Police reports were six times higher in 2023 than in 2019. The survey shows
+  the same share of people extorted in both years. Do not read the jump of
+  reports in 2022 as a jump in extortion. Its cause is unknown.
+- The survey covers people in cities. It misses extortion that a company or a
+  transport line reports, so the two can differ.
+- The fraud rate of each year from 2019 to 2023 is within 0.1 points of the
+  published one.
+- The 2018 file cannot be used: its weights are corrupt and most answers are
+  blank.
+
 A row describes a person. Publish totals only.
+
+### Police operations do not explain the extortion reports
+
+The Ministerio del Interior publishes police operations by police region and
+month. On 2026-12-25 they were compared with extortion reports in 25 regions
+from January 2023 to November 2026. The comparison removes the level and the
+straight-line trend of each region, and what all regions share each month.
+
+- Guns seized, gangs broken up and number of operations show no link with
+  reports, from three months before to three months after.
+- Regions report slightly less extortion when arrests are higher: 10 % more
+  arrests go with about 2 % fewer reports. The link is as strong with arrests
+  made three months after the reports, so it is not a sign that arrests work.
+- Reports are not extortions, and police go where crime rises. The test cannot
+  show that operations have no effect.
 
 ## Turned down or deferred
 
@@ -246,7 +284,7 @@ crime words and 24 datasets were opened. The table has those worth knowing.
 | Femicides, CEM centres  | First rows of one of the nine files     | The rows seen give a department and a year. The files need joining.                     |
 | Missing persons reports | By district and month, 2019 to 2025     | Usable. Deferred: it is not a crime the news cases count.                               |
 | Trafficking reports     | By district and month, 2017 to 2025     | Usable. Deferred: the news has few cases to compare.                                    |
-| Police operations       | Arrests and guns by unit and month      | Usable. The place is the police region, so it only compares by region.                  |
+| Police operations       | Arrests and guns by unit and month      | No use found. See "Police operations do not explain the extortion reports".             |
 | OSIPTEL stolen phones   | Reports by hour since 2017              | It has no place.                                                                        |
 | INEI Datacrim           | Point layer, one per report             | Every `/query` timed out. Unverified.                                                   |
 | SUNAT taxpayer register | 394 MB zip                              | No licence. A geocoder placed the right district for 9 of 20 addresses.                 |
