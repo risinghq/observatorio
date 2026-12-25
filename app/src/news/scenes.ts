@@ -133,6 +133,7 @@ const PROMPT = `De cada hecho delictivo del Perú dices quiénes fueron las víc
   - vivienda: dentro o en la puerta de una casa. obra: una construcción. campo: una chacra, un río o un descampado.
 - "doing" es lo que hacían las víctimas: trabajando, en camino (iban a algún lado sin trabajar), en casa, reunion (comían, bebían o celebraban) u otro.
 - "victims" lleva una entrada por cada persona atacada, muerta, herida, secuestrada o amenazada, hasta 10. No pongas a los atacantes ni a los detenidos, salvo que también fueran atacados. Una empresa sola no es una persona: la lista queda vacía.
+- Si el "summary" es un balance que suma víctimas de varios hechos ("van 60 choferes asesinados este año", "cinco mototaxistas muertos en tres días"), "victims" queda vacía. Una matanza en un mismo ataque o secuestro sí es un solo hecho, y también los cuerpos hallados juntos en una fosa.
 - "trade" es el oficio de la víctima, no el del atacante:
   - chofer: de bus, combi, colectivo o camión. taxista: también por aplicativo. cobrador: de transporte.
   - comerciante: tiene un puesto, una bodega o un negocio pequeño. empresario: es dueño de una empresa.

@@ -18,6 +18,7 @@ import { Places } from "../src/news/places.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import {
+  MASSACRES,
   NEAR,
   PairMatcher,
   RECALLED,
@@ -840,6 +841,37 @@ test("a killing recalled without its day joins the first case of its victim", as
   sure = [true, true];
   expect(await matcher.round()).toBe(1);
   expect(cases()).toEqual([5, 6, 5]);
+});
+
+test("a massacre told again with another date joins the first case of it", async () => {
+  const { news } = site();
+  const at = { province: "Trujillo", district: "El Porvenir" } as const;
+  const told: [id: number, day: string, dead: number, summary: string][] = [
+    [5, "2025-04-26", 10, "Asesinan a trece vigilantes en un socavón."],
+    [6, "2025-05-04", 10, "Hallan los cuerpos de los mineros secuestrados."],
+    [7, "2025-04-25", 5, "Un choque entre parqueros deja cinco fallecidos."],
+  ];
+  for (const [id, date, , summary] of told)
+    addStory(news, id, date, { ...at, date, summary });
+  buildActs(news, PLACES);
+  const kill = news.query(
+    "INSERT INTO victims VALUES (?, 'muerto', 'hombre', NULL, 'minero')",
+  );
+  for (const [id, , dead] of told) for (let n = 0; n < dead; n++) kill.run(id);
+
+  const matcher = new PairMatcher(news, MASSACRES, async (pairs) =>
+    pairs.map(({ id }) => ({ id, por_que: "", mismo: true, seguro: true })),
+  );
+  while (await matcher.round());
+
+  // The clash with fewer dead is never asked about, so it stands alone.
+  const cases = news
+    .query(
+      "SELECT act_id FROM act_members WHERE incident_id > 4 ORDER BY incident_id",
+    )
+    .values()
+    .flat();
+  expect(cases).toEqual([5, 5, 7]);
 });
 
 test("an analyst's word on what is one case acts at once and outlives a new reading", async () => {

@@ -184,16 +184,21 @@ A new incident gets its place in the file once, within ten minutes:
    most two days apart. Two outlets can tell one attack so unlike that step 3
    misses it: one has the driver hurt, the other dead. It covers killings, armed
    attacks, extortion, robbery and kidnapping, and joins only when sure.
-6. It last looks at killings told without their exact day. A later story on an
+6. It then looks at killings told without their exact day. A later story on an
    arrest or a sentence may recall one as "last year", and would count as a
    second death. Each is compared with the killings of its place and time whose
    victim fits: the same age within a year, or the same trade when an age is
    missing. `scenes.ts` reads the victims, so a killing waits for that first.
+7. It last looks at massacres, from four dead. The press recalls one for months
+   and dates it by the kidnapping, the finding or an arrest. Each is compared
+   with those of its province, in a year or the next, whose dead differ by two
+   at most.
 
-Steps 4 to 6 ask about eight pairs in one call, and the model can give one pair
+Steps 4 to 7 ask about eight pairs in one call, and the model can give one pair
 the answer of another. So each sure match is asked about again, alone, before it
-joins. A sure "different" there keeps the acts apart, and in step 6 a doubt does
-too. The Codex account that checks the dates answers step 6 when there is one.
+joins. A sure "different" there keeps the acts apart, and in steps 6 and 7 a
+doubt does too. The Codex account that checks the dates answers those two when
+there is one.
 
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the
@@ -312,7 +317,8 @@ explosives; and any act with a named group. The rest stays searchable.
 attack and kidnapping a second time, once its act is built. From the act's two
 longest stories a model says the hour, the kind of place, what the victims were
 doing, and each victim's harm, sex, age and trade. It writes no names. The
-killings go first, then the newest acts.
+killings go first, then the newest acts. A total over many crimes, as "60
+drivers killed this year", gives no victims.
 
 A time stays only when its words are in the story, and an age only when the
 number is. What the story does not say is empty, and the site says how many acts
