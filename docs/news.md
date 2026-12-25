@@ -410,9 +410,9 @@ count in the number of attackers: the press calls them "dos sujetos" or
 drove, kept watch or waited to flee counts as an attacker: a gunman who leaves
 on a motorcycle someone else drives makes two.
 
-SWE-2 on the free Devin accounts reads the acts first, and the reader's own
-model takes over while those accounts rest. `--attack-devin-account` names them,
-and `attacks.model` says which model read an act.
+The reader's own model answers. With `--attack-devin-account`, SWE-2 on that
+free Devin account answers first, and the reader's model takes over while it
+rests. `attacks.model` says which model read an act.
 
 Three models read the same 120 acts, half of them extortions. This is how many
 answers were the same as Sonnet's:
