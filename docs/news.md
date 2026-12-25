@@ -451,6 +451,22 @@ of money and not whether it was demanded, stolen or offered as a reward. So
 matching has two other uses here. It chooses what to read, and it checks that
 the model's quotes are in the story.
 
+## Transport companies attacked
+
+`app/src/news/companies.ts` asks which transport company a violent act was done
+to. Only acts against transport are asked, because the name of a shop or a home
+can point at its owner. The prompt leaves out a company that carries a person's
+name and surname, but the model can miss one.
+
+A name stays only when the stories hold it. Spellings that differ in "S.A.",
+"Transportes", a "z" for an "s" or a doubled letter count as one company, so
+"EITSA" and "Eitza" are the same. A name and its initials are not joined.
+
+`app/src/news/attacked-companies.ts` lists the companies hit in the last 30 or
+90 days, with their acts since January 2025 and the groups the press accuses. It
+takes only acts with a known day. Many attacks name no company, so the page says
+how many do.
+
 ## Where the next ones are likeliest
 
 Each rule named 20 of the country's districts for each past month, knowing only
@@ -580,9 +596,10 @@ Most extortion pairs at one point are the same home, shop or company.
 Of the repeats within 30 days, 68 % fall in another district, 7 km away in the
 median. A list of the companies hit in the last 30 days has 13 names a week; 3.7
 % of them are hit the next week, against 0.9 % of all those ever hit, and it
-catches 15 % of that week's attacks on named companies. The reader stores no
-company name: the test took them from the summaries, and most attacks on
-transport name none. A few repeats are a threat and an attack of one demand.
+catches 15 % of that week's attacks on named companies. This test took the names
+from the summaries, before the reader stored them
+([Transport companies attacked](#transport-companies-attacked)). A few repeats
+are a threat and an attack of one demand.
 
 ### What these counts miss
 

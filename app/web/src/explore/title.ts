@@ -31,7 +31,7 @@ export function titleParts(
   places: Places,
 ): { filter: string; text: string }[] {
   const { group, crime, state, arms, target, place, q, moved } = query;
-  const { trade, shift, setting, way } = query;
+  const { company, trade, shift, setting, way } = query;
   const { motive, vehicle, attackers, demand } = query;
   // These speak of the chosen group.
   const { family, backing, with: other } = Number(group) ? query : {};
@@ -50,6 +50,7 @@ export function titleParts(
     state && { filter: "state", text: stateName(state) },
     arms && { filter: "arms", text: armsName(arms) },
     target && { filter: "target", text: `Contra ${targetName(target)}` },
+    company && { filter: "company", text: `Empresa: ${company}` },
     trade && { filter: "trade", text: `Víctima: ${tradeName(trade)}` },
     shift && { filter: "shift", text: shiftName(shift) },
     setting && { filter: "setting", text: settingName(setting) },

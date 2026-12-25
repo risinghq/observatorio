@@ -3,6 +3,7 @@ import type { Database, SQLQueryBindings } from "bun:sqlite";
 import { VIOLENT_CRIMES } from "./act-reader.ts";
 import type { Arms } from "./arms.ts";
 import { ATTACK_FILTERS } from "./attack-patterns.ts";
+import { companyKey } from "./companies.ts";
 import type { People } from "./incidents.ts";
 import { ORGANISED } from "./organised.ts";
 
@@ -98,7 +99,7 @@ export const RELATION = `CASE
  * crime, a group, words or the acts themselves gets all that match.
  */
 const organisedOnly = (q: ActQuery) =>
-  !(q.todo || q.crime || q.group || q.q || q.hechos);
+  !(q.todo || q.crime || q.group || q.company || q.q || q.hechos);
 
 /** The threat that marks each way of extorting, and the one it goes without. */
 const WAYS: Record<string, [threat: string, without: string]> = {
@@ -111,6 +112,7 @@ const READ_FILTERS = [
   "trade",
   "shift",
   "setting",
+  "company",
   ...Object.keys(ATTACK_FILTERS),
 ];
 
@@ -140,6 +142,11 @@ export function actFilter(q: ActQuery): Filter {
     add("acts.id IN (SELECT act_id FROM scenes WHERE shift = ?)", q.shift);
   if (q.setting)
     add("acts.id IN (SELECT act_id FROM scenes WHERE setting = ?)", q.setting);
+  if (q.company)
+    add(
+      "acts.id IN (SELECT act_id FROM act_companies WHERE company = ?)",
+      companyKey(q.company),
+    );
   for (const [name, attacks] of Object.entries(ATTACK_FILTERS)) {
     const value = q[name];
     if (value) add(`acts.id IN (${attacks})`, value);

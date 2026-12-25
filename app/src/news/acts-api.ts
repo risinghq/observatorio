@@ -18,6 +18,7 @@ import {
   type ActRow,
 } from "./acts-query.ts";
 import { describeActs } from "./acts.ts";
+import { attackedCompanies } from "./attacked-companies.ts";
 import { briefActs } from "./brief.ts";
 import {
   actsApart,
@@ -360,6 +361,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   });
 
   api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));
+
+  api.get("/companies", (c) => c.json(attackedCompanies(db, c.req.query())));
 
   api.get("/groups/trends", (c) => {
     const trends = groupTrends(db, c.req.query());

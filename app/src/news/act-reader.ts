@@ -27,6 +27,8 @@ export const firstFree =
 export type ActRead<Answer> = {
   /** Holds `READ_COLUMNS` and the read's own columns. */
   table: string;
+  /** The violent acts it reads, as SQL. All of them without it. */
+  about?: string;
   /** Letters of each story the model gets. */
   letters: number;
   /** Stores what the stories back, over what an earlier read left. */
@@ -108,7 +110,7 @@ export class ActReader<Answer> {
       .query<{ id: number; summary: string }, [number]>(
         `SELECT acts.id, acts.summary
          FROM acts LEFT JOIN ${this.read.table} done ON act_id = acts.id
-         WHERE crime IN (${VIOLENT_CRIMES})
+         WHERE crime IN (${VIOLENT_CRIMES}) AND ${this.read.about ?? "1"}
          AND (act_id IS NULL OR (done.stories IS NULL AND tries < ${TRIES})
            OR (done.stories = 1 AND acts.stories > 2 AND tries < ${2 * TRIES}))
          ORDER BY crime IN ('homicidio', 'sicariato') DESC, acts.date DESC, acts.id
