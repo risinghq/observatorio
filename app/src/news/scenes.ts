@@ -213,6 +213,10 @@ CREATE INDEX IF NOT EXISTS victims_act ON victims (act_id);
 
 export const createSceneTables = (db: Database) => db.exec(TABLES);
 
+/** The crimes against people, for an SQL `IN`. */
+export const SCENE_CRIMES =
+  "'homicidio', 'sicariato', 'extorsion', 'ataque_armado', 'secuestro'";
+
 /** An hour stands in the first lines, so a long story is cut. */
 const LETTERS = 3500;
 const STORIES = 2;
@@ -224,7 +228,7 @@ const TRIES = 3;
  * from its only story is read again once the press has told more.
  */
 const WAITING = `SELECT acts.id, acts.summary FROM acts LEFT JOIN scenes ON act_id = acts.id
-  WHERE crime IN ('homicidio', 'sicariato', 'extorsion', 'ataque_armado', 'secuestro')
+  WHERE crime IN (${SCENE_CRIMES})
   AND (act_id IS NULL OR (scenes.stories IS NULL AND tries < ${TRIES})
     OR (scenes.stories = 1 AND acts.stories > 2 AND tries < ${2 * TRIES}))
   ORDER BY crime IN ('homicidio', 'sicariato') DESC, acts.date DESC, acts.id LIMIT ?`;

@@ -1046,8 +1046,12 @@ test("the next places are those with most acts, tried on the months before", asy
 
   const next = await get("/acts/next?crime=robo&days=7");
   expect(next.places).toMatchObject([
-    { ubigeo: "130102", acts: 36, recent: 12, crime: { name: "robo" } },
+    { ubigeo: "130102", acts: 72, recent: 12, crime: { name: "robo" } },
     { ubigeo: "130101", acts: 20, recent: 20, group: null },
+  ]);
+  expect(next.areas).toEqual([
+    ["130102", 72],
+    ["130101", 20],
   ]);
   expect(next.unplaced).toBe(4);
   // Nothing pointed at Trujillo before its rise.
@@ -1055,7 +1059,66 @@ test("the next places are those with most acts, tried on the months before", asy
   expect(next.districts).toBe(3);
 
   const viru = await get("/acts/next?crime=robo&place=1312");
-  expect(viru).toEqual({ places: [], unplaced: 0, districts: 1, check: null });
+  expect(viru).toEqual({
+    places: [],
+    areas: [],
+    unplaced: 0,
+    districts: 1,
+    check: null,
+  });
+});
+
+test("the patterns mark the hours when one trade is attacked more", async () => {
+  const { news, get } = site();
+  const addAct = news.query<{ id: number }, [string]>(
+    `INSERT INTO acts (crime, outcome, date, dated, ubigeo, summary, stories)
+     VALUES (?, 'ataque', '2026-05-01', 1, '130102', '', 1) RETURNING id`,
+  );
+  const attacks = (n: number, trade: string, shift: string, age: number) => {
+    for (let i = 0; i < n; i++) {
+      const { id } = addAct.get("homicidio")!;
+      news
+        .query("INSERT INTO scenes (act_id, stories, shift) VALUES (?, 1, ?)")
+        .run(id, shift);
+      news
+        .query("INSERT INTO victims VALUES (?, 'muerto', 'hombre', ?, ?)")
+        .run(id, age, trade);
+    }
+  };
+  attacks(20, "chofer", "noche", 34);
+  attacks(4, "chofer", "mañana", 35);
+  attacks(20, "comerciante", "mañana", 60);
+  addAct.get("homicidio");
+
+  const query = "place=130102&todo=1&from=2026-05-01&to=2026-05-01";
+  const all = await get(`/acts/patterns?${query}`);
+  expect(all).toMatchObject({
+    acts: 45,
+    read: 44,
+    shifts: [0, 24, 0, 20],
+    dead: { people: 44, noSex: 0, noAge: 0 },
+  });
+  expect(all.trades).toEqual([
+    {
+      trade: "chofer",
+      acts: 24,
+      deadly: 24,
+      shifts: [0, 4, 0, 20],
+      marked: [false, false, false, true],
+    },
+    {
+      trade: "comerciante",
+      acts: 20,
+      deadly: 20,
+      shifts: [0, 20, 0, 0],
+      marked: [false, true, false, false],
+    },
+  ]);
+  expect(all.ages.map((a: any) => a.men)).toEqual([0, 0, 20, 4, 0, 20]);
+
+  // A cell of the table opens the acts it counts.
+  const cell = await get(`/acts/summary?${query}&trade=chofer&shift=noche`);
+  expect(cell.total).toBe(20);
 });
 
 test("the dead of a year are counted once by province", async () => {

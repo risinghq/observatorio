@@ -1,11 +1,19 @@
 import { useContext, useMemo } from "react";
 
 import { useApi, type GroupInfo, type Next } from "../api.ts";
+import { CrimePick } from "../explore/CrimePick.tsx";
 import { titleParts } from "../explore/title.ts";
-import { crimeName, formatCount, formatDay, plural } from "../format.ts";
+import {
+  crimeName,
+  formatCount,
+  formatDay,
+  plural,
+  shiftName,
+  tradeName,
+} from "../format.ts";
 import { Link } from "../Link.tsx";
 import { areaName, placeName, PlacesContext, type Places } from "../places.ts";
-import { GoContext, queryString, type Query } from "../router.ts";
+import { GoContext, queryString, withFilters, type Query } from "../router.ts";
 import { NextMap } from "./NextMap.tsx";
 import css from "./NextPage.module.css";
 
@@ -35,8 +43,10 @@ export function NextPage({ query }: { query: Query }) {
     .join(", ");
   const acts = (ubigeo: string) => ({
     page: "explorar" as const,
-    query: { ...filters, place: ubigeo, days: "90" },
+    query: { ...filters, place: ubigeo, days: "365" },
   });
+  const change = (values: Query) =>
+    go({ page: "donde", query: withFilters(query, values) });
   return (
     <>
       <header className={css.heading}>
@@ -44,13 +54,19 @@ export function NextPage({ query }: { query: Query }) {
         <h1>Dónde puede repetirse</h1>
         {about && <p>{about}</p>}
         <p className="muted">
-          Los distritos con más hechos en los últimos 90 días, según la prensa,
-          que no cuenta todo lo que ocurre. <Trust next={data} />
+          Los distritos con más hechos en los últimos 12 meses, según la prensa.
+          Donde la prensa cuenta poco, el mapa sale claro aunque haya violencia:{" "}
+          <Link to={{ page: "cobertura", query: { place: place.slice(0, 2) } }}>
+            cuánto cubre la prensa
+          </Link>
+          . <Trust next={data} />
         </p>
+        <CrimePick query={query} change={change} />
       </header>
       {data.places.length === 0 ? (
         <p className="empty">
-          Ninguna noticia de los últimos 90 días da el distrito de un hecho así.
+          Ninguna noticia de los últimos 12 meses da el distrito de un hecho
+          así.
         </p>
       ) : (
         <div className={css.columns}>
@@ -73,16 +89,22 @@ export function NextPage({ query }: { query: Query }) {
                       `Sobre todo ${crimeName(p.crime.name).toLowerCase()} (${formatCount(p.crime.acts)}). `}
                     {p.group &&
                       !query.group &&
-                      `Grupo más señalado: ${p.group.name} (${formatCount(p.group.acts)}).`}
+                      `Grupo más señalado: ${p.group.name} (${formatCount(p.group.acts)}). `}
+                    {p.shift &&
+                      `Más hechos de ${shiftName(p.shift.name).toLowerCase()} (${formatCount(p.shift.acts)}). `}
+                    {p.trade &&
+                      `Víctima más repetida: ${tradeName(p.trade.name).toLowerCase()} (${formatCount(p.trade.acts)}).`}
                   </p>
                 </div>
               </li>
             ))}
           </ol>
-          {/* At the scale of the country the districts of Lima are one dot. */}
-          {place && (
-            <NextMap named={named} onPick={(ubigeo) => go(acts(ubigeo))} />
-          )}
+          {/* At the scale of the country the numbers of Lima hide each other. */}
+          <NextMap
+            areas={data.areas}
+            marks={place ? named : undefined}
+            onPick={(ubigeo) => go(acts(ubigeo))}
+          />
         </div>
       )}
       {data.unplaced > 0 && (
