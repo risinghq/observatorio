@@ -351,18 +351,21 @@ still a good way to find an outlet's own site, as with Ozono Televisión.
 
 ### Bus routes of Lima and Callao
 
-No open file with the ordinary routes was found on 2026-12-25. The study of
-attacks along shared routes in [news.md](news.md) needs one.
+The study of attacks near the ends of routes in [news.md](news.md) uses a file
+of routes from the TuRuta app, with its consent. It has each company's routes,
+stops and coordinates. Publish only totals drawn from it: keep the routes and
+stops out of this repository, the site and the dataset. The
+[TuRuta terms](https://sites.google.com/turuta.pe/tycturuta2021/home/) ban
+copying its content without written permission, so do not query its server.
 
-| Source                    | What it has                                     | Why not                                                                     |
-| ------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------- |
-| ATU's QR portal           | Metropolitano, corridors, Metro and AeroDirecto | Maps and stop lists as images. No ordinary routes and no coordinates.       |
-| TuRuta app                | Routes by company, with stops and coordinates   | Its terms ban copying content and decoding traffic without written consent. |
-| ATU's digitised GTFS file | Routes digitised with Plaza Cívica              | No public copy was found.                                                   |
-| Miraflores route dataset  | An entry in the open data catalog               | The server it links to no longer exists.                                    |
+No open file with the ordinary routes was found on 2026-12-25:
 
-The [TuRuta terms](https://sites.google.com/turuta.pe/tycturuta2021/home/) allow
-a copy with written permission. Do not query its route server without it.
+| Source                    | What it has                                     | Why not                                                               |
+| ------------------------- | ----------------------------------------------- | --------------------------------------------------------------------- |
+| ATU's QR portal           | Metropolitano, corridors, Metro and AeroDirecto | Maps and stop lists as images. No ordinary routes and no coordinates. |
+| ATU's digitised GTFS file | Routes digitised with Plaza Cívica              | No public copy was found.                                             |
+| Miraflores route dataset  | An entry in the open data catalog               | The server it links to no longer exists.                              |
+
 [Plaza Cívica](https://plazacivica-web.pages.dev/en/casos/digitalizacion-de-datos-de-transporte-urbano-en-lima-y-callao)
 describes the GTFS file.
 
