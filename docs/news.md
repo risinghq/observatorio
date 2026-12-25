@@ -460,7 +460,13 @@ name and surname, but the model can miss one.
 
 A name stays only when the stories hold it. Spellings that differ in "S.A.",
 "Transportes", a "z" for an "s" or a doubled letter count as one company, so
-"EITSA" and "Eitza" are the same. A name and its initials are not joined.
+"EITSA" and "Eitza" are the same. A name and its initials are not joined. Two
+companies with one name count as one: six names, such as "El Dorado", appear in
+more than one department.
+
+Of the 2,840 acts against transport read on 2026-12-25, 1,242 name a company. In
+64 answers read by hand, 44 of 48 names were clearly right, and 14 of 16 blanks
+had no name to give.
 
 `app/src/news/attacked-companies.ts` lists the companies hit in the last 30 or
 90 days, with their acts since January 2025 and the groups the press accuses. It
@@ -584,22 +590,24 @@ cases of 2 to 7 days apart, for the 1,209 with a map point:
 
 Most extortion pairs at one point are the same home, shop or company.
 
-**Transport companies are hit again soon, and elsewhere.** The summaries name
-233 companies in 362 attacks that the press told within three days:
+**Transport companies are hit again soon.** The stories name 343 companies
+([Transport companies attacked](#transport-companies-attacked)) in 572 attacks
+and threats that the press told within three days:
 
 | Attacked again within | Found | By chance |
 | --------------------- | ----- | --------- |
-| 7 days                | 7 %   | 2 %       |
-| 14 days               | 12 %  | 3 %       |
-| 30 days               | 16 %  | 7 %       |
+| 7 days                | 9 %   | 2 %       |
+| 14 days               | 14 %  | 4 %       |
+| 30 days               | 17 %  | 9 %       |
 
-Of the repeats within 30 days, 68 % fall in another district, 7 km away in the
-median. A list of the companies hit in the last 30 days has 13 names a week; 3.7
-% of them are hit the next week, against 0.9 % of all those ever hit, and it
-catches 15 % of that week's attacks on named companies. This test took the names
-from the summaries, before the reader stored them
-([Transport companies attacked](#transport-companies-attacked)). A few repeats
-are a threat and an attack of one demand.
+Some repeats are one attack stored twice, or a threat and an attack of one
+demand. With records of one company up to four days apart counted once, 12 % are
+hit again within 30 days, against 6 % by chance.
+
+Of the 66 repeats within 30 days with both districts known, 55 % fall in another
+district. A list of the companies hit in the last 30 days has 21 names a week.
+Of them, 3.6 % are hit the next week, against 1.1 % of all those ever hit. The
+list catches 15 % of that week's attacks on named companies.
 
 ### What these counts miss
 
