@@ -105,6 +105,7 @@ const ATTACK: Attack = {
   threats: ["disparos", "disparos"],
   attackers: 2,
   vehicle: "moto",
+  vehicleSaid: "Dos sujetos en moto",
   suspects: [{ sex: "hombre", age: 24, nationality: "venezolana" }],
   relation: null,
   relationSaid: null,
@@ -115,7 +116,7 @@ const ATTACK: Attack = {
 const attackIn = (db: Database, act: number): Record<string, unknown> => ({
   ...db
     .query<object, [number]>(
-      "SELECT amount, currency, period, attackers, relation, feminicide, motive FROM attacks WHERE act_id = ?",
+      "SELECT amount, currency, period, attackers, vehicle, relation, feminicide, motive FROM attacks WHERE act_id = ?",
     )
     .get(act),
   threats: db.query("SELECT threat FROM threats WHERE act_id = ?").values(act),
@@ -135,6 +136,7 @@ test("an attack keeps what its story says", async () => {
     currency: "soles",
     period: "mensual",
     attackers: 2,
+    vehicle: "moto",
     relation: null,
     feminicide: 0,
     motive: "extorsion",
@@ -149,6 +151,8 @@ test("an attack loses what its story does not say", async () => {
   const invented: Attack = {
     ...ATTACK,
     amountSaid: "pedían 5 mil soles",
+    vehicle: "auto",
+    vehicleSaid: "huyeron en un auto",
     suspects: [{ sex: null, age: 42, nationality: "colombiana" }],
     relation: "expareja",
     relationSaid: "su expareja",
@@ -163,6 +167,7 @@ test("an attack loses what its story does not say", async () => {
     amount: null,
     currency: null,
     period: null,
+    vehicle: null,
     relation: null,
     feminicide: 0,
     motive: null,
