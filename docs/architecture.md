@@ -152,7 +152,9 @@ massacre once. A place with fewer than 20 official homicides gets no share.
 districts where extortion reports rise, and the transport companies attacked in
 the last 30 days. It takes both from the sources of `alzas` and `empresas`. It
 cuts each list to fit the paper and links to the rest. It names no group,
-because an accusation needs its sources beside it.
+because an accusation needs its sources beside it. The hours of the attacks are
+fixed text from the study in [news.md](news.md#hours-of-the-attacks): change
+`WatchTimes.tsx` when the study is repeated.
 
 `brief` makes a page to print or to paste in a document, from the acts the user
 chose or from the filters. From filters it holds counts, the changes and the

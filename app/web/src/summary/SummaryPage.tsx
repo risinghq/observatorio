@@ -10,6 +10,7 @@ import { placeName, PlacesContext } from "../places.ts";
 import { useRising } from "../rising/useRising.ts";
 import { GoContext, queryString, type Query } from "../router.ts";
 import css from "./SummaryPage.module.css";
+import { WatchTimes } from "./WatchTimes.tsx";
 
 /** What fits on one printed page together with the districts. */
 const COMPANIES_SHOWN = 15;
@@ -63,6 +64,7 @@ export function SummaryPage({ query }: { query: Query }) {
         </header>
         <Districts place={place} />
         <Companies place={place} />
+        <WatchTimes place={place} />
       </article>
     </div>
   );
