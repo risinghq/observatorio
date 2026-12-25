@@ -609,6 +609,23 @@ district. A list of the companies hit in the last 30 days has 21 names a week.
 Of them, 3.6 % are hit the next week, against 1.1 % of all those ever hit. The
 list catches 15 % of that week's attacks on named companies.
 
+**Attacks do not pass along a shared route.** OpenStreetMap, joined with public
+lists of routes and operators, gives streets to 48 attacked companies of Lima
+and Callao, with 101 attacks. Of the pairs of companies that share 30 % or more
+of their streets, 9 were attacked within 7 days of each other, against 10 by
+chance. Most attacked companies have no route on the map.
+
+These were tested the same day and do not hold either:
+
+- **A lesser attack rarely comes before a killing.** Of 116 killings at a named
+  company, 11 had an attack on it in the 60 days before, against 13 by chance.
+- **How an attack was done does not tell the group.** With each group's past
+  cases as a guide, the accused group was among the first three guesses in 67 %
+  of 46 attacks in Lima, against 51 % by chance, which is within chance.
+- **Killings hardly bring more killings.** In the death records from 2023, a
+  home district has 4 to 8 % more pairs of killing days within a week than
+  chance gives.
+
 ### What these counts miss
 
 The press seldom tells of extortion by street lenders: 2 to 4 % of the stories

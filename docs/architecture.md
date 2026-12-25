@@ -113,6 +113,10 @@ just passed and says how many acts of the following month it would have placed.
 It says nothing of that with fewer than 30 acts. The map colours every district
 by its acts. A story gives a district at best, never a point.
 
+The screen of districts on the rise uses police reports instead, and the browser
+works it out from the series files
+([Districts on the rise](series.md#districts-on-the-rise)).
+
 `patterns` sets the trade of the victims against the part of the day, and shows
 the age and sex of the dead and the kind of place. Each count opens its acts. A
 cell gets a border only when it holds far more acts than its row and column

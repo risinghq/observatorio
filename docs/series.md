@@ -1,9 +1,10 @@
 # Official series
 
 **Denuncias oficiales** shades police reports by district, and **Cobertura de la
-prensa** sets the news beside the official homicides. Both read static files
-that `pipelines/series` builds. The app does not compute series or store report
-rows in the database.
+prensa** sets the news beside the official homicides. **Distritos donde sube la
+extorsión** lists the districts whose reports jumped. All three read static
+files that `pipelines/series` builds. The app stores no report rows in the
+database.
 
 ## Sources
 
@@ -67,6 +68,37 @@ The shift files are optional. Without them the map hides the shift split.
 - The shift split sums the months that the chosen period shares with
   `turnos.json`. When they share none, the card says which months the split
   covers.
+
+## Districts on the rise
+
+**Distritos donde sube la extorsión** lists the districts whose extortion
+reports jumped. `app/web/src/rising/rises.ts` holds the rule. It takes the
+reports of the last 3 months and the ones the district would have with the share
+of the country's reports it had in the 12 months before. A district enters with
+at least 10 reports, 1.5 times the expected ones, and an excess of 4 times the
+square root of the expected count. The share takes out changes of the whole
+country.
+
+A jump tends to last. "Held" means that the next 3 months had at least 1.25
+times the expected reports:
+
+| Districts, 2023 to 2026 | Held |
+| ----------------------- | ---- |
+| With an alert           | 79 % |
+| In general              | 24 % |
+
+The rule gives 9 alerts a month, 4 of them new. Of all alerts, 80 % are outside
+the 20 districts with most reports, so a ranking by total misses them. The page
+measures its own record over the last 12 months it can judge, and compares it
+with districts of 10 or more reports and no alert.
+
+The thresholds were chosen on the same years that the table covers. Robbery
+holds less often, so the page leaves it out. A jump does not pass to the
+districts within 10 km: from 2023, neighbours rise as often as any other
+district.
+
+A jump can also mean that more people report. The survey in
+[sources.md](sources.md) shows that reports and extortion can part ways.
 
 ## Serving them
 
