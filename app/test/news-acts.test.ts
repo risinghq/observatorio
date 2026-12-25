@@ -1243,6 +1243,8 @@ test("each count of motives, vehicles, attackers and demands opens its acts", as
   attack("sicariato", { motive: "venganza", vehicle: "moto", attackers: 5 });
   attack("homicidio", { motive: "extorsion", vehicle: "auto", attackers: 3 });
   attack("homicidio", {});
+  // Judged another crime after it was read.
+  attack("corrupcion", { motive: "extorsion", vehicle: "moto", attackers: 3 });
   // Waiting to be read again.
   attack("homicidio", { motive: "extorsion", vehicle: "moto", stories: null });
   for (const amount of [500, 1000, 2000, 90_000]) demand(amount, "soles");
