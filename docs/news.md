@@ -615,11 +615,19 @@ district. A list of the companies hit in the last 30 days has 21 names a week.
 Of them, 3.6 % are hit the next week, against 1.1 % of all those ever hit. The
 list catches 15 % of that week's attacks on named companies.
 
-**Attacks do not pass along a shared route.** OpenStreetMap, joined with public
-lists of routes and operators, gives streets to 48 attacked companies of Lima
-and Callao, with 101 attacks. Of the pairs of companies that share 30 % or more
-of their streets, 9 were attacked within 7 days of each other, against 10 by
-chance. Most attacked companies have no route on the map.
+**Attacks concentrate where a company's routes end.** Route data from TuRuta
+([sources.md](sources.md#bus-routes-of-lima-and-callao)) covers 87 attacked
+companies of Lima and Callao. Of the 52 attacks with a map point near their
+company's route, 20 are within 1 km of one of its ends. The length of the routes
+gives 6, and other extortion near the same routes gives 9. It holds in 2025 (9
+of 23), in 2026 (11 of 29) and with one attack per company (8 of 30). The press
+may name a last stop more often than a street in the middle of a route, which
+would raise the count. Some routes date from 2016 and 2017.
+
+**Attacks do not pass along a shared route.** Companies attacked within 7 days
+of each other share 13 % of their streets, and chance gives 11 to 14 %. Sharing
+a last stop shows no link either. A list of 20 companies by their own past
+attacks holds 38 % of the later ones. A list by shared streets holds 14 %.
 
 These were tested the same day and do not hold either:
 
@@ -648,7 +656,56 @@ These were tested the same day and do not hold either:
   (0.99 to 1.04). The reports do not tell motorcycles from cars, so a rise in
   motorcycles alone could be hidden.
 
+### Hours of the attacks
+
+Each target has its own hours, and they repeat. The four hours with most attacks
+were chosen on 2025 and then counted on 2026. An even spread gives 17 %:
+
+| Attacks on                 | Hours    | Share in 2026 | 95 % interval |
+| -------------------------- | -------- | ------------- | ------------- |
+| Transport                  | 19 to 23 | 42 %          | 34 to 50 %    |
+| Transport, killings        | 19 to 23 | 48 %          | 36 to 61 %    |
+| Shops                      | 00 to 04 | 33 %          | 25 to 42 %    |
+| Shops, extortion           | 00 to 04 | 41 %          | 30 to 52 %    |
+| Individuals                | 20 to 00 | 36 %          | 31 to 41 %    |
+| Individuals on north coast | 20 to 00 | 44 %          | 35 to 53 %    |
+
+North coast means La Libertad, Lambayeque, Piura and Tumbes. Only 1,491 attacks
+have an exact hour. Extortion attacks on transport, taken alone, and killings at
+shops have no clear hours: too few are timed.
+
+### Suspects under 18
+
+Of the 2,561 violent cases since 2025 that tell a suspect's age, 378 have one
+under 18. The share is 35 % in Callao, 28 % in La Libertad, 13 % in Piura and 11
+% in Lima. The order stays the same when a case with no age counts as adults
+only. The press may give a minor's age more often than an adult's, so read the
+shares as a comparison between places.
+
+Minors appear more in cases with explosives: 103 of 405, where the same mix of
+department, crime and year gives 73 (62 to 84). It holds in both years. Without
+La Libertad it is clear in 2025 and within chance in 2026.
+
+### States of emergency
+
+The dates come from the press. Months or days before and after each change were
+compared with the same change in places without it, and with other dates.
+
+- **No change shows when all of Lima and Callao enter or leave one.** Extortion
+  reports, robbery reports and homicides stay within chance in March, May, July
+  and October 2025. Chance is wide here, so a small effect could be hidden.
+- **The one of September 2024, in 14 districts, is a lead and not a proof.**
+  Over three months their extortion reports fell 26 % against the rest of Lima.
+  Most of that is a rise elsewhere: in most of the 14, reports rose too. Their
+  homicides fell 37 % against the rest. Districts chosen at a peak fall by
+  themselves: a fall in reports as large appears in 2 to 16 % of other dates,
+  and one in homicides in 6 %. Robbery reports did not change.
+
 ### What these counts miss
+
+The press seldom says an attack was ordered from a prison: at most 224 of 11,716
+extortions, killings and armed attacks, and many of those only mention one. That
+is too few to tie cases to a prison.
 
 The press seldom tells of extortion by street lenders: 2 to 4 % of the stories
 with extortion in the title mention such loans.
