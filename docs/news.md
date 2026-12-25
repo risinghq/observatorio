@@ -391,6 +391,54 @@ SWE-2 and Terra read the same 90 acts and gave the same answer in these shares:
 No person has checked an answer key, so this says how far two models agree and
 not how often they are right. The site does not show what the victims did.
 
+## Demands, attackers and motives
+
+`app/src/news/attacks.ts` asks a second question of the same acts: the money
+demanded and how often, how the threat came, how many attackers and in what
+vehicle, each suspect's sex, age and nationality, what the attacker was to the
+victim, whether the press calls it a feminicide, and the motive. It writes no
+names. `act-reader.ts` runs this read and the one above.
+
+The model copies the words that say the amount, the relation and the motive. A
+value stays only when those words are in the stories. An age, a nationality and
+the word feminicide must be there too. The threats, the number of attackers and
+the vehicle have no such check.
+
+Haiku and Sonnet read the same 120 acts, half of them extortions. This is how
+many answers were the same:
+
+| What                | Same answer |
+| ------------------- | ----------- |
+| Amount              | 117         |
+| How often           | 118         |
+| Threats             | 102         |
+| Number of attackers | 101         |
+| Vehicle             | 118         |
+| Suspects            | 106         |
+| Relation            | 114         |
+| Feminicide          | 120         |
+| Motive              | 101         |
+
+They are models of one family, so they can share mistakes. The prompt was
+corrected after this test for the sex of suspects and the relation.
+
+### Why string matching does not replace the model
+
+Rules were written from 100 extortion stories a model had read, then tried on
+100 others. Sonnet's answers are the reference:
+
+| Found, and wrongly added   | First rules  | Rules after learning | Haiku        |
+| -------------------------- | ------------ | -------------------- | ------------ |
+| Amounts, of 43             | 34, 19 wrong | 34, 11 wrong         | 39, 1 wrong  |
+| Threats, of 109            | 87, 66 wrong | 82, 29 wrong         | 101, 6 wrong |
+| Number of attackers, of 34 | 14, 4 wrong  | 17, 7 wrong          | 28, 9 wrong  |
+| Vehicles, of 27            | 24, 11 wrong | 18, 8 wrong          | 27, 1 wrong  |
+
+Learning cut the wrong answers but found few more right ones: a rule sees a sum
+of money and not whether it was demanded, stolen or offered as a reward. So
+matching has two other uses here. It chooses what to read, and it checks that
+the model's quotes are in the story.
+
 ## Where the next ones are likeliest
 
 Each rule named 20 of the country's districts for each past month, knowing only

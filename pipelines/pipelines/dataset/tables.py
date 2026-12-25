@@ -71,6 +71,33 @@ TABLES = {
         WHERE NOT named.hidden AND NOT shown.hidden
         ORDER BY case_id, group_id, link.role
     """,
+    "case_details": """
+        SELECT
+            c.id AS case_id,
+            scene.stories IS NOT NULL AS scene_read, attack.stories IS NOT NULL AS attack_read,
+            scene.hour, scene.shift, scene.setting, scene.doing,
+            attack.amount, attack.currency, attack.period,
+            (SELECT list(threat ORDER BY threat) FROM news.threats WHERE act_id = c.id) AS threats,
+            attack.attackers, attack.vehicle, attack.relation,
+            attack.feminicide = 1 AS feminicide, attack.motive
+        FROM news.acts c
+        LEFT JOIN news.scenes scene ON scene.act_id = c.id
+        LEFT JOIN news.attacks attack ON attack.act_id = c.id
+        WHERE scene.stories IS NOT NULL OR attack.stories IS NOT NULL
+        ORDER BY c.id
+    """,
+    "victims": """
+        SELECT v.act_id AS case_id, v.harm, v.sex, v.age, v.trade
+        FROM news.victims v
+        JOIN news.acts c ON c.id = v.act_id
+        ORDER BY ALL
+    """,
+    "suspects": """
+        SELECT s.act_id AS case_id, s.sex, s.age, s.nationality
+        FROM news.suspects s
+        JOIN news.acts c ON c.id = s.act_id
+        ORDER BY ALL
+    """,
 }
 
 

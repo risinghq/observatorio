@@ -20,6 +20,12 @@ CREATE TABLE act_steps (id INTEGER PRIMARY KEY, act_id INTEGER, outcome TEXT, da
 CREATE TABLE act_groups (act_id INTEGER, group_id INTEGER, role TEXT, backing TEXT);
 CREATE TABLE groups (id INTEGER PRIMARY KEY, key TEXT, name TEXT, joined_to INTEGER, hidden INTEGER);
 CREATE TABLE places (ubigeo TEXT PRIMARY KEY, name TEXT);
+CREATE TABLE scenes (act_id INTEGER PRIMARY KEY, stories INTEGER, hour INTEGER, shift TEXT, setting TEXT, doing TEXT);
+CREATE TABLE victims (act_id INTEGER, harm TEXT, sex TEXT, age INTEGER, trade TEXT);
+CREATE TABLE attacks (act_id INTEGER PRIMARY KEY, stories INTEGER, amount REAL, currency TEXT, period TEXT,
+  attackers INTEGER, vehicle TEXT, relation TEXT, feminicide INTEGER, motive TEXT);
+CREATE TABLE threats (act_id INTEGER, threat TEXT);
+CREATE TABLE suspects (act_id INTEGER, sex TEXT, age INTEGER, nationality TEXT);
 
 INSERT INTO articles VALUES
   (1, 'https://a.pe/1', 'a', 'Robo en Trujillo', '2026-01-31', 'Dos detenidos.', 'stored'),
@@ -37,6 +43,9 @@ INSERT INTO act_steps VALUES (70, 7, 'captura', '2026-01-31', 1, 'Capturan a dos
 INSERT INTO groups VALUES (1, 'pulpos', 'Los Pulpos', NULL, 0), (2, 'pulpo', 'El Pulpo', 1, 0), (3, 'x', 'Oculto', NULL, 1);
 INSERT INTO act_groups VALUES (7, 2, 'autor', 'uno'), (7, 3, 'autor', 'uno');
 INSERT INTO places VALUES ('13', 'La Libertad'), ('1301', 'Trujillo');
+INSERT INTO attacks (act_id, stories, amount, feminicide) VALUES (7, 1, 5000, 0), (99, 1, 800, 0);
+INSERT INTO threats VALUES (7, 'nota'), (7, 'llamada');
+INSERT INTO suspects VALUES (7, 'hombre', 24, NULL), (99, 'mujer', 30, NULL);
 """
 
 
@@ -81,6 +90,15 @@ def test_a_report_keeps_its_story_and_its_case(exported: Path):
 def test_a_case_shows_the_joined_group_and_no_hidden_one(exported: Path):
     groups = rows(f"SELECT case_id, group_id, group_name FROM '{exported}/case_groups.parquet'")
     assert groups == [(7, 1, "Los Pulpos")]
+
+
+def test_the_closer_read_leaves_out_cases_that_are_gone(exported: Path):
+    details = rows(
+        f"SELECT case_id, scene_read, attack_read, amount, threats FROM '{exported}/case_details.parquet'"
+    )
+    suspects = rows(f"SELECT case_id, age FROM '{exported}/suspects.parquet'")
+    assert details == [(7, False, True, 5000.0, ["llamada", "nota"])]
+    assert suspects == [(7, 24)]
 
 
 class FakeHub:

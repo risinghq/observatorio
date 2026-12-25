@@ -1,7 +1,8 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
 
+import { VIOLENT_CRIMES } from "./act-reader.ts";
 import { actFilter, type ActQuery } from "./acts-query.ts";
-import { SCENE_CRIMES, SHIFTS } from "./scenes.ts";
+import { SHIFTS } from "./scenes.ts";
 
 /** The first age of each band. The last one has no end. */
 export const AGES = [0, 18, 25, 35, 45, 60] as const;
@@ -37,7 +38,7 @@ export type Patterns = {
 /** Who is attacked, at what time of day and in what kind of place. */
 export function findPatterns(db: Database, q: ActQuery): Patterns {
   const { where, args } = actFilter(q);
-  const matching = `SELECT id FROM acts WHERE ${where} AND crime IN (${SCENE_CRIMES})`;
+  const matching = `SELECT id FROM acts WHERE ${where} AND crime IN (${VIOLENT_CRIMES})`;
   const all = <T>(sql: string) =>
     db.query<T, SQLQueryBindings[]>(sql).all(...args);
   const [size] = all<{ acts: number; read: number }>(

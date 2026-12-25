@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 
 import { createGroupTables, linkGroups, nameGroups } from "./act-groups.ts";
+import { createAttackTables } from "./attacks.ts";
 import { createCaseTables, takeIn } from "./cases.ts";
 import { addColumns } from "./columns.ts";
 import { crimeTime, describeCrime, type Telling } from "./crime.ts";
@@ -58,6 +59,7 @@ export function createActTables(db: Database) {
     arms: "TEXT",
   });
   createSceneTables(db);
+  createAttackTables(db);
   createGroupTables(db);
   addColumns(db, "act_groups", { backing: "TEXT" });
   createCaseTables(db);
