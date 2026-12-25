@@ -44,7 +44,7 @@ outlet of their own:
 
 | Department    | Outlets                                                     |
 | ------------- | ----------------------------------------------------------- |
-| Amazonas      | Reina de la Selva, Sqala (since June 2026, also Jaén)       |
+| Amazonas      | Reina de la Selva, Sqala (since June 2025, also Jaén)       |
 | Áncash        | Huaraz Noticias (the highlands), Diario de Chimbote         |
 | Apurímac      | Expresión, Radio Titanka (Andahuaylas)                      |
 | Arequipa      | El Pueblo, El Búho                                          |
