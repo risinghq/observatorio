@@ -25,9 +25,37 @@ two, with up to three requests open at once. A pass fetches up to 1,000 stories,
 so a long history does not hold back today's news. The last two days are listed
 again on every pass.
 
-Sports, entertainment, world and opinion sections are never fetched.
+Sports, entertainment, world and opinion sections are never fetched. A WordPress
+outlet can also name the ids of sections to leave out, such as legal notices.
+`/wp-json/wp/v2/categories` on its site lists them.
 
 A page that fails is tried three times, then up to three more times a day apart.
+
+### Local outlets
+
+National papers tell few crimes of the smaller departments, so these have an
+outlet of their own:
+
+| Department | Outlets                                                     |
+| ---------- | ----------------------------------------------------------- |
+| Amazonas   | Reina de la Selva                                           |
+| Áncash     | Huaraz Noticias (the highlands), Diario de Chimbote         |
+| Arequipa   | El Pueblo, El Búho                                          |
+| Ayacucho   | Jornada                                                     |
+| Cajamarca  | Radio Marañón (Jaén)                                        |
+| Cusco      | La Última, Diario del Cusco, El Tiempo de Cusco             |
+| Huánuco    | Tu Diario                                                   |
+| Ica        | La Opinión                                                  |
+| Junín      | Primicia, which also covers Huancavelica, Huánuco and Pasco |
+| Loreto     | La Región                                                   |
+| Moquegua   | Prensa Regional                                             |
+| Pasco      | Pasco 4380                                                  |
+| San Martín | Voces, Televisión Tarapoto, VIA Televisión                  |
+| Tumbes     | Hechicera, and Diario Hechicera for its site until 2026     |
+| Ucayali    | Gaceta Ucayalina, Ahora                                     |
+
+Apurímac, Lambayeque and Madre de Dios have no local outlet that lists its older
+stories for a program.
 
 ### Stories an outlet no longer lists
 

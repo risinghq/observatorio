@@ -191,8 +191,9 @@ export class OutletCollector {
       if (s.kind === "day") {
         for (const url of s.pages(day)) await this.page(url, final, url, day);
       } else if (s.kind === "wordpress") {
+        const skipped = s.without ? `&categories_exclude=${s.without}` : "";
         await this.page(
-          `https://${s.host}/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${day}T00:00:00&before=${day}T23:59:59`,
+          `https://${s.host}/wp-json/wp/v2/posts?per_page=100&_fields=link,date,title,content&after=${day}T00:00:00&before=${day}T23:59:59${skipped}`,
           final,
           day,
           day,
@@ -228,7 +229,12 @@ export class OutletCollector {
     const { outlet } = this.source;
     if (this.store.hasListing(outlet, key)) return;
     const reply = await this.get(url);
+    if (reply.kind === "missing" && this.source.kind === "day") {
+      // The outlet has no page for a day, or a part of it, without stories.
+      this.store.addListing(outlet, key, [], final);
+    }
     if (reply.kind !== "ok") return;
+
     let stories: Story[];
     try {
       stories = parse(reply.body);

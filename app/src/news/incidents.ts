@@ -312,8 +312,9 @@ export const crimeStories = (db: Database): number[] =>
     .all()
     .map((r) => r.id);
 
+/** La Banda de Shilcayo is a district of San Martín. */
 const CRIME_TERMS =
-  /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
+  /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?(?! de shilcayo)|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
 
 const unaccented = (story: string) =>
   story.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -335,7 +336,7 @@ const tellsCrime = (story: { title: string; text: string }) =>
   crimeTerms(`${story.title}\n${story.text}`) >= MIN_TERMS;
 
 const GANG_WORDS =
-  /\b(bandas?|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;
+  /\b(bandas?(?! de shilcayo)|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;
 const QUOTED_NAME = /["“”«'‘]\s*(?:los|las|la|el)\s+[a-z0-9]/;
 
 /** A quoted name in capitals, "Los Ejemplos", or a gang the press never quotes. */
