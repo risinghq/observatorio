@@ -225,27 +225,33 @@ A new incident gets its place in the file once, within ten minutes:
    most two days apart. Two outlets can tell one attack so unlike that step 3
    misses it: one has the driver hurt, the other dead. It covers killings, armed
    attacks, extortion, robbery and kidnapping, and joins only when sure.
-6. It then looks at killings told without their exact day. A later story on an
+6. Two killings or armed attacks of one district, at most four days apart, have
+   a step of their own instead of 4 and 5. It asks about every such pair, also
+   when a story tells both and one act has no other story. A killing counted
+   twice spoils every count of deaths, so Sonnet answers this one. Haiku missed
+   most of the duplicates it was asked about. There are only a few pairs a day.
+   What others do after a killing, such as a protest, is not the same crime.
+7. It then looks at killings told without their exact day. A later story on an
    arrest or a sentence may recall one as "last year", and would count as a
    second death. Each is compared with the killings of its place and time whose
    victim fits: the same age within a year, or the same trade when an age is
    missing. `scenes.ts` reads the victims, so a killing waits for that first.
-7. It last looks at massacres, from four dead. The press recalls one for months
+8. It last looks at massacres, from four dead. The press recalls one for months
    and dates it by the kidnapping, the finding or an arrest. Each is compared
    with those of its province, in a year or the next, whose dead differ by two
    at most.
 
-Steps 4 to 7 ask about eight pairs in one call, and the model can give one pair
+Steps 4 to 8 ask about eight pairs in one call, and the model can give one pair
 the answer of another. So each sure match is asked about again, alone, before it
-joins. A sure "different" there keeps the acts apart, and in steps 6 and 7 a
-doubt does too. The Codex account that checks the dates answers those two when
-there is one.
+joins. A sure "different" there keeps the acts apart, and in steps 6 to 8 a
+doubt does too. The Codex account that checks the dates answers steps 7 and 8
+when there is one.
 
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the
 story. Some acts never join:
 
-- Two that one story tells apart, except by step 4.
+- Two that one story tells apart, except by steps 4, 6 and 8.
 - Two that an analyst separated.
 - By the model, two whose crimes the press puts more than a year apart, because
   one arrest can belong to two crimes of the same people.
@@ -625,6 +631,16 @@ These were tested the same day and do not hold either:
 - **Killings hardly bring more killings.** In the death records from 2023, a
   home district has 4 to 8 % more pairs of killing days within a week than
   chance gives.
+- **An attack on a gang member brings no clear reprisal.** Attacks within 5 km
+  are more common in the two weeks after 50 such attacks, and as common in the
+  two weeks before. The same holds for 279 cases the press lays to a rivalry. So
+  attacks cluster in tense periods, and the first one does not announce more.
+- **Arrests of a named gang show no clear effect.** Extortion attacks within 5
+  km of 2,275 arrests are about as many in the two weeks after as in the two
+  weeks before: the change of -6 % is within chance (-13 to +2 %).
+- **Transport strikes show no effect.** In the week after 9 strikes in Lima and
+  Callao there were 0.92 attacks on transport a day, against 0.96 on other days.
+  With 9 strikes, only a large change would show.
 
 ### What these counts miss
 
