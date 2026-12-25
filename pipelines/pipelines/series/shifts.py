@@ -10,7 +10,7 @@ Run alone: uv run python -m pipelines.series.shifts OUT_DIR [--modality NAME].
 
 import argparse
 import time
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from urllib.robotparser import RobotFileParser
@@ -47,6 +47,7 @@ SHIFTS = ("madrugada", "mañana", "tarde", "noche")
 MIN_CELL = 5
 
 GROUP = ("ubigeo_hecho_delito", "año_hecho", "mes_hecho", "turno_hecho")
+UPLOAD_GROUP = ("fecha_actualizacion", "año_hecho", "mes_hecho")
 PAGE_SIZE = 2000
 DELAY = 1.0
 
@@ -66,20 +67,54 @@ def layer_url(service: dict[str, Any]) -> str:
     return f"{SERVICE_URL}/{layers[0]['id']}/query"
 
 
-def statistics_params(where: str, offset: int) -> dict[str, str]:
+def count_params(where: str, group: tuple[str, ...], offset: int = 0) -> dict[str, str]:
     return {
         "where": where,
-        "groupByFieldsForStatistics": ",".join(GROUP),
+        "groupByFieldsForStatistics": ",".join(group),
         "outStatistics": (
             '[{"statisticType":"count","onStatisticField":"OBJECTID","outStatisticFieldName":"n"}]'
         ),
-        "havingClause": f"COUNT(OBJECTID) >= {MIN_CELL}",
-        "orderByFields": ",".join(GROUP),
+        "orderByFields": ",".join(group),
         "returnGeometry": "false",
         "resultOffset": str(offset),
         "resultRecordCount": str(PAGE_SIZE),
         "f": "json",
     }
+
+
+def cell_params(where: str, offset: int) -> dict[str, str]:
+    return count_params(where, GROUP, offset) | {"havingClause": f"COUNT(OBJECTID) >= {MIN_CELL}"}
+
+
+def repeated_uploads(features: list[dict[str, Any]]) -> list[str]:
+    """Return the uploads whose count for every month equals an earlier upload's.
+
+    MININTER adds reports in monthly uploads and can load one twice: the upload
+    of 2026-12-02 is the one of 2026-11-02 again, report by report.
+    """
+    uploads: dict[str, list[tuple[int, int, int]]] = {}
+    for feature in features:
+        a = feature["attributes"]
+        month = (int(a["año_hecho"]), int(a["mes_hecho"]), a["n"])
+        uploads.setdefault(a["fecha_actualizacion"], []).append(month)
+
+    kept: list[list[tuple[int, int, int]]] = []
+    repeated = []
+    for stamp, months in sorted(uploads.items()):
+        if sorted(months) in kept:
+            repeated.append(stamp)
+        else:
+            kept.append(sorted(months))
+    return repeated
+
+
+def without_uploads(where: str, stamps: list[str]) -> str:
+    """Narrow a filter to the reports outside the given uploads."""
+    if not stamps:
+        return where
+    times = [datetime.fromisoformat(s).astimezone(UTC) for s in stamps]
+    listed = ", ".join(f"TIMESTAMP '{t:%Y-%m-%d %H:%M:%S}'" for t in times)
+    return f"{where} AND fecha_actualizacion NOT IN ({listed})"
 
 
 def read_cells(modality: str, features: list[dict[str, Any]]) -> list[Cell]:
@@ -167,13 +202,20 @@ def _json(response: httpx.Response) -> dict[str, Any]:
 def fetch_cells(client: httpx.Client, modalities: list[str]) -> list[Cell]:
     check_robots(client)
     url = layer_url(_json(client.get(SERVICE_URL, params={"f": "json"})))
+
+    uploads = _json(client.post(url, data=count_params("1=1", UPLOAD_GROUP)))
+    repeated = repeated_uploads(uploads["features"])
+    if repeated:
+        print(f"turnos: cargas repetidas que no se cuentan: {', '.join(repeated)}")
+
     cells: list[Cell] = []
     for modality in modalities:
+        where = without_uploads(MODALITIES[modality], repeated)
         offset = 0
         kept = 0
         while True:
             time.sleep(DELAY)
-            page = _json(client.post(url, data=statistics_params(MODALITIES[modality], offset)))
+            page = _json(client.post(url, data=cell_params(where, offset)))
             features = page.get("features", [])
             found = read_cells(modality, features)
             cells.extend(found)

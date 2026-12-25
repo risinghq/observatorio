@@ -1,6 +1,8 @@
 from datetime import date
 from pathlib import Path
+from urllib.parse import parse_qs
 
+import httpx
 import pytest
 
 from pipelines.series import districts, homicides, population, shifts, sidpol, write
@@ -172,6 +174,41 @@ def test_layer_url_reads_the_one_layer_id():
     assert shifts.layer_url({"layers": [{"id": 25}]}).endswith("/FeatureServer/25/query")
     with pytest.raises(RuntimeError):
         shifts.layer_url({"layers": [{"id": 1}, {"id": 2}]})
+
+
+def _layer(uploads: list[tuple[str, int, int]], filters: list[str]) -> httpx.Client:
+    """A layer that holds these (upload, month, reports) and records each cell filter."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(403)
+        if request.method == "GET":
+            return httpx.Response(200, json={"layers": [{"id": 25}]})
+        asked = parse_qs(request.content.decode())
+        if asked["groupByFieldsForStatistics"][0].startswith("fecha_actualizacion"):
+            rows = [
+                {"fecha_actualizacion": stamp, "año_hecho": 2026, "mes_hecho": month, "n": n}
+                for stamp, month, n in uploads
+            ]
+            return httpx.Response(200, json={"features": [{"attributes": row} for row in rows]})
+        filters.append(asked["where"][0])
+        return httpx.Response(200, json={"features": [_group("150101", 2026, 10, "noche", 9)]})
+
+    return httpx.Client(transport=httpx.MockTransport(answer))
+
+
+def test_an_upload_the_ministry_loaded_twice_is_counted_once(monkeypatch):
+    monkeypatch.setattr(shifts, "DELAY", 0)
+    november = [("2026-11-02T10:00:00+00:00", 9, 3828), ("2026-11-02T10:00:00+00:00", 10, 44062)]
+    again = [("2026-12-02T10:00:00+00:00", month, n) for _, month, n in november]
+    other = [("2026-12-02T10:00:00+00:00", 10, 700), ("2026-12-02T10:00:00+00:00", 11, 43000)]
+
+    filters: list[str] = []
+    shifts.fetch_cells(_layer(november + again, filters), ["Robo"])
+    shifts.fetch_cells(_layer(november + other, filters), ["Robo"])
+    robberies = "subtipo_hecho = 'ROBO'"
+    skipped = " AND fecha_actualizacion NOT IN (TIMESTAMP '2026-12-02 10:00:00')"
+    assert filters == [robberies + skipped, robberies]
 
 
 def test_shift_files_fill_every_month_and_list_modalities_in_map_order():
