@@ -22,6 +22,7 @@ import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, modelJudge } from "../src/news/same-crime.ts";
 import { sceneAsk, SCENES } from "../src/news/scenes.ts";
 import {
+  KILLINGS_NEAR,
   MASSACRES,
   modelPairJudge,
   NEAR,
@@ -118,6 +119,12 @@ const neighbours = new PairMatcher(
   modelPairJudge(ask, models.match, NEAR),
   log,
 );
+const killings = new PairMatcher(
+  db,
+  KILLINGS_NEAR,
+  modelPairJudge(ask, models.killings, KILLINGS_NEAR),
+  log,
+);
 const checker = checkerFor(opts) ?? { ask, models, budget };
 const [recalls, massacres] = [RECALLED, MASSACRES].map(
   (kind) =>
@@ -148,7 +155,10 @@ async function follow(): Promise<number> {
     if (pairs) log(`${pairs} pairs of split cases compared; ${budget}`);
     const near = await neighbours.round();
     if (near) log(`${near} pairs of near cases compared; ${budget}`);
-    if (settled + pairs + near) return settled + pairs + near;
+    const deadly = await killings.round();
+    if (deadly) log(`${deadly} pairs of close killings compared; ${budget}`);
+    const compared = settled + pairs + near + deadly;
+    if (compared) return compared;
     const again = await matcher.secondRound();
     if (again) log(`${again} cases looked at again; ${budget}`);
     return again;

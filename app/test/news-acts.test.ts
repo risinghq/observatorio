@@ -18,6 +18,7 @@ import { Places } from "../src/news/places.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import {
+  KILLINGS_NEAR,
   MASSACRES,
   NEAR,
   PairMatcher,
@@ -784,6 +785,76 @@ test("two cases of one district and nearly one day are compared once", async () 
   expect(await matcher.round()).toBe(1);
   expect(acts()).toEqual({ n: 1 });
   expect(await matcher.round()).toBe(0);
+});
+
+test("two close killings are one only when the model is sure twice, even if a story tells both", async () => {
+  const { news } = site();
+  const at = { province: "Trujillo", district: "El Porvenir" } as const;
+  const add = (id: number, day: string, story: Partial<Incident>) =>
+    addStory(news, id, day, { ...at, date: day, ...story });
+  add(5, "2025-05-10", { summary: "Balean al chofer de un bus en su ruta." });
+  add(6, "2025-05-14", { summary: "Fallece trabajador del volante." });
+  add(7, "2025-05-15", { summary: "Un vendedor muere frente al mercado." });
+  add(8, "2025-05-11", { crime: "robo", summary: "Asaltan una botica." });
+  // The story of case 6 tells the attack of case 5 too.
+  news.exec(`INSERT INTO incidents SELECT 9, 6, crime, outcome, date,
+    department, province, district, summary, method, weapon, target, spot,
+    people, happened, evidence, news FROM incidents WHERE id = 5`);
+  buildActs(news, PLACES);
+  news.exec("UPDATE act_members SET act_id = 5 WHERE incident_id = 9");
+  buildActs(news, PLACES);
+
+  let asked: string[][] = [];
+  let sure: boolean[] = [];
+  const matcher = new PairMatcher(news, KILLINGS_NEAR, async (pairs) => {
+    asked.push(...pairs.map(({ a, b }) => [a.resumen, b.resumen]));
+    const seguro = sure.shift()!;
+    return pairs.map(({ id, a }) => ({
+      id,
+      por_que: "",
+      mismo: a.resumen.includes("chofer"),
+      seguro,
+    }));
+  });
+  const cases = () =>
+    news
+      .query(
+        "SELECT act_id FROM act_members WHERE incident_id IN (5, 6, 7) ORDER BY incident_id",
+      )
+      .values()
+      .flat();
+  const driver = [
+    "Balean al chofer de un bus en su ruta.",
+    "Fallece trabajador del volante.",
+  ];
+  const others = [
+    "Fallece trabajador del volante.",
+    "Un vendedor muere frente al mercado.",
+  ];
+
+  sure = [true, false];
+  expect(await matcher.round()).toBe(2);
+  expect(asked).toEqual([others, driver, driver]);
+  expect(cases()).toEqual([5, 6, 8]);
+  expect(await matcher.round()).toBe(0);
+
+  // No other step asks a cheaper model about them.
+  news.exec("DELETE FROM act_pairs");
+  for (const kind of [NEAR, SPLIT]) {
+    const pairs: Pair[] = [];
+    await new PairMatcher(news, kind, async (some) => {
+      pairs.push(...some);
+      return [];
+    }).round();
+    expect(
+      pairs.filter(({ a, b }) => a.delito === b.delito).map(({ a }) => a),
+    ).toEqual([]);
+  }
+
+  asked = [];
+  sure = [true, true];
+  expect(await matcher.round()).toBe(2);
+  expect(cases()).toEqual([5, 5, 8]);
 });
 
 test("a killing recalled without its day joins the first case of its victim", async () => {
