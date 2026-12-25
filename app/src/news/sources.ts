@@ -313,6 +313,24 @@ export const SOURCES: Source[] = [
     keep: /\/articulo\//,
   },
   {
+    outlet: "Amanecer",
+    kind: "sitemap",
+    index: "https://amanecer.pe/sitemap-index.xml",
+    // The first is the newest, and the ninth reaches the start of 2025.
+    child: /\/post-sitemap-\d\.xml$/,
+    // The index gives no dates, so its pages are read once.
+    latest: ["local", "policial", "regional"].map(
+      (section) => `https://amanecer.pe/${section}`,
+    ),
+  },
+  {
+    outlet: "Sqala",
+    kind: "sitemap",
+    index: "https://sqala.tv/sitemap.xml",
+    child: /\/noticias\.xml$/,
+    keep: /\/actualidad\//,
+  },
+  {
     outlet: "Gaceta Ucayalina",
     kind: "sitemap",
     index: "https://www.gacetaucayalina.com/sitemap.xml",

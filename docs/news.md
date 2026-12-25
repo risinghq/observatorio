@@ -44,7 +44,7 @@ outlet of their own:
 
 | Department    | Outlets                                                     |
 | ------------- | ----------------------------------------------------------- |
-| Amazonas      | Reina de la Selva                                           |
+| Amazonas      | Reina de la Selva, Sqala (since June 2026, also Jaén)       |
 | Áncash        | Huaraz Noticias (the highlands), Diario de Chimbote         |
 | Apurímac      | Expresión, Radio Titanka (Andahuaylas)                      |
 | Arequipa      | El Pueblo, El Búho                                          |
@@ -59,7 +59,7 @@ outlet of their own:
 | Madre de Dios | Radio Madre de Dios                                         |
 | Moquegua      | Prensa Regional                                             |
 | Pasco         | Pasco 4380                                                  |
-| San Martín    | Voces, Televisión Tarapoto, VIA Televisión                  |
+| San Martín    | Voces, Amanecer, Televisión Tarapoto, VIA Televisión        |
 | Tumbes        | Hechicera, and Diario Hechicera for its site until 2026     |
 | Ucayali       | Gaceta Ucayalina, Ahora                                     |
 

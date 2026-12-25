@@ -217,7 +217,10 @@ counts only.
 | Canal N                 | Extortion tag                           | Six stories in two years.                                                               |
 | La Lupa, Pro & Contra   | `robots.txt`                            | It turns away AI programs. So do El Sol del Cusco, Tumbes de Miércoles and Radio RSD.   |
 | Radio Ilucán, Cultura   | `robots.txt`                            | Cutervo's and Huancavelica's stations turn away AI programs.                            |
-| Radio Líder (Cajamarca) | Its stories since 2025                  | A few features and no crime news.                                                       |
+| Radio Líder (Cajamarca) | Its stories since 2025                  | A few features and no crime news. So do Cajamarca Noticias and Caxamedia.               |
+| Andina Radio, Chota     | Its stories since 2025                  | It stopped in November 2025, and most of its crime news is national.                    |
+| Huancavelica Web        | `robots.txt`                            | It turns away AI programs. So does El Nuevo Diario (Cajamarca).                         |
+| Chachapoyas Online      | Its sitemap                             | Most of its crime news is from Lima and abroad.                                         |
 | Pregón (Apurímac)       | Story pages and RSS                     | It reuses its story numbers and lists only the last ones.                               |
 | Chaski (Apurímac)       | Home page                               | It shows its stories only to a browser. So does Huachos (Huancavelica).                 |
 
