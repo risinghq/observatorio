@@ -1,13 +1,17 @@
 import type { GroupInfo, Summary } from "../api.ts";
 import {
   armsName,
+  attackersName,
   backingName,
   crimeName,
+  demandName,
+  motiveName,
   settingName,
   shiftName,
   stateName,
   targetName,
   tradeName,
+  vehicleName,
   wayName,
 } from "../format.ts";
 import { placeName, type Places } from "../places.ts";
@@ -28,6 +32,7 @@ export function titleParts(
 ): { filter: string; text: string }[] {
   const { group, crime, state, arms, target, place, q, moved } = query;
   const { trade, shift, setting, way } = query;
+  const { motive, vehicle, attackers, demand } = query;
   // These speak of the chosen group.
   const { family, backing, with: other } = Number(group) ? query : {};
   return [
@@ -49,6 +54,10 @@ export function titleParts(
     shift && { filter: "shift", text: shiftName(shift) },
     setting && { filter: "setting", text: settingName(setting) },
     way && { filter: "way", text: wayName(way) },
+    motive && { filter: "motive", text: `Motivo: ${motiveName(motive)}` },
+    vehicle && { filter: "vehicle", text: vehicleName(vehicle) },
+    attackers && { filter: "attackers", text: attackersName(attackers) },
+    demand && { filter: "demand", text: `${demandName(demand)} exigido` },
     place && { filter: "place", text: placeName(places, place) },
     q && { filter: "q", text: `«${q}»` },
     moved && { filter: "moved", text: "Casos anteriores con novedades" },

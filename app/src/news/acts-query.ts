@@ -1,6 +1,7 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
 
 import type { Arms } from "./arms.ts";
+import { ATTACK_FILTERS } from "./attack-patterns.ts";
 import type { People } from "./incidents.ts";
 import { ORGANISED } from "./organised.ts";
 
@@ -127,6 +128,10 @@ export function actFilter(q: ActQuery): Filter {
     add("acts.id IN (SELECT act_id FROM scenes WHERE shift = ?)", q.shift);
   if (q.setting)
     add("acts.id IN (SELECT act_id FROM scenes WHERE setting = ?)", q.setting);
+  for (const [name, attacks] of Object.entries(ATTACK_FILTERS)) {
+    const value = q[name];
+    if (value) add(`acts.id IN (${attacks})`, value);
+  }
   const way = WAYS[q.way ?? ""];
   // The ways are compared by half-year, so an act known only by its year is out.
   if (way)
