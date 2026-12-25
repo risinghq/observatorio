@@ -4,6 +4,7 @@ import { createGroupTables, linkGroups, nameGroups } from "./act-groups.ts";
 import { createAttackTables } from "./attacks.ts";
 import { createCaseTables, takeIn } from "./cases.ts";
 import { addColumns } from "./columns.ts";
+import { createCompanyTables } from "./companies.ts";
 import { crimeTime, describeCrime, type Telling } from "./crime.ts";
 import type { Named, Places } from "./places.ts";
 import { joinSameWords } from "./same-words.ts";
@@ -60,6 +61,7 @@ export function createActTables(db: Database) {
   });
   createSceneTables(db);
   createAttackTables(db);
+  createCompanyTables(db);
   addColumns(db, "scenes", { model: "TEXT" });
   addColumns(db, "attacks", { model: "TEXT" });
   createGroupTables(db);

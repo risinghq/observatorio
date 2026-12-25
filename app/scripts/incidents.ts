@@ -8,6 +8,7 @@ import { ActReader, firstFree } from "../src/news/act-reader.ts";
 import { buildActs, describeAgain } from "../src/news/acts.ts";
 import { attackAsk, ATTACKS } from "../src/news/attacks.ts";
 import type { Budget } from "../src/news/budget.ts";
+import { COMPANIES, companyAsk } from "../src/news/companies.ts";
 import { IncidentReader, OutOfQuota } from "../src/news/incidents.ts";
 import { loadPlaces } from "../src/news/places.ts";
 import {
@@ -187,6 +188,13 @@ const attacks = new ActReader(
   log,
 );
 
+const companies = new ActReader(
+  db,
+  COMPANIES,
+  companyAsk(ask, models.plain),
+  log,
+);
+
 /** Reads the violent acts closer, for good, on whichever budget has room. */
 async function describe<Answer>(
   what: string,
@@ -221,6 +229,7 @@ if (opts.batches) {
     const budgets = attackers.map((to) => to.budget);
     void describe("scenes", scenes, [budget]);
     void describe("attacks", attacks, budgets);
+    void describe("companies", companies, [budget]);
   }
   for (;;) if (!((await follow()) + (await recall()))) await Bun.sleep(IDLE);
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { GroupRef } from "../../src/news/acts-query.ts";
+import type { AttackedCompanies } from "../../src/news/attacked-companies.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
 import type { How } from "../../src/news/cases.ts";
 import type { ExtortionWays } from "../../src/news/extortion-ways.ts";
@@ -14,7 +15,14 @@ import { request, type Role, type User } from "./auth/session.ts";
 /** A value and how many acts hold it, most first. */
 export type Count = [value: string, acts: number];
 
-export type { ExtortionWays, GroupRef, GroupTrends, Next, Patterns };
+export type {
+  AttackedCompanies,
+  ExtortionWays,
+  GroupRef,
+  GroupTrends,
+  Next,
+  Patterns,
+};
 
 export type Act = {
   id: number;

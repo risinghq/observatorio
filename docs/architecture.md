@@ -60,6 +60,7 @@ without a session. The rest need one.
 | `/acts/extortion`                    | Extortion with explosives beside that with shots |
 | `/acts.xlsx`                         | The filtered acts as a workbook                  |
 | `/acts.zip`                          | That workbook with its stories' original pages   |
+| `/companies`                         | Transport companies attacked lately              |
 | `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes    |
 | `/stories`, `/stories/ID`            | Search, and one story's text                     |
 | `/stories/ID/page`                   | The story's original page, as a download         |
@@ -130,6 +131,11 @@ half-year and department
 January 2025 and ignores the period on screen, because a short period shows no
 change. Cases with both ways, or known only by their year, are left out.
 `app/src/news/extortion-ways.ts` holds the counts.
+
+`companies` lists the transport companies attacked in the last 30 or 90 days,
+because one hit once is likelier to be hit again, often in another district
+([Transport companies attacked](news.md#transport-companies-attacked)). Each
+name opens its acts.
 
 `coverage` sets the dead the news tells beside the two official counts of
 homicides, so a place with few acts is not read as a calm one. The places the

@@ -6,6 +6,7 @@ import { MeContext } from "./auth/me.ts";
 import type { Session, User } from "./auth/session.ts";
 import { Users } from "./auth/Users.tsx";
 import { Brief } from "./brief/Brief.tsx";
+import { CompaniesPage } from "./companies/CompaniesPage.tsx";
 import { CoveragePage } from "./coverage/CoveragePage.tsx";
 import { DeskContext, useDesk } from "./desk/desk.ts";
 import { News } from "./desk/News.tsx";
@@ -91,6 +92,9 @@ export function App({
                 <Link to={{ page: "grupos" }} onFollow={close}>
                   Grupos nuevos y en crecimiento
                 </Link>
+                <Link to={{ page: "empresas" }} onFollow={close}>
+                  Empresas de transporte atacadas
+                </Link>
                 <Link
                   to={{ page: "victimas", query: { days: "365" } }}
                   onFollow={close}
@@ -148,6 +152,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <Brief query={query} />;
     case "grupos":
       return <GroupsPage query={query} />;
+    case "empresas":
+      return <CompaniesPage query={query} />;
     case "donde":
       return <NextPage query={query} />;
     case "victimas":

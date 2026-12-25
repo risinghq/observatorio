@@ -8,6 +8,7 @@ const SCREENS = [
   "explorar",
   "informe",
   "grupos",
+  "empresas",
   "donde",
   "victimas",
   "cobertura",
