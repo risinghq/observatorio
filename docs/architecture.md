@@ -148,6 +148,12 @@ committee's 2024, because neither has the other's year whole, and says so.
 `app/src/news/deaths.ts` holds which deaths count: an exact day, a murder, and a
 massacre once. A place with fewer than 20 official homicides gets no share.
 
+`resumen` is one page to print for a department or the whole country: the
+districts where extortion reports rise, and the transport companies attacked in
+the last 30 days. It takes both from the sources of `alzas` and `empresas`. It
+cuts each list to fit the paper and links to the rest. It names no group,
+because an accusation needs its sources beside it.
+
 `brief` makes a page to print or to paste in a document, from the acts the user
 chose or from the filters. From filters it holds counts, the changes and the
 five gravest acts. Each act has up to two sources. No model writes it. The

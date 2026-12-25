@@ -27,6 +27,7 @@ import {
 import { RisingPage } from "./rising/RisingPage.tsx";
 import { Search } from "./search/Search.tsx";
 import { StoryPage } from "./stories/StoryPage.tsx";
+import { SummaryPage } from "./summary/SummaryPage.tsx";
 import { TopBar } from "./TopBar.tsx";
 
 const MapPage = lazy(() => import("./map/MapPage.tsx"));
@@ -89,6 +90,9 @@ export function App({
                 </Link>
                 <Link to={{ page: "explorar" }} onFollow={close}>
                   Todos los hechos
+                </Link>
+                <Link to={{ page: "resumen" }} onFollow={close}>
+                  Resumen semanal de extorsión
                 </Link>
                 <Link to={{ page: "grupos" }} onFollow={close}>
                   Grupos nuevos y en crecimiento
@@ -154,6 +158,8 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <Explore query={query} me={me} />;
     case "informe":
       return <Brief query={query} />;
+    case "resumen":
+      return <SummaryPage query={query} />;
     case "grupos":
       return <GroupsPage query={query} />;
     case "empresas":

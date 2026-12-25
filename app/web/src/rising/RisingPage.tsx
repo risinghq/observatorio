@@ -1,51 +1,19 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 
 import { formatCount } from "../format.ts";
 import { Link } from "../Link.tsx";
-import { monthName, type Counts, type SeriesIndex } from "../map/data.ts";
-import { REPORTED } from "../map/official.ts";
-import { getSeries, Missing } from "../map/series.ts";
+import { monthName } from "../map/data.ts";
 import { placeName, PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
-import {
-  pastRecord,
-  RECENT,
-  rises,
-  type Record12,
-  type Rise,
-} from "./rises.ts";
+import type { Record12 } from "./rises.ts";
 import css from "./RisingPage.module.css";
-
-type Rising = { rising: Rise[]; record: Record12; from: string; to: string };
-
-async function loadRising(): Promise<Rising> {
-  const { months, modalities } = await getSeries<SeriesIndex>("sidpol.json");
-  const file = modalities.find((m) => m.name === REPORTED.extorsion)?.file;
-  if (!file) throw new Missing("extorsion");
-  const counts = await getSeries<Counts>(file);
-  return {
-    rising: rises(counts, months.length),
-    record: pastRecord(counts, months.length),
-    from: months.at(-RECENT)!,
-    to: months.at(-1)!,
-  };
-}
+import { useRising } from "./useRising.ts";
 
 /** The districts where extortion reports jumped, and how often a jump lasts. */
 export function RisingPage({ query }: { query: Query }) {
   const places = useContext(PlacesContext);
   const { place = "" } = query;
-  const [data, setData] = useState<Rising | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    loadRising()
-      .then((loaded) => live && setData(loaded))
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, []);
+  const { data, failed } = useRising();
 
   if (failed)
     return (
