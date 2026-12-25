@@ -7,6 +7,7 @@ const SCREENS = [
   "inicio",
   "explorar",
   "informe",
+  "grupos",
   "donde",
   "victimas",
   "cobertura",
@@ -35,7 +36,8 @@ export function parsePlace(pathname: string, search: string): Place {
   if (id && (name === "hechos" || name === "noticias"))
     return { page: name, id };
   const query: Query = Object.fromEntries(new URLSearchParams(search));
-  if (id && name === "grupos") query.group = String(id);
+  if (id && name === "grupos")
+    return { page: "explorar", query: { ...query, group: String(id) } };
   if (name === "buscar" && query.q) query.ver = "noticias";
   const page = SCREENS.find((s) => s === name) ?? "inicio";
   if (!Object.keys(query).length) return { page };
@@ -45,7 +47,7 @@ export function parsePlace(pathname: string, search: string): Place {
 /** The filters with some changed. What speaks of a group goes when it does. */
 export const withFilters = (query: Query, values: Query): Query => ({
   ...query,
-  ...("group" in values && { with: "", backing: "" }),
+  ...("group" in values && { with: "", backing: "", family: "" }),
   ...values,
 });
 

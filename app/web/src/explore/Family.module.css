@@ -1,0 +1,5 @@
+.family {
+  max-width: 48rem;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}

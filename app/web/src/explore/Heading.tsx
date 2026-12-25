@@ -4,6 +4,7 @@ import type { GroupInfo, Summary } from "../api.ts";
 import { plural } from "../format.ts";
 import { PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
+import { Family } from "./Family.tsx";
 import css from "./Heading.module.css";
 import { Period } from "./Period.tsx";
 import { Scope } from "./Scope.tsx";
@@ -61,7 +62,7 @@ export function Heading({
           <p className={css.count} aria-live="polite">
             {counting || !summary
               ? "Contando…"
-              : countText(summary, info?.group.id)}
+              : countText(summary, query.family ? undefined : info?.group.id)}
           </p>
         )}
         {!counting && summary && (
@@ -79,6 +80,7 @@ export function Heading({
             </button>
           </p>
         )}
+        {info && <Family info={info} query={query} change={change} />}
         {info && (info.spellings.length > 0 || onEdit) && (
           <p className={css.spellings}>
             {info.spellings.length > 0 &&

@@ -8,6 +8,17 @@ const NUMERALS: Record<string, string> = {
   tres: "iii",
   ochenta: "80",
 };
+/** Short forms the press uses for a whole name, or for a district in one. */
+const SHORT: [RegExp, string][] = [
+  [/\bn(ueva)? generacion\b/g, "ng"],
+  [/\bmovimiento revolucionario tupac amaru\b/g, "mrta"],
+  [/\bsjl\b/g, "san juan de lurigancho"],
+  [/\bsmp\b/g, "san martin de porres"],
+  [/\bvmt\b/g, "villa maria del triunfo"],
+  [/\bal [qkc]aeda/g, "alcaeda"],
+  // "Anti Tren" is the rival of the Tren, so it must not hold its name.
+  [/\banti (?=\w)/g, "anti"],
+];
 const FILLER =
   /^(los?|las?|el|the|de|del|y|e|banda|organizacion|criminal|desconocid[oa]s?)$/;
 
@@ -22,21 +33,47 @@ const sound = (word: string) =>
 
 /**
  * One key for every spelling of a group. Case, accents, quotes, articles,
- * plurals and letters that sound alike do not tell groups apart; "II" and
- * "Nueva" do. A name that says nothing gives "", and so does a person the
- * reader took for a group: "hombre de 24 años".
+ * plurals, letters that sound alike, the dots of "D.E.S.A." and the side on
+ * which "Nueva Generación" stands do not tell groups apart; "II" and "Nueva"
+ * do. A name that says nothing gives "", and so does a person the reader took
+ * for a group: "hombre de 24 años".
  */
 export function groupKey(name: string): string {
-  const plain = fold(name.replace(/\(.*?\)/g, " "));
+  const plain = fold(
+    name
+      .replace(/\(.*?\)/g, " ")
+      .replace(/(?<!\p{L})(\p{L})\.\s*(?=\p{L}(?!\p{L}))/gu, "$1"),
+  );
   if (/ de \d+ anos\b/.test(plain)) return "";
-  return plain
-    .replace(/\b0+(?=[1-9])/g, "")
-    .replace(/\bnueva generacion\b/g, "ng")
-    .replace(/\bmovimiento revolucionario tupac amaru\b/g, "mrta")
+  const words = SHORT.reduce(
+    (text, [form, whole]) => text.replace(form, whole),
+    plain.replace(/\b0+(?=[1-9])/g, ""),
+  )
     .split(" ")
     .filter((w) => w && !FILLER.test(w))
-    .map((w) => NUMERALS[w] ?? sound(w))
-    .join(" ");
+    .map((w) => NUMERALS[w] ?? sound(w));
+  if (words[0] === "ng") words.push(words.shift()!);
+  return words.join(" ");
+}
+
+/** Words of many names, which tie none of them together. */
+const COMMON =
+  /^(ng|nueb[ao]|hampa|mafia|klan|dinastia|kartel|tren|santa|norte|sur|chiko|\w{1,2}|\d+)$/;
+
+/**
+ * The names inside a key that may be another group's: "pulpo ng" holds
+ * "pulpo". The press calls many factions after the gang they come from, and
+ * some that only borrow its name.
+ */
+export function namesWithin(key: string): string[] {
+  const words = key.split(" ");
+  return words
+    .flatMap((_, from) =>
+      words.slice(from).map((_, more) => words.slice(from, from + more + 1)),
+    )
+    .filter((part) => part.length < words.length)
+    .filter((part) => !part.every((w) => COMMON.test(w)))
+    .map((part) => part.join(" "));
 }
 
 const OWN_WORD = /^(los|las|la|el|banda|clan|cartel|mafia|comandos?) /;
@@ -62,7 +99,7 @@ export function calledGroup(name: string, story: string): boolean {
 }
 
 /** Words that set a splinter or a rival apart from the group it is named for. */
-const APART = new Set(["ii", "iii", "ng", "nueba", "nuebo", "anti"]);
+const APART = new Set(["ii", "iii", "ng", "nueba", "nuebo"]);
 
 function edits(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);

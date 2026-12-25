@@ -27,13 +27,14 @@ export function titleParts(
 ): { filter: string; text: string }[] {
   const { group, crime, state, arms, target, place, q, moved } = query;
   const { trade, shift, setting } = query;
-  // These two speak of the chosen group.
-  const { backing, with: other } = Number(group) ? query : {};
+  // These speak of the chosen group.
+  const { family, backing, with: other } = Number(group) ? query : {};
   return [
     group && {
       filter: "group",
       text: group === "any" ? "Con algún grupo" : (info?.group.name ?? "Grupo"),
     },
+    family && { filter: "family", text: "Y los que llevan su nombre" },
     backing && {
       filter: "backing",
       text: `Según ${backingName(backing).toLowerCase()}`,

@@ -336,7 +336,17 @@ Places, groups and counts:
   accents, quotes, articles, plurals or letters that sound alike: "Los Chuckys"
   and "Los Chukis". "II" and "Nueva" keep groups apart. A name one typing slip
   or one word away, in the same department, is only suggested. An analyst joins
-  or hides a group by hand, and new stories follow that.
+  or hides a group by hand, and new stories follow that. Short forms count as
+  spellings too: "NG", "D.E.S.A." and "SJL".
+- A group whose name holds another's whole name, as "Los Pulpos de Moche" holds
+  "Los Pulpos", is kept apart and listed under it. The one listed above must
+  have more acts. `family=1` adds the acts of the groups listed under the chosen
+  one. A shared name does not prove one organisation, and the site says so.
+- `group-trends.ts` lists the groups first named in the last 30, 90 or 180 days
+  and the known ones the press accuses most. Each needs two acts. It counts only
+  the acts told by outlets read about equally in this period and the one before,
+  so a new outlet makes no group grow. The site says "sube" or "baja" only for a
+  change twice what chance gives, with ten acts or more.
 - The reader sometimes takes a victim, a police officer or a company for a
   group. A name with no article makes a group only when some story puts it in
   quotes or after a word such as "banda".

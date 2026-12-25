@@ -33,6 +33,7 @@ import {
   twoPeriods,
 } from "./change.ts";
 import { alike, groupKey, namingSentence } from "./group-names.ts";
+import { groupTrends, headsOf, membersOf } from "./group-trends.ts";
 import { deathsByPlace } from "./deaths.ts";
 import { nextPlaces } from "./next.ts";
 import type { PageStore } from "./pages.ts";
@@ -355,6 +356,11 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
 
   api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));
 
+  api.get("/groups/trends", (c) => {
+    const trends = groupTrends(db, c.req.query());
+    return trends ? c.json(trends) : c.json({ error: "invalid_period" }, 400);
+  });
+
   api.get("/groups/:id{[0-9]+}", (c) => {
     const id = Number(c.req.param("id"));
     const group = all<{ id: number; name: string; hidden: number }>(
@@ -369,6 +375,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
         group.id,
       ),
       similar: similarGroups(db, group.id),
+      members: membersOf(db, group.id),
+      heads: headsOf(db, group.id),
     });
   });
 
