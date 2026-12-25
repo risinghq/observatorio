@@ -248,6 +248,8 @@ extortion reports of SIDPOL:
   says the ministry's platform got six times more reports about them in 2023
   than about all other extortion. No source found mentions a change in how the
   police record it.
+- The survey cannot settle that cause. No edition from 2019 to 2025 asks about
+  loans or lenders, and it asks how the victim was contacted only from 2024.
 - The survey covers people in cities. It misses extortion that a company or a
   transport line reports, so the two can differ.
 - The fraud rate of each year from 2019 to 2023 is within 0.1 points of the

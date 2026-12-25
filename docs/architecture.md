@@ -47,24 +47,25 @@ news file -> pipelines/dataset -> Parquet files -> private Hugging Face dataset
 `app/src/api.ts` puts every route under `/api/v1`. `/auth` and `/series` answer
 without a session. The rest need one.
 
-| Route                                | Answers                                         |
-| ------------------------------------ | ----------------------------------------------- |
-| `/me`                                | The user, and whether the app has a login       |
-| `/status`                            | How far the news reaches and how much is unread |
-| `/places`                            | Names of departments, provinces and districts   |
-| `/acts`, `/acts/summary`, `/acts/ID` | Acts, their counts, and one act with its steps  |
-| `/acts/brief`                        | The acts a brief tells, with their main sources |
-| `/acts/deaths?year=YYYY`             | The dead the news tells, by province            |
-| `/acts/next`                         | Districts where more is likeliest, and all acts |
-| `/acts/patterns`                     | Victims, hours and kinds of place               |
-| `/acts.xlsx`                         | The filtered acts as a workbook                 |
-| `/acts.zip`                          | That workbook with its stories' original pages  |
-| `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes   |
-| `/stories`, `/stories/ID`            | Search, and one story's text                    |
-| `/stories/ID/page`                   | The story's original page, as a download        |
-| `/desk`                              | What the user follows and chose for a brief     |
-| `/desk/new`                          | What is new in each followed search             |
-| `/users`                             | Accounts, for an admin                          |
+| Route                                | Answers                                          |
+| ------------------------------------ | ------------------------------------------------ |
+| `/me`                                | The user, and whether the app has a login        |
+| `/status`                            | How far the news reaches and how much is unread  |
+| `/places`                            | Names of departments, provinces and districts    |
+| `/acts`, `/acts/summary`, `/acts/ID` | Acts, their counts, and one act with its steps   |
+| `/acts/brief`                        | The acts a brief tells, with their main sources  |
+| `/acts/deaths?year=YYYY`             | The dead the news tells, by province             |
+| `/acts/next`                         | Districts where more is likeliest, and all acts  |
+| `/acts/patterns`                     | Victims, hours and kinds of place                |
+| `/acts/extortion`                    | Extortion with explosives beside that with shots |
+| `/acts.xlsx`                         | The filtered acts as a workbook                  |
+| `/acts.zip`                          | That workbook with its stories' original pages   |
+| `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes    |
+| `/stories`, `/stories/ID`            | Search, and one story's text                     |
+| `/stories/ID/page`                   | The story's original page, as a download         |
+| `/desk`                              | What the user follows and chose for a brief      |
+| `/desk/new`                          | What is new in each followed search              |
+| `/users`                             | Accounts, for an admin                           |
 
 The act routes take the same filters, except `/acts/deaths`. They leave common
 crimes out ([news.md](news.md), "Organised crime") unless the filters name a
@@ -115,6 +116,13 @@ by its acts. A story gives a district at best, never a point.
 the age and sex of the dead and the kind of place. Each count opens its acts. A
 cell gets a border only when it holds far more acts than its row and column
 explain. `app/src/news/patterns.ts` holds that test.
+
+`extortion` sets the extortion cases with explosives beside those with shots, by
+half-year and department
+([Two ways of extorting](news.md#two-ways-of-extorting)). It always counts from
+January 2025 and ignores the period on screen, because a short period shows no
+change. Cases with both ways, or known only by their year, are left out.
+`app/src/news/extortion-ways.ts` holds the counts.
 
 `coverage` sets the dead the news tells beside the two official counts of
 homicides, so a place with few acts is not read as a calm one. The places the
