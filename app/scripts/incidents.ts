@@ -30,6 +30,7 @@ import {
   RECALLED,
   SPLIT,
 } from "../src/news/split-crime.ts";
+import { spotAsk, SPOTS } from "../src/news/spots.ts";
 import { NewsStore } from "../src/news/store.ts";
 
 const { values: opts } = parseArgs({
@@ -205,6 +206,8 @@ const companies = new ActReader(
   log,
 );
 
+const spots = new ActReader(db, SPOTS, spotAsk(ask, models.plain), log);
+
 /** Reads the violent acts closer, for good, on whichever budget has room. */
 async function describe<Answer>(
   what: string,
@@ -240,6 +243,7 @@ if (opts.batches) {
     void describe("scenes", scenes, [budget]);
     void describe("attacks", attacks, budgets);
     void describe("companies", companies, [budget]);
+    void describe("spots", spots, [budget]);
   }
   for (;;) if (!((await follow()) + (await recall()))) await Bun.sleep(IDLE);
 }
