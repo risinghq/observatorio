@@ -1,0 +1,41 @@
+.rank {
+  counter-reset: rank;
+}
+
+.rank li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.rank li::before {
+  counter-increment: rank;
+  content: counter(rank);
+  color: var(--ink-2);
+}
+
+.figure {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-stretch: 80%;
+}
+
+.about {
+  grid-column: 2 / -1;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.up {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+@media screen and (max-width: 60rem) {
+  .rank a {
+    padding-block: var(--space-2);
+  }
+}

@@ -7,6 +7,7 @@ import { formatCount, formatDay } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { DayKey } from "../parts/DayLine.tsx";
 import { Heading, Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import { dayAgo } from "../period.ts";
 import { inPlace, placeName, PlacesContext } from "../places.ts";
 import { queryString } from "../router.ts";
@@ -39,11 +40,7 @@ export function TodayPage({ place }: { place: string }) {
         </p>
       </Heading>
 
-      <section className={css.part}>
-        <header>
-          <h2>A quién cuidar primero</h2>
-          <DayKey />
-        </header>
+      <Part title="A quién cuidar primero" aside={<DayKey />}>
         {error ? (
           <p className="error" role="alert">
             {error}
@@ -66,35 +63,29 @@ export function TodayPage({ place }: { place: string }) {
             </p>
           </>
         )}
-      </section>
+      </Part>
 
       <Fresh place={place} />
 
-      <section className={css.part}>
-        <header>
-          <h2>A qué hora vigilar</h2>
-          <Source of="prensa" />
-        </header>
+      <Part title="A qué hora vigilar" aside={<Source of="prensa" />}>
         <WatchTimes />
-      </section>
+      </Part>
 
       <div className={css.where}>
         {lima && (
-          <section className={css.part}>
-            <header>
-              <h2>Dónde vigilar el transporte</h2>
-              <Source of="prensa" />
-            </header>
+          <Part
+            title="Dónde vigilar el transporte"
+            aside={<Source of="prensa" />}
+          >
             <WatchDistricts />
-          </section>
+          </Part>
         )}
-        <section className={css.part}>
-          <header>
-            <h2>Dónde suben las denuncias de extorsión</h2>
-            <Source of="policia" />
-          </header>
+        <Part
+          title="Dónde suben las denuncias de extorsión"
+          aside={<Source of="policia" />}
+        >
           <Rising place={place} />
-        </section>
+        </Part>
       </div>
     </div>
   );

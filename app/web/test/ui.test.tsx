@@ -794,20 +794,27 @@ describe("web ui", () => {
     await expect.element(act).not.toBeInTheDocument();
   });
 
-  test("the places likeliest to see more, and how far to trust them", async () => {
-    open("/?crime=extorsion&place=1301&days=7");
-    await page.getByText("Dónde puede repetirse").click();
-    await shows(heading("Dónde puede repetirse"));
-    await shows(page.getByText("Extorsión, Trujillo, La Libertad"));
-    await shows(page.getByText(/^12 hechos, 5 en los últimos 30 días/));
-    await shows(page.getByText(/acertó el distrito de 40 de cada 100 hechos/));
-    // The acts behind a district are those the list counted.
-    await page.getByText("El Porvenir", { exact: true }).click();
-    await until(() =>
-      expect(window.location.search).toBe(
-        "?crime=extorsion&place=130102&days=180",
-      ),
-    );
+  test("a place ranks its districts, and each opens its own page", async () => {
+    open("/lugares?place=1301");
+    await shows(heading("Trujillo, La Libertad"));
+    await shows(page.getByText(/^5 en los últimos 30 días/));
+    await page.getByText("Cómo se calcula").click();
+    await shows(page.getByText(/acertó el distrito de 40 de cada 100 casos/));
+
+    await page.getByRole("link", { name: "El Porvenir", exact: true }).click();
+    expect(query()).toEqual({ place: "130102" });
+    await shows(heading("El Porvenir, Trujillo, La Libertad"));
+    // 15 reports in each of the last months on file.
+    await shows(page.getByText("45", { exact: true }));
+  });
+
+  test("the police view of a place says which reports jumped", async () => {
+    open("/lugares?place=13");
+    await button("Denuncias de extorsión").click();
+    expect(query()).toEqual({ place: "13", ver: "denuncias" });
+    await shows(page.getByText("Suben más de lo normal"));
+    await shows(page.getByText(/^En vez de \d+/));
+    await shows(page.getByText("Con más denuncias"));
   });
 
   test("the first screen tells of its area only what is known there", async () => {

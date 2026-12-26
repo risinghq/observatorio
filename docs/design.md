@@ -58,11 +58,13 @@ Start a new screen from the one closest to it:
 | ----------------------- | ------------- |
 | Several short answers   | `today`       |
 | People or places by day | `followup`    |
+| A map beside its answer | `place`       |
 | Cases                   | `acts/ActRow` |
 
 | Need                      | Use               | Instead of                |
 | ------------------------- | ----------------- | ------------------------- |
-| A section title           | `parts/Heading`   | A bare `h2`               |
+| A page title              | `parts/Heading`   | A bare `h1`               |
+| One question of a page    | `parts/Part`      | A bare `h2`               |
 | Where a figure comes from | `Source`          | A sentence under the list |
 | Dates of one victim       | `parts/DayLine`   | Dates in text             |
 | Hours of the day          | `parts/HourStrip` | A table of hours          |

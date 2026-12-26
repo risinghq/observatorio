@@ -1,0 +1,65 @@
+.parts {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.parts th,
+.parts td {
+  padding: 0 var(--space-1) 0 0;
+  text-align: start;
+}
+
+.parts thead th {
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.parts thead span {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.parts tbody th {
+  padding-top: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.parts td {
+  font-size: var(--text-lg);
+  font-stretch: 80%;
+}
+
+.parts i {
+  display: block;
+  height: 0.5rem;
+  background: var(--press);
+}
+
+.parts [data-of="policia"] i {
+  background: var(--police);
+}
+
+.parts td:not([data-most]) i {
+  opacity: 0.45;
+}
+
+.parts [data-most] {
+  font-weight: 700;
+}
+
+@media screen and (max-width: 60rem) {
+  .parts thead th {
+    font-size: var(--text-xs);
+    font-stretch: 80%;
+  }
+}
+
+@media print {
+  .parts i {
+    print-color-adjust: exact;
+  }
+}

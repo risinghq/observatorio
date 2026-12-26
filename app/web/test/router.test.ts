@@ -43,7 +43,7 @@ describe("router", () => {
     });
     expect(parsePlace("/alzas", "?place=13")).toEqual({
       page: "lugares",
-      query: { place: "13" },
+      query: { place: "13", ver: "denuncias" },
     });
     expect(parsePlace("/donde", "?place=13")).toEqual({
       page: "lugares",

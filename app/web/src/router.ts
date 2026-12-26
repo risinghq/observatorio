@@ -46,6 +46,7 @@ export function parsePlace(pathname: string, search: string): Place {
 
   const query: Query = Object.fromEntries(new URLSearchParams(search));
   if (name === "buscar" && query.q) query.ver = "noticias";
+  if (name === "alzas") query.ver = "denuncias";
 
   const filtered = Object.keys(query).length > 0;
   const page =
