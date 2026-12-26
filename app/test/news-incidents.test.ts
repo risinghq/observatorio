@@ -75,6 +75,20 @@ test("one crime word is enough in the title but not in the text", () => {
   expect(status()).toContain("2 unrelated 0");
 });
 
+test.each([
+  ["Cae s1cario en Pucallpa", "waiting"],
+  ["Investigan as3sin4t0", "waiting"],
+  ["Dos s¡car¡os heridos", "waiting"],
+  ["𝗥𝗢𝗕𝗢 en el mercado", "waiting"],
+  ["¡Robo! Vecinos alertan", "waiting"],
+  ["Suben a 1500 los inscritos", "unrelated"],
+])("a crime word is found however a post writes it: %s", (title, sorted) => {
+  const { reader, status, add } = corpus(async () => []);
+  add(4, title, "Vecinos dieron aviso.");
+  reader.sort();
+  expect(status()).toContain(`4 ${sorted} 0`);
+});
+
 test("crime stories become incidents, and a skipped story is asked again", async () => {
   const asked: number[][] = [];
   const { db, reader, status } = corpus(async (notes) => {
