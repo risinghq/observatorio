@@ -18,7 +18,7 @@ import { Places } from "../src/news/places.ts";
 import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import {
-  KILLINGS_NEAR,
+  ATTACKS_NEAR,
   MASSACRES,
   NEAR,
   PairMatcher,
@@ -746,7 +746,7 @@ test("two cases of one district and nearly one day are compared once", async () 
     summary: "Hieren al chofer de un bus en la avenida.",
   });
   add(6, "2025-05-12", {
-    crime: "extorsion",
+    crime: "robo",
     summary: "Fallece trabajador del volante tras balacera.",
   });
   // Too late, another district, and a crime with no scene of its own.
@@ -806,7 +806,7 @@ test("two close killings are one only when the model is sure twice, even if a st
 
   let asked: string[][] = [];
   let sure: boolean[] = [];
-  const matcher = new PairMatcher(news, KILLINGS_NEAR, async (pairs) => {
+  const matcher = new PairMatcher(news, ATTACKS_NEAR, async (pairs) => {
     asked.push(...pairs.map(({ a, b }) => [a.resumen, b.resumen]));
     const seguro = sure.shift()!;
     return pairs.map(({ id, a }) => ({
@@ -855,6 +855,52 @@ test("two close killings are one only when the model is sure twice, even if a st
   sure = [true, true];
   expect(await matcher.round()).toBe(2);
   expect(cases()).toEqual([5, 5, 8]);
+});
+
+test("an extortion attack is compared with the close attacks on its kind of target", async () => {
+  const { news } = site();
+  const at = { province: "Trujillo", district: "El Porvenir" } as const;
+  const add = (id: number, day: string, story: Partial<Incident>) =>
+    addStory(news, id, day, { ...at, date: day, ...story });
+  add(5, "2025-05-10", {
+    crime: "extorsion",
+    target: "comercio",
+    summary: "Detonan dinamita en una ferretería.",
+  });
+  add(6, "2025-05-11", {
+    crime: "ataque_armado",
+    target: "comercio",
+    summary: "Explosivo daña el local Marilú.",
+  });
+  // Another kind of target, and an arrest instead of an attack.
+  add(7, "2025-05-11", {
+    crime: "extorsion",
+    target: "transporte",
+    summary: "Balean un bus vacío.",
+  });
+  add(8, "2025-05-11", {
+    crime: "extorsion",
+    outcome: "captura",
+    target: "comercio",
+    summary: "Capturan a dos cobradores de cupos.",
+  });
+  buildActs(news, PLACES);
+
+  const askedOf = async (kind: typeof NEAR) => {
+    const pairs: string[][] = [];
+    await new PairMatcher(news, kind, async (some) => {
+      pairs.push(...some.map(({ a, b }) => [a.resumen, b.resumen]));
+      return [];
+    }).round();
+    return pairs;
+  };
+  const twoTellings = [
+    "Detonan dinamita en una ferretería.",
+    "Explosivo daña el local Marilú.",
+  ];
+
+  expect(await askedOf(ATTACKS_NEAR)).toEqual([twoTellings]);
+  expect(await askedOf(NEAR)).not.toContainEqual(twoTellings);
 });
 
 test("a killing recalled without its day joins the first case of its victim", async () => {
