@@ -12,8 +12,9 @@ const MOST = 80;
 const GAP = 4;
 
 /**
- * Writes names on the map. Where two would touch only the first of the list
- * stays, so a closer look shows more. Returns how to remove them.
+ * Writes the names that fit whole on the map. Where two would touch only the
+ * first of the list stays, so a closer look shows more. Returns how to remove
+ * them.
  */
 export function drawLabels(
   map: MapLibre,
@@ -33,13 +34,14 @@ export function drawLabels(
   const settle = () => {
     clear();
     const view = map.getBounds();
+    const frame = map.getContainer().getBoundingClientRect();
     const taken: DOMRect[] = [];
     for (const { label, at } of placed
       .filter((one) => view.contains(one.at))
       .slice(0, MOST)) {
       const marker = write(label, at).addTo(map);
       const box = marker.getElement().getBoundingClientRect();
-      if (taken.some((other) => touch(box, other))) {
+      if (!fits(box, frame) || taken.some((other) => touch(box, other))) {
         marker.remove();
         continue;
       }
@@ -70,6 +72,12 @@ function write({ name, figure }: Label, at: LngLat): Marker {
   element.setAttribute("aria-hidden", "true");
   return marker;
 }
+
+const fits = (box: DOMRect, frame: DOMRect): boolean =>
+  box.left >= frame.left &&
+  box.right <= frame.right &&
+  box.top >= frame.top &&
+  box.bottom <= frame.bottom;
 
 const touch = (a: DOMRect, b: DOMRect): boolean =>
   a.left < b.right + GAP &&
