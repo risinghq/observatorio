@@ -21,10 +21,20 @@
   margin-top: var(--space-4);
 }
 
+/* On screen the button says it. */
+.cut {
+  display: none;
+}
+
 @media print {
   .title {
     padding-block: var(--space-4) var(--space-1);
     break-after: avoid;
+  }
+
+  .cut {
+    display: block;
+    margin-top: var(--space-2);
   }
 
   .more {

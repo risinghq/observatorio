@@ -42,6 +42,11 @@ export function NewNames({
           </GroupRow>
         ))}
       </ul>
+      {!all && groups.length > FIRST && (
+        <p className={css.cut}>
+          Aquí van los {FIRST} con más casos, de {formatCount(groups.length)}.
+        </p>
+      )}
       {groups.length > FIRST && (
         <button
           type="button"
