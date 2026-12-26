@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useApi, type Count, type Status } from "../api.ts";
 import { formatCount, formatDay, plural } from "../format.ts";
 import { monthName } from "../map/data.ts";
+import { Source } from "../parts/Heading.tsx";
 import {
   dayAgo,
   FIRST_MONTH,
@@ -34,7 +35,10 @@ export function Months({
   const max = Math.max(1, ...months.map((m) => byMonth.get(m) ?? 0));
   return (
     <figure className={css.months}>
-      <h2>Cuánto lo cuenta la prensa</h2>
+      <header className={css.head}>
+        <h2>Casos por mes</h2>
+        <Source of="prensa" />
+      </header>
       <ol ref={latest}>
         {months.map((month, i) => {
           const n = byMonth.get(month) ?? 0;
@@ -48,8 +52,8 @@ export function Months({
               <button
                 type="button"
                 className={inside ? css.inside : undefined}
-                aria-label={`${monthName(month)}: ${plural(n, "hecho", "hechos")}`}
-                title={`${monthName(month)}: ${plural(n, "hecho", "hechos")}`}
+                aria-label={`${monthName(month)}: ${plural(n, "caso", "casos")}`}
+                title={`${monthName(month)}: ${plural(n, "caso", "casos")}`}
                 aria-pressed={chosen}
                 onClick={() => onPick(setRange(chosen ? undefined : range))}
               >
@@ -78,7 +82,7 @@ function Coverage() {
     <figcaption className="muted">
       Noticias hasta el {formatDay(data.latest)}.
       {data.waiting > 0 &&
-        ` Faltan analizar ${formatCount(data.waiting)}: los meses pasados todavía muestran menos hechos de los que hubo.`}
+        ` Faltan analizar ${formatCount(data.waiting)}: los meses pasados todavía muestran menos casos de los que hubo.`}
     </figcaption>
   );
 }

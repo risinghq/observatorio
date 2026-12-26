@@ -1,7 +1,14 @@
 import type { Database } from "bun:sqlite";
 
-/** What a user can follow: any mix of these filters. */
-const FOLLOWED = ["place", "crime", "group", "target", "arms"] as const;
+/** What a user can follow: one case, or any mix of the other filters. */
+const FOLLOWED = [
+  "hechos",
+  "place",
+  "crime",
+  "group",
+  "target",
+  "arms",
+] as const;
 
 /**
  * What each user keeps between visits. `query` is a search in the form of

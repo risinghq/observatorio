@@ -82,13 +82,10 @@ export function Where({
       />
       {unplaced > 0 && (
         <p className={css.aside}>
-          {plural(unplaced, "hecho", "hechos")} sin contar aquí: la noticia no
+          {plural(unplaced, "caso", "casos")} sin contar aquí: la noticia no
           dice {level.one}.
         </p>
       )}
-      <p className={css.aside}>
-        <Link to={{ page: "lugares", query }}>Ver en el mapa</Link>
-      </p>
       <p className={css.aside}>
         <Link to={{ page: "victimas", query }}>Víctimas y horas</Link>
       </p>

@@ -119,10 +119,15 @@ company appears by its name. Any other victim appears only as a crime and a
 district, without the summary, which can name a shop or a street. It gives no
 probability of attack.
 
-`explore` answers who acts, where, when and in what. It lays out the filters,
-and `search` turns what is typed into a filter. Each count of `/acts/summary`
-leaves its own filter out, so a chosen crime still shows the others beside it. A
-narrow screen shows the filters or the list.
+`explore` answers who acts, where, when and in what. The list of cases comes
+first, and every filter in force is a chip above it. The other filters open
+beside the list, or over it on a phone. `search` turns what is typed into a
+filter. Each count of `/acts/summary` leaves its own filter out, so a chosen
+crime still shows the others beside it. The list of a group holds every case
+that names it, and `accused=1` keeps those the press accuses it of.
+
+`acts` shows one case: the attack, how sure it is, whom the press accuses, what
+was told when, and the cases like it.
 
 How much crime there is comes from the police reports of [series.md](series.md),
 because the press covers a changing share of it. The screen shows them for the

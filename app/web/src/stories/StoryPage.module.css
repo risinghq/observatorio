@@ -1,16 +1,55 @@
 .page {
   display: grid;
-  gap: var(--space-8);
-  max-width: 44rem;
+  gap: calc(2 * var(--space-6)) var(--space-8);
 }
 
 .head {
   display: grid;
   gap: var(--space-2);
+  max-width: 60rem;
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.links a {
+  padding-block: var(--space-2);
+}
+
+.cases,
 .text {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 40rem;
+  min-width: 0;
+}
+
+.text p {
+  max-width: 68ch;
+}
+
+/* The text is read from the left and its cases are checked beside it. */
+@media screen and (min-width: 72rem) {
+  .told {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .told .head {
+    grid-column: 1 / -1;
+  }
+
+  .text {
+    grid-area: 2 / 1;
+  }
+
+  .told .cases {
+    grid-area: 2 / 2;
+  }
+}
+
+@media print {
+  .links {
+    display: none;
+  }
 }

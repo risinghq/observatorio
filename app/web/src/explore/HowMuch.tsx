@@ -2,6 +2,7 @@ import { crimeName, formatCount } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { monthName } from "../map/data.ts";
 import { REPORTED, useOfficial, type Official } from "../map/official.ts";
+import { Source } from "../parts/Heading.tsx";
 import type { Query } from "../router.ts";
 import css from "./HowMuch.module.css";
 
@@ -28,7 +29,10 @@ export function HowMuch({ query }: { query: Query }) {
   if (!one) return null;
   return (
     <section className={css.much}>
-      <h2>Cuánto se denuncia</h2>
+      <header className={css.head}>
+        <h2>Cuánto se denuncia</h2>
+        <Source of="policia" />
+      </header>
       <ul>
         {figures.map((f) => (
           <li key={f.crime}>
@@ -46,8 +50,8 @@ export function HowMuch({ query }: { query: Query }) {
         ))}
       </ul>
       <p className="muted">
-        Denuncias a la Policía, {monthName(one.first)} a {monthName(one.last)},
-        frente a los 12 meses anteriores.
+        De {monthName(one.first)} a {monthName(one.last)}, frente a los 12 meses
+        anteriores.
       </p>
     </section>
   );

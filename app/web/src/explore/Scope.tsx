@@ -1,6 +1,7 @@
 import type { Summary } from "../api.ts";
 import { formatCount } from "../format.ts";
 import type { Query } from "../router.ts";
+import { organisedOnly } from "./finding.ts";
 
 /**
  * Says when the lists leave common crimes out, and lets them in. A search that
@@ -15,8 +16,8 @@ export function Scope({
   summary: Summary;
   change: (values: Query) => void;
 }) {
-  const { todo, crime, group, q, hechos } = query;
-  if (crime || group || q || hechos) return null;
+  const { todo } = query;
+  if (!organisedOnly({ ...query, todo: "" })) return null;
   const common = summary.all - summary.total;
   if (!todo && !common) return null;
   return (

@@ -33,7 +33,7 @@ export function TradeHours({
                 <span>{HOURS[at]}</span>
               </th>
             ))}
-            <th scope="col">Hechos</th>
+            <th scope="col">Casos</th>
           </tr>
         </thead>
         <tbody>
@@ -65,11 +65,11 @@ export function TradeHours({
         </tbody>
       </table>
       <p className="muted">
-        Más oscuro: mayor parte de los hechos de esa fila.{" "}
+        Más oscuro: mayor parte de los casos de esa fila.{" "}
         {marks &&
-          "Con borde: más hechos a esa hora que en los demás oficios, y es raro que sea casualidad. "}
-        «Hechos» incluye los que no dicen la hora. No salen los oficios con
-        menos de {ENOUGH} hechos.
+          "Con borde: más casos a esa hora que en los demás oficios, y es raro que sea casualidad. "}
+        «Casos» incluye los que no dicen la hora. No salen los oficios con menos
+        de {ENOUGH} casos.
       </p>
     </>
   );

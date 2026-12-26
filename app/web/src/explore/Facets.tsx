@@ -63,12 +63,12 @@ export function Facets({
       {Number(query.group) ? (
         <>
           {counted(
-            "Quién le atribuye los hechos",
+            "Quién le atribuye los casos",
             "backing",
             summary.backing,
             backingName,
           )}
-          {related("Señalados por los mismos hechos", "junto")}
+          {related("Señalados por los mismos casos", "junto")}
           {related("Rivales", "rival")}
         </>
       ) : (
@@ -86,8 +86,8 @@ export function Facets({
       {counted("Delitos", "crime", otherLast(summary.crimes), crimeName)}
       {counted("Estado del caso", "state", summary.states, stateName)}
       {counted("Armas", "arms", summary.arms, armsName)}
-      {counted("Víctimas", "target", summary.targets, targetName)}
-      {related("Mencionados en los mismos hechos", "mencion")}
+      {counted("Contra quién", "target", summary.targets, targetName)}
+      {related("Mencionados en los mismos casos", "mencion")}
     </>
   );
 }

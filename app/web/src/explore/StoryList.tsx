@@ -28,21 +28,33 @@ export function StoryList({ query: { q, days, from, to } }: { query: Query }) {
         {plural(total, "noticia", "noticias")} con esas palabras, las más
         parecidas primero. Aquí solo cuentan las palabras y el periodo.
       </p>
-      {list.pages
-        .flatMap((p) => p.stories)
-        .map((story) => (
-          <article key={story.id} className={css.hit}>
-            <h2 className={css.title}>
-              <Link to={{ page: "noticias", id: story.id }}>{story.title}</Link>
-            </h2>
-            <p className="muted">
-              {story.outlet}, {formatDay(story.published)}
-            </p>
-            <p>
-              <Marked text={story.snippet} />
-            </p>
-          </article>
-        ))}
+      <div>
+        <div className={css.names} aria-hidden="true">
+          <span>Fecha</span>
+          <span>Medio</span>
+          <span>Noticia</span>
+        </div>
+        {list.pages
+          .flatMap((p) => p.stories)
+          .map((story) => (
+            <article key={story.id} className={css.hit}>
+              <div className={css.told}>
+                <h2 className={css.title}>
+                  <Link to={{ page: "noticias", id: story.id }}>
+                    {story.title}
+                  </Link>
+                </h2>
+                {story.snippet && (
+                  <p>
+                    <Marked text={story.snippet} />
+                  </p>
+                )}
+              </div>
+              <p>{formatDay(story.published)}</p>
+              <p>{story.outlet}</p>
+            </article>
+          ))}
+      </div>
     </Paged>
   );
 }

@@ -123,7 +123,7 @@ function Screen({ place, me }: { place: Place; me: User }) {
     case "lugares":
       return <PlacesPage query={query} />;
     case "casos":
-      return <Explore query={query} me={me} />;
+      return <Explore query={query} />;
     case "informe":
       return <Brief query={query} />;
     case "grupos":

@@ -41,7 +41,7 @@ export type Victim = {
   /** Only transport companies are named. The rest are a case and a place. */
   company: string | null;
   amount: number | null;
-  currency: string | null;
+  currency: "soles" | "dolares" | null;
   period: string | null;
   threats: string[];
   groups: { id: number; name: string; backing: Backing }[];

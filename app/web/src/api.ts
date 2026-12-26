@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import type { ActDetail } from "../../src/news/act-detail.ts";
 import type { GroupRef } from "../../src/news/acts-query.ts";
 import type { AttackedDistricts } from "../../src/news/attacked-districts.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
@@ -17,6 +18,7 @@ import { request, type Role, type User } from "./auth/session.ts";
 export type Count = [value: string, acts: number];
 
 export type {
+  ActDetail,
   AttackedDistricts,
   ExtortionWays,
   FollowUp,
@@ -62,6 +64,7 @@ export type Step = Pick<
 
 export type ActSources = {
   act: Act;
+  detail: ActDetail;
   steps: Step[];
   sources: ActSource[];
   /** The acts an analyst says are not this one, though they looked like it. */

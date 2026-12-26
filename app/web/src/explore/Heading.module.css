@@ -1,56 +1,22 @@
 .heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-8);
-}
-
-.what {
   display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.parts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-}
-
-.part button {
-  margin-inline-start: var(--space-1);
-  padding: 0 var(--space-2);
-  border: none;
-  background: none;
-  color: var(--ink-muted);
-  font-size: var(--text-lg);
-  font-weight: 400;
-  line-height: 1.4;
-}
-
-.part button:hover {
-  background: var(--surface-chosen);
-  color: var(--ink);
-}
-
-.count {
-  color: var(--ink-2);
-}
-
-.spellings {
-  color: var(--ink-muted);
-  font-size: var(--text-sm);
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-@media (max-width: 40rem) {
-  .heading {
-    margin-bottom: var(--space-4);
-  }
+.heading h1 {
+  max-width: 60rem;
+}
+
+/* It takes the focus only when a control left with its filter. */
+.heading h1:focus {
+  outline: none;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
 }

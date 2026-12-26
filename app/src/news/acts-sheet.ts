@@ -10,12 +10,12 @@ import {
 } from "./labels.ts";
 
 const COLUMNS: [string, number][] = [
-  ["N.º de hecho", 12],
+  ["N.º de caso", 12],
   ["Fecha", 12],
   ["Fecha exacta", 24],
   ["Última captura, incautación o condena posterior", 24],
   ["Delito", 20],
-  ["Hecho", 14],
+  ["Qué pasó", 14],
   ["Departamento", 16],
   ["Provincia", 18],
   ["Distrito", 20],
@@ -41,7 +41,7 @@ const EXACT = [
 ];
 
 const STORY_COLUMNS: [string, number][] = [
-  ["N.º de hecho", 12],
+  ["N.º de caso", 12],
   ["Medio", 20],
   ["Publicada", 12],
   ["Titular", 80],
@@ -79,7 +79,7 @@ export function actsWorkbook(
     names[code] ?? code;
   return workbook([
     {
-      name: "Hechos",
+      name: "Casos",
       header: COLUMNS.map(([title]) => title),
       widths: COLUMNS.map(([, width]) => width),
       rows: acts.map((a): Cell[] => [

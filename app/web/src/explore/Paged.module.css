@@ -2,6 +2,12 @@
   opacity: 0.6;
 }
 
+.none {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
 .more {
   display: block;
   margin: var(--space-4) auto;

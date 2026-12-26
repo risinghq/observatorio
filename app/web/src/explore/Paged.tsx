@@ -24,7 +24,7 @@ export function Paged({
       </p>
     );
   if (!pages.length) return <p className="empty">Cargando…</p>;
-  if (empty) return <div className="empty">{empty}</div>;
+  if (empty) return <div className={`empty ${css.none}`}>{empty}</div>;
   return (
     <div className={css.list} aria-busy={loading}>
       {children}

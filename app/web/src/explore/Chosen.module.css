@@ -1,0 +1,27 @@
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chosen button {
+  min-height: var(--control);
+  font-size: var(--text-sm);
+}
+
+.chosen button > span {
+  margin-inline-start: var(--space-2);
+  color: var(--ink-muted);
+}
+
+@media print {
+  .chosen button {
+    padding: 0;
+    border: none;
+  }
+
+  .chosen button > span {
+    display: none;
+  }
+}

@@ -1,18 +1,47 @@
-.similar summary {
-  width: fit-content;
-  padding-block: 3px;
-  color: var(--accent);
-  cursor: pointer;
+.similar {
+  container-type: inline-size;
 }
 
-.similar ul {
+.note {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.similar li {
   display: grid;
-  gap: var(--space-4);
-  margin-block-start: var(--space-3);
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
 }
 
-.similar li > a {
+.similar li a {
   display: inline-block;
   padding-block: 3px;
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.aside {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+@container (min-width: 58rem) {
+  .similar li {
+    grid-template-columns: 8.5rem 10rem minmax(0, 1fr) 12rem 10rem;
+  }
+
+  .similar li:has(.join) {
+    grid-template-columns: 8.5rem 9rem minmax(0, 1fr) 10rem 8rem 9.5rem;
+  }
+}
+
+@media print {
+  .similar li {
+    break-inside: avoid;
+  }
+
+  .join {
+    display: none;
+  }
 }

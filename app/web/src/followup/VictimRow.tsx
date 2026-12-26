@@ -87,7 +87,7 @@ function Detail({ victim }: { victim: Victim }) {
         {earlier > 0 && (
           <div>
             <dt>Antes</dt>
-            <dd>{plural(earlier, "hecho anterior", "hechos anteriores")}</dd>
+            <dd>{plural(earlier, "caso anterior", "casos anteriores")}</dd>
           </div>
         )}
         {groups.length > 0 && (
@@ -116,7 +116,7 @@ function Detail({ victim }: { victim: Victim }) {
 }
 
 function demandOf({ amount, currency, period }: Victim): string {
-  const sum = `${currency === "USD" ? "US$" : "S/"} ${formatCount(amount!)}`;
+  const sum = `${currency === "dolares" ? "US$" : "S/"} ${formatCount(amount!)}`;
   return period ? `${sum}, ${demandName(period).toLowerCase()}` : sum;
 }
 

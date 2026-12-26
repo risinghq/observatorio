@@ -21,48 +21,55 @@ export function Changes({
   const { before } = summary;
   // Nothing was read of the days before the corpus starts.
   if (!before?.read[1]) return null;
+
+  const days = `${formatDay(before.from)} al ${formatDay(before.to)}`;
+  if (!comparable(before))
+    return (
+      <section className={css.changes}>
+        <h2>Qué cambió</h2>
+        <p>
+          Todavía no se puede comparar con los días anteriores ({days}):{" "}
+          {evenlyRead(before)
+            ? "falta revisar si varias noticias cuentan el mismo caso."
+            : `hay ${plural(before.read[1], "noticia leída", "noticias leídas")} de esos días y ${formatCount(before.read[0])} de este periodo.`}
+        </p>
+      </section>
+    );
+
   const changes = changesOf(summary, before, query, places);
   const total = { now: summary.total, before: before.total };
-  const days = `${formatDay(before.from)} al ${formatDay(before.to)}`;
+  const byChance = total.now !== total.before && !isChange(total);
   return (
     <section className={css.changes}>
       <h2>Qué cambió</h2>
-      {comparable(before) ? (
-        <>
-          <p className="muted">
-            Frente a los días anteriores ({days}):{" "}
-            {plural(summary.total, "hecho", "hechos")}, antes{" "}
-            {formatCount(before.total)} con el mismo tiempo de noticias.
-            {total.now !== total.before &&
-              !isChange(total) &&
-              " Esa diferencia en el total puede ser casualidad."}
-            {!changes.length &&
-              " Ningún delito, lugar o grupo cambió más de lo habitual."}{" "}
-            {changes.some((c) => c.now < c.before) &&
-              "Una baja puede ser de la prensa y no del delito: en semanas de lluvias o elecciones publica menos crímenes."}
-          </p>
-          <ul>
-            {changes.map((c) => (
-              <li key={JSON.stringify(c.filter)}>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => onPick(c.filter)}
-                >
-                  {c.label}
-                </button>{" "}
-                {c.now > c.before ? "subió" : "bajó"} de {formatCount(c.before)}{" "}
-                a <b>{formatCount(c.now)}</b>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="muted">
-          Todavía no se puede comparar con los días anteriores ({days}):{" "}
-          {evenlyRead(before)
-            ? "falta revisar si varias noticias cuentan el mismo hecho."
-            : `hay ${plural(before.read[1], "noticia leída", "noticias leídas")} de esos días y ${formatCount(before.read[0])} de este periodo.`}
+      <p>
+        {plural(total.now, "caso", "casos")}, antes {formatCount(total.before)}{" "}
+        ({days}).
+        {byChance && " Esa diferencia en el total puede ser casualidad."}
+        {!changes.length &&
+          " Ningún delito, lugar o grupo cambió más de lo habitual."}
+      </p>
+      {changes.length > 0 && (
+        <ul>
+          {changes.map((c) => (
+            <li key={JSON.stringify(c.filter)}>
+              <button
+                type="button"
+                className="link"
+                onClick={() => onPick(c.filter)}
+              >
+                {c.label}
+              </button>{" "}
+              {c.now > c.before ? "subió" : "bajó"} de {formatCount(c.before)} a{" "}
+              <b>{formatCount(c.now)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {changes.some((c) => c.now < c.before) && (
+        <p>
+          Una baja puede ser de la prensa y no del delito: en semanas de lluvias
+          o elecciones publica menos crímenes.
         </p>
       )}
     </section>

@@ -73,5 +73,5 @@ export function Attacks({
 
 const known = (counts: Count[], read: number): string => {
   const acts = counts.reduce((sum, [, n]) => sum + n, 0);
-  return `${formatCount(acts)} de ${plural(read, "hecho leído lo dice", "hechos leídos lo dicen")}.`;
+  return `${formatCount(acts)} de ${plural(read, "caso leído lo dice", "casos leídos lo dicen")}.`;
 };

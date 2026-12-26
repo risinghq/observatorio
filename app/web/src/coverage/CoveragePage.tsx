@@ -50,7 +50,7 @@ export function CoveragePage({ place = "" }: { place?: string }) {
           {whole.share === null
             ? `Hubo ${plural(whole.official, "homicidio", "homicidios")} en ${years.official}: muy pocos para saber cuánto cubre la prensa.`
             : `Las noticias de ${years.news} cuentan ${formatCount(whole.share)} muertes por cada 100 homicidios oficiales de ${years.official}.`}{" "}
-          Donde el número es bajo, pocos hechos en esta web no significan poca
+          Donde el número es bajo, pocos casos en esta web no significan poca
           violencia.
         </p>
         {years.news !== years.official && (
