@@ -111,6 +111,19 @@ test("only victims of extortion and attacked businesses are listed, on a known d
   expect(listed.victims.map(({ act }) => act)).toEqual([2, 1]);
 });
 
+test("an area can join two places, as Lima and Callao", async () => {
+  const listed = await followUpOf(
+    [
+      { id: 1, days: 6, ubigeo: "150101" },
+      { id: 2, days: 6, ubigeo: "070101" },
+      { id: 3, days: 6, ubigeo: "130101" },
+    ],
+    "?place=1501,0701",
+  );
+
+  expect(listed.victims.map(({ act }) => act)).toEqual([2, 1]);
+});
+
 test("a shop is never named, nor told by its summary or street", async () => {
   const listed = await followUpOf([
     { id: 1, days: 6, target: "comercio", company: "Rosita" },
