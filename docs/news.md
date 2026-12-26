@@ -528,6 +528,26 @@ In 72 attacks read on 2026-12-26 with this question, 32 gave a street, 18 a
 block, corner or kilometre, and 50 some place. The words quoted were in the
 story in all but one.
 
+By that day it had read all 6,809 attacks: 2,677 gave a street and 4,695 some
+place. Matching them with OpenStreetMap put 1,726 on the map, 940 of them at a
+corner, landmark or short street and the rest at a neighbourhood.
+
+Those points do not clearly show attacks returning to the same spot. With only
+exact days, and without attacks stored twice, pairs within 100 m and 5 to 30
+days apart were:
+
+| Attacks   | With an exact point | Pairs seen | Pairs by chance |
+| --------- | ------------------- | ---------- | --------------- |
+| All       | 773                 | 15         | 10.5            |
+| Extortion | 293                 | 6          | 3.5             |
+| Killings  | 366                 | 2          | 2.6             |
+
+Chance alone gives as many in 7% of tries for all attacks and 8% for extortion,
+so a small effect is possible but not shown. Three of the six extortion pairs
+are the same victim attacked again. A study of places must use only cases with
+`dated` 1: those dated by month raised extortion to 15 pairs. Map data ©
+OpenStreetMap contributors.
+
 ## Where the next ones are likeliest
 
 Each rule named 20 of the country's districts for each past month, knowing only
