@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { OutletCollector } from "../src/news/collector.ts";
 import { PageStore } from "../src/news/pages.ts";
+import { keepPost } from "../src/news/posts.ts";
 import type { Source } from "../src/news/sources.ts";
 import { NewsStore } from "../src/news/store.ts";
 import { searchUrl } from "../src/news/wayback.ts";
@@ -67,6 +68,41 @@ function outlet(
   const pass = (today = TODAY) => collector.pass(today);
   return { store, pages, asked, log, rows, pass };
 }
+
+test("a post becomes a story with its shared text and captions, once", () => {
+  const store = new NewsStore(":memory:", FROM);
+  const pages = new PageStore(":memory:");
+  const post = {
+    url: "https://www.facebook.com/radio/posts/1",
+    // 04:30 UTC is still the evening before in Lima.
+    time: Date.parse("2026-03-02T04:30:00Z") / 1000,
+    page: { id: "9", name: "Radio Ejemplo" },
+    text: "#Ahora 🚨\n🔴 Balean a un mototaxista en Laredo",
+    sharedText: BRIEF,
+  };
+  const srt = "1\n00:00:01,000 --> 00:00:03,000\nestamos en el lugar\n";
+  const keep = (changes = {}) => {
+    const raw = JSON.stringify({ ...post, ...changes });
+    return keepPost(store, pages, new TextEncoder().encode(raw), [srt]);
+  };
+  expect(keep()).toBe("stored");
+  expect(keep({ text: "Editado" })).toBe("known");
+  expect(keep({ url: null })).toBe("incomplete");
+
+  const rows = store.db
+    .query("SELECT outlet, title, published, text FROM articles")
+    .all();
+  expect(rows).toEqual([
+    {
+      outlet: "Radio Ejemplo (Facebook)",
+      title: "Balean a un mototaxista en Laredo",
+      published: "2026-03-01",
+      text: `${post.text}\n\n${BRIEF}\n\nSubtítulos del video: estamos en el lugar`,
+    },
+  ]);
+  const kept = JSON.parse(new TextDecoder().decode(pages.original(1)!));
+  expect(kept).toEqual(post);
+});
 
 describe("the news collector", () => {
   test("a sitemap outlet also lists its last days, and a story may end in a number", async () => {
