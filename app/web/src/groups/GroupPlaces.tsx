@@ -85,7 +85,9 @@ export function GroupPlaces({
           }))}
         >
           <p className="muted">
-            Todos los casos y, debajo, los de los últimos {days} días
+            {lately.size
+              ? `Todos los casos y, debajo, los de los últimos ${days} días`
+              : "Todos los casos"}
           </p>
         </Bars>
         <GroupMap

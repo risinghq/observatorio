@@ -7,6 +7,7 @@
 .months li {
   display: grid;
   flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   font-size: 0.75rem;
   text-align: center;
@@ -49,5 +50,11 @@
 
   .month b {
     font-size: 0.75rem;
+  }
+}
+
+@media print {
+  .months li {
+    font-size: 0.5rem;
   }
 }

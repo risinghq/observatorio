@@ -36,13 +36,15 @@ export function Bars({
               {to && cases > 0 ? <Link to={to}>{name}</Link> : name}
             </span>
             <span className={css.cases}>{formatCount(cases)}</span>
-            <i
-              aria-hidden="true"
-              style={{
-                width: `${(100 * cases) / most}%`,
-                background: `var(${colour})`,
-              }}
-            />
+            {cases > 0 && (
+              <i
+                aria-hidden="true"
+                style={{
+                  width: `${(100 * cases) / most}%`,
+                  background: `var(${colour})`,
+                }}
+              />
+            )}
             {note && <p>{note}</p>}
           </li>
         ))}

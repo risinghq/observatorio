@@ -61,6 +61,8 @@ export function GroupMonths({
 
 function trendText({ total, before }: Summary, days: number): string {
   if (!before) return `${plural(total, "caso", "casos")} en ${days} días.`;
+  if (!total && !before.total)
+    return `Ningún caso en los últimos ${2 * days} días.`;
   const counts = `${plural(total, "caso", "casos")} en los últimos ${days} días y ${formatCount(before.total)} en los ${days} anteriores.`;
   const isEven = [before.read, before.compared].every(
     ([now, then]) => Math.min(now, then) >= EVEN * Math.max(now, then),

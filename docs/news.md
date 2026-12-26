@@ -304,6 +304,9 @@ it that role: `oficial` when a state body does in its own news, `varios` for two
 or more outlets, `uno` for one. Outlets that name the group in a weaker role do
 not count.
 
+`group=ID` keeps every act that names the group, as its victim or its rival too.
+Adding `accused=1` keeps only those the press blames it for.
+
 `relations.ts` compares the roles of two groups in one act. `junto` means the
 press blames both, which does not prove they work together. `rival` means it
 calls one a rival, or one attacked the other. `mencion` is any other case. Each
@@ -357,8 +360,9 @@ Places, groups and counts:
 - `group-trends.ts` lists the groups first named in the last 30, 90 or 180 days
   and the known ones the press accuses most. Each needs two acts. It counts only
   the acts told by outlets read about equally in this period and the one before,
-  so a new outlet makes no group grow. The site says "sube" or "baja" only for a
-  change twice what chance gives, with ten acts or more.
+  so a new outlet makes no group grow. The site says that a group rises only for
+  a change twice what chance gives, with ten acts or more. It never says that
+  one falls: the news of the last days is still being read.
 - The reader sometimes takes a victim, a police officer or a company for a
   group. A name with no article makes a group only when some story puts it in
   quotes or after a word such as "banda".

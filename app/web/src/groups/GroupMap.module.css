@@ -19,6 +19,13 @@
   font-size: var(--text-sm);
 }
 
+/* A finger scrolls the page over the map. The list opens the same cases. */
+@media (pointer: coarse) {
+  .map :global(.maplibregl-canvas-container) {
+    pointer-events: none;
+  }
+}
+
 /* The canvas prints blank, and the list has the counts. */
 @media print {
   .figure {
