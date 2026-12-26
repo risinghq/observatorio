@@ -22,11 +22,10 @@ export function keyFacts(
 ): string {
   const { total, before, states } = summary;
   const place = query.place ?? "";
-  if (!total)
-    return "La prensa leída no cuenta ningún hecho con estos filtros.";
+  if (!total) return "La prensa leída no cuenta ningún caso con estos filtros.";
 
   const said = [
-    `La prensa cuenta ${plural(total, "hecho", "hechos")}` +
+    `La prensa cuenta ${plural(total, "caso", "casos")}` +
       (before && comparable(before)
         ? `; en los días anteriores, ${formatCount(before.total)}.`
         : "."),
@@ -38,7 +37,7 @@ export function keyFacts(
   const areas = areaCounts(summary.places, place);
   if (!isDistrict(place) && areas.length) {
     const named = areas.map(([c, n]): Count => [areaName(places, c), n]);
-    said.push(`Lugares con más hechos: ${listed(named)}.`);
+    said.push(`Lugares con más casos: ${listed(named)}.`);
   }
   said.push(...(Number(query.group) ? aboutGroup(summary) : blamed(summary)));
   return said.join(" ");
@@ -59,7 +58,7 @@ function aboutGroup({ backing, relations }: Summary): string[] {
   const acts = backing.reduce((sum, [, n]) => sum + n, 0);
   if (acts)
     said.push(
-      `Al grupo le atribuye ${plural(acts, "hecho", "hechos")}: ${countOf(backing, "oficial")} según una entidad del Estado, ${countOf(backing, "varios")} según dos o más medios y ${countOf(backing, "uno")} según un solo medio.`,
+      `Al grupo le atribuye ${plural(acts, "caso", "casos")}: ${countOf(backing, "oficial")} según una entidad del Estado, ${countOf(backing, "varios")} según dos o más medios y ${countOf(backing, "uno")} según un solo medio.`,
     );
   const rivals = relations
     .filter((r) => r.kind === "rival")

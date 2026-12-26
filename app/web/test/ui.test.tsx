@@ -206,7 +206,7 @@ const VICTIM: Victim = {
   target: "transporte",
   company: "Línea 1",
   amount: 5000,
-  currency: "PEN",
+  currency: "dolares",
   period: null,
   threats: ["nota"],
   groups: [{ id: 1, name: "Los Pulpos", backing: "uno" }],
@@ -929,6 +929,7 @@ describe("web ui", () => {
       page.getByText("Los Pulpos (un solo medio)", { exact: true }).first(),
     );
     await shows(page.getByRole("link", { name: "Ver el caso y sus noticias" }));
+    await shows(page.getByText(/^US\$ 5,000/).first());
 
     await button("Comercio 1").click();
     await shows(page.getByText("Empieza en 2 días"));

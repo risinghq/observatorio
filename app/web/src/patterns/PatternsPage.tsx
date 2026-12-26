@@ -77,8 +77,8 @@ function Found({ patterns, filters }: { patterns: Patterns; filters: Query }) {
     return (
       <p className="empty">
         {acts
-          ? "Todavía no se leyeron las víctimas de estos hechos. Prueba con más días."
-          : "No hay hechos violentos con estos filtros. Prueba con más días."}
+          ? "Todavía no se leyeron las víctimas de estos casos. Prueba con más días."
+          : "No hay casos violentos con estos filtros. Prueba con más días."}
       </p>
     );
   const timed = shifts.reduce((a, b) => a + b, 0);
@@ -87,8 +87,8 @@ function Found({ patterns, filters }: { patterns: Patterns; filters: Query }) {
     <>
       <p>
         {read < acts &&
-          `Se leyeron las víctimas de ${formatCount(read)} de ${plural(acts, "hecho", "hechos")}; el resto está en camino. `}
-        Son los hechos que cuenta la prensa, que no son todos.{" "}
+          `Se leyeron las víctimas de ${formatCount(read)} de ${plural(acts, "caso", "casos")}; el resto está en camino. `}
+        Son los casos que cuenta la prensa, que no son todos.{" "}
         <Link
           to={{
             page: "cobertura",
@@ -100,7 +100,7 @@ function Found({ patterns, filters }: { patterns: Patterns; filters: Query }) {
       </p>
       <Section
         title="A quiénes atacan y a qué hora"
-        note={`${formatCount(timed)} de ${plural(read, "hecho leído dice", "hechos leídos dicen")} la hora o la parte del día.`}
+        note={`${formatCount(timed)} de ${plural(read, "caso leído dice", "casos leídos dicen")} la hora o la parte del día.`}
       >
         <TradeHours
           read={read}
@@ -118,7 +118,7 @@ function Found({ patterns, filters }: { patterns: Patterns; filters: Query }) {
         </Section>
         <Section
           title="En qué clase de lugar"
-          note={`${formatCount(placed)} de ${plural(read, "hecho leído lo dice", "hechos leídos lo dicen")}.`}
+          note={`${formatCount(placed)} de ${plural(read, "caso leído lo dice", "casos leídos lo dicen")}.`}
         >
           <Tally
             counts={settings}

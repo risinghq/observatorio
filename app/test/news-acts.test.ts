@@ -1212,9 +1212,9 @@ test("the ZIP holds the filtered acts and their original pages, linked", async (
   const res = await app.request("/api/v1/acts.zip?place=1301&to=2026-04-01");
   const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
   // Story 2 has no page yet, and story 3 is outside the filter.
-  expect(Object.keys(files)).toEqual(["hechos.xlsx", "noticias/1.html"]);
+  expect(Object.keys(files)).toEqual(["casos.xlsx", "noticias/1.html"]);
   expect(files["noticias/1.html"]).toEqual(original);
-  const book = unzipSync(files["hechos.xlsx"]!);
+  const book = unzipSync(files["casos.xlsx"]!);
   expect(strFromU8(book["xl/worksheets/_rels/sheet2.xml.rels"]!)).toContain(
     'Target="noticias/1.html"',
   );

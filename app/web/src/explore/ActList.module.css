@@ -1,0 +1,11 @@
+/* The day "Hoy" stands for, and what the sheet leaves out. */
+.paper {
+  display: none;
+}
+
+@media print {
+  .paper {
+    display: block;
+    margin-bottom: var(--space-2);
+  }
+}

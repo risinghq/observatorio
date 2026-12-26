@@ -84,7 +84,7 @@ function severalFilters(
     {
       key: "several",
       label: place ? `${what} en ${placeName(places, place)}` : what,
-      kind: "Hechos",
+      kind: "Casos",
       sets,
     },
   ];
@@ -113,7 +113,7 @@ export function suggest(
       .map((g) => ({
         key: `g${g.id}`,
         label: g.name,
-        kind: `Grupo, ${plural(g.acts + g.mentions, "hecho", "hechos")}`,
+        kind: `Grupo, ${plural(g.acts + g.mentions, "caso", "casos")}`,
         sets: { group: String(g.id) },
       })),
     ...[...places]

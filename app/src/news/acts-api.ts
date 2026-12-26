@@ -166,7 +166,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     return c.body(book, 200, {
       "content-type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "content-disposition": `attachment; filename="hechos.xlsx"`,
+      "content-disposition": `attachment; filename="casos.xlsx"`,
     });
   });
 
@@ -178,7 +178,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       query: c.req.query(),
     });
     function* entries(): Generator<ZipEntry> {
-      yield packed("hechos.xlsx", book);
+      yield packed("casos.xlsx", book);
       for (const id of inside) {
         const page = pages.packed(id);
         if (page) yield { name: pageFile(id), ...page };
@@ -186,7 +186,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     }
     return c.body(zipStream(entries()), 200, {
       "content-type": "application/zip",
-      "content-disposition": `attachment; filename="hechos.zip"`,
+      "content-disposition": `attachment; filename="casos.zip"`,
     });
   });
 

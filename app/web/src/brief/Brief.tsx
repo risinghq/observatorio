@@ -107,7 +107,7 @@ export function Brief({ query }: { query: Query }) {
         </button>
         {sin && (
           <button type="button" className="link" onClick={() => leaveOut("")}>
-            Volver a poner los hechos quitados
+            Volver a poner los casos quitados
           </button>
         )}
         {hechos && picks.length > 0 && (
@@ -140,7 +140,7 @@ export function Brief({ query }: { query: Query }) {
             <p>
               Frente a los días anteriores ({formatDay(before.from)} al{" "}
               {formatDay(before.to)}), con el mismo tiempo de noticias. Son
-              hechos en la prensa: que bajen no prueba que haya menos delitos.
+              casos en la prensa: que bajen no prueba que haya menos delitos.
             </p>
             <ul>
               {changes.map((c) => (
@@ -154,7 +154,7 @@ export function Brief({ query }: { query: Query }) {
         )}
         {acts.length > 0 && (
           <>
-            {!hechos && <h2>Hechos más graves</h2>}
+            {!hechos && <h2>Casos más graves</h2>}
             <ul>
               {acts.map((a) => (
                 <li key={a.id}>
@@ -189,7 +189,7 @@ export function Brief({ query }: { query: Query }) {
           {!hechos &&
             status &&
             status.waiting > 0 &&
-            ` Faltan analizar ${formatCount(status.waiting)} noticias, así que puede haber más hechos.`}{" "}
+            ` Faltan analizar ${formatCount(status.waiting)} noticias, así que puede haber más casos.`}{" "}
           Con los enlaces a cada noticia: <a href={address}>{address}</a>
         </p>
       </article>
