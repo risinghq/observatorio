@@ -1,6 +1,6 @@
 import type { Backing, GroupRef } from "./acts-query.ts";
 import type { Arms } from "./arms.ts";
-import type { MOTIVES, PERIODS, VEHICLES } from "./attacks.ts";
+import type { MOTIVES, PERIODS, THREATS, VEHICLES } from "./attacks.ts";
 import type {
   CRIMES,
   OUTCOMES,
@@ -9,7 +9,7 @@ import type {
   ROLES,
   TARGETS,
 } from "./incidents.ts";
-import type { SETTINGS, SHIFTS, TRADES } from "./scenes.ts";
+import type { HARMS, SETTINGS, SHIFTS, TRADES } from "./scenes.ts";
 
 export const TRADE_NAMES: Record<(typeof TRADES)[number], string> = {
   chofer: "Chofer de transporte",
@@ -151,6 +151,28 @@ export const ATTACKERS_NAMES = {
   1: "Un atacante",
   2: "Dos atacantes",
   3: "Tres o más atacantes",
+};
+
+export const THREAT_NAMES: Record<(typeof THREATS)[number], string> = {
+  mensaje: "Mensajes",
+  llamada: "Llamadas",
+  nota: "Nota o panfleto",
+  explosivo: "Explosivo",
+  disparos: "Disparos",
+  incendio: "Incendio",
+  "en persona": "Amenaza en persona",
+};
+
+/** Said of a man, and of a woman or a person whose sex is not told. */
+export const HARM_NAMES: Record<
+  (typeof HARMS)[number],
+  [man: string, person: string]
+> = {
+  muerto: ["muerto", "muerta"],
+  herido: ["herido", "herida"],
+  amenazado: ["amenazado", "amenazada"],
+  secuestrado: ["secuestrado", "secuestrada"],
+  ileso: ["ileso", "ilesa"],
 };
 
 export const DEMAND_NAMES: Record<(typeof PERIODS)[number], string> = {

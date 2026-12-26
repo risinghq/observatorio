@@ -203,6 +203,28 @@ test("a known case comes back with the step that is new, and not when it is read
   expect(steps.map((s: any) => s.outcome)).toEqual(["captura"]);
 });
 
+test("a followed case tells its news, also after it joins another", async () => {
+  const { news, ask, fresh } = site([
+    EXTORTION,
+    LIMA_KIDNAP,
+    PHONE_THEFT,
+    { ...PHONE_THEFT, city: "Lima", summary: "Roban en una farmacia." },
+  ]);
+  const { follows } = await ask("/desk/follow", "POST", {
+    query: { hechos: "4", days: "7" },
+  });
+  expect(follows).toEqual(["hechos=4"]);
+  // The whole country leaves theft out, and a chosen case does not.
+  expect(await fresh()).toEqual([
+    ["hechos=4", ["Roban en una farmacia."]],
+    ["", [LIMA_KIDNAP.summary, EXTORTION.summary]],
+  ]);
+
+  putTogether(news, 3, 4);
+  const { searches } = await ask("/desk/new");
+  expect(searches[0].cases.map((c: any) => c.act.id)).toEqual([3]);
+});
+
 test("an old crime back in the press comes after the new cases, however grave", async () => {
   const { ask } = site([{ ...LIMA_KIDNAP, happened: 400 }, EXTORTION]);
   const { searches } = await ask("/desk/new");

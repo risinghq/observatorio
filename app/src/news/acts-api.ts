@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { requireRole, type AppEnv } from "../auth.ts";
 import { packed, zipStream, type ZipEntry } from "../zip.ts";
+import { actDetail } from "./act-detail.ts";
 import { linkGroups } from "./act-groups.ts";
 import { exportActs, pageFile } from "./acts-export.ts";
 import {
@@ -317,6 +318,7 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
     );
     return c.json({
       act: withGroups(db, [act])[0],
+      detail: actDetail(db, act.id),
       steps,
       sources,
       separated: withGroups(db, separated),

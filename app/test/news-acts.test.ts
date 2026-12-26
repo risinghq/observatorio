@@ -242,6 +242,47 @@ test("the reader's answers date a crime, and an undated memory tells no act", ()
   ]);
 });
 
+test("a case gives what was read of its attack, and nothing read of old stories", async () => {
+  const { news, get } = site();
+  const { id } = news
+    .query<{ id: number }, []>("SELECT min(id) id FROM acts")
+    .get()!;
+  news.exec(`UPDATE acts SET target = 'transporte' WHERE id = ${id};
+    INSERT INTO attacks (act_id, stories, amount, currency, period, attackers, vehicle)
+      VALUES (${id}, 1, 5, 'soles', 'diario', 2, 'moto');
+    INSERT INTO threats (act_id, threat) VALUES (${id}, 'disparos');
+    INSERT INTO scenes (act_id, stories, hour, setting, doing)
+      VALUES (${id}, 1, 22, 'paradero', 'trabajando');
+    INSERT INTO victims VALUES (${id}, 'herido', 'hombre', 30, 'mototaxista');
+    INSERT INTO act_companies (act_id, company, name)
+      VALUES (${id}, 'ejemplo', 'Ejemplo')`);
+  const detail = async () => (await get(`/acts/${id}`)).detail;
+  expect(await detail()).toEqual({
+    amount: 5,
+    currency: "soles",
+    period: "diario",
+    attackers: 2,
+    vehicle: "moto",
+    motive: null,
+    hour: 22,
+    shift: null,
+    setting: "paradero",
+    threats: ["disparos"],
+    victims: [{ harm: "herido", sex: "hombre", age: 30, trade: "mototaxista" }],
+    companies: ["Ejemplo"],
+  });
+
+  news.exec(`UPDATE attacks SET stories = NULL; UPDATE scenes SET stories = NULL;
+    UPDATE acts SET target = 'comercio'`);
+  expect(await detail()).toMatchObject({
+    amount: null,
+    hour: null,
+    threats: [],
+    victims: [],
+    companies: [],
+  });
+});
+
 test("an attack a round-up names in passing opens no act", () => {
   const { news } = site();
   const vague = { province: "Virú", happened: "2026-06" } as const;
