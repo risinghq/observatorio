@@ -1,8 +1,9 @@
 import type { Summary } from "../api.ts";
 import { backingName, formatCount, plural } from "../format.ts";
+import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import { Bars } from "./Bars.tsx";
 import { casesOf } from "./links.ts";
-import { Part } from "./Part.tsx";
 
 /** From the most solid to the least, darker to lighter. */
 const KINDS = [
@@ -22,7 +23,7 @@ export function GroupAccusation({
   const cases = new Map(backing);
   const alone = cases.get("uno") ?? 0;
   return (
-    <Part title="Quién lo acusa">
+    <Part title="Quién lo acusa" aside={<Source of="prensa" />}>
       <p>
         {alone
           ? `En ${formatCount(alone)} de ${plural(total, "caso", "casos")} lo acusa un solo medio. Confirma antes de usar el dato.`

@@ -1,10 +1,11 @@
 import type { Count, Summary } from "../api.ts";
 import { armsName, crimeName, stateName, targetName } from "../format.ts";
 import { Link } from "../Link.tsx";
+import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import { Bars } from "./Bars.tsx";
 import css from "./GroupCrimes.module.css";
 import { casesOf } from "./links.ts";
-import { Part } from "./Part.tsx";
 
 /** The values each list shows. */
 const FIRST = 6;
@@ -34,7 +35,7 @@ export function GroupCrimes({
     },
   ];
   return (
-    <Part title="Qué hace, según la prensa">
+    <Part title="Qué hace, según la prensa" aside={<Source of="prensa" />}>
       <div className={css.lists}>
         {lists.map(({ title, filter, counts, name }) => (
           <Bars

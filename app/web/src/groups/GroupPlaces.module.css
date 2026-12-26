@@ -4,13 +4,29 @@
   gap: var(--space-6) var(--space-8);
 }
 
+.map {
+  height: 28rem;
+}
+
 @media screen and (max-width: 60rem) {
   .where {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+/* A finger scrolls the page over the map. The list opens the same cases. */
+@media (pointer: coarse) {
+  .map :global(.maplibregl-canvas-container) {
+    pointer-events: none;
+  }
+}
+
+/* The canvas prints blank, and the list has the counts. */
 @media print {
+  .map {
+    display: none;
+  }
+
   .where {
     display: block;
   }

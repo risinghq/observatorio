@@ -3,10 +3,11 @@ import { useApi, type Act, type BriefAct } from "../api.ts";
 import { Sources } from "../brief/Sources.tsx";
 import { plural } from "../format.ts";
 import { Link } from "../Link.tsx";
+import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import { queryString } from "../router.ts";
 import { Failed } from "./Failed.tsx";
 import css from "./GroupCases.module.css";
-import { Part } from "./Part.tsx";
 
 const FIRST = 8;
 
@@ -41,6 +42,7 @@ export function GroupCases({
       title={
         accused ? "Los últimos casos de que lo acusan" : "Los últimos casos"
       }
+      aside={<Source of="prensa" />}
     >
       {newest.error ? (
         <Failed error={newest.error} retry={newest.reload} />

@@ -1,25 +1,28 @@
-import { useContext } from "react";
+import { useContext, useMemo } from "react";
 
 import type { Count, Summary } from "../api.ts";
 import { LIMA_AND_CALLAO, rememberedArea } from "../area.ts";
 import { formatCount, plural } from "../format.ts";
 import { Link } from "../Link.tsx";
+import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
+import { PlaceMap } from "../parts/PlaceMap.tsx";
 import {
   areaCounts,
   areaName,
   inPlace,
+  isDistrict,
   placeName,
   PlacesContext,
 } from "../places.ts";
+import { GoContext } from "../router.ts";
 import { Bars } from "./Bars.tsx";
-import { GroupMap } from "./GroupMap.tsx";
 import css from "./GroupPlaces.module.css";
 import { casesOf } from "./links.ts";
-import { Part } from "./Part.tsx";
 
 const FIRST = 8;
 /** The part of the cases a place needs for the page to look only there. */
-const MOST = 0.7;
+const MOST = 2 / 3;
 
 /** Where the press puts the group's cases, near enough to tell its parts. */
 export function GroupPlaces({
@@ -35,10 +38,15 @@ export function GroupPlaces({
   days: number;
 }) {
   const places = useContext(PlacesContext);
+  const go = useContext(GoContext);
+  const byDistrict = useMemo(
+    () => new Map(summary.places.filter(([code]) => isDistrict(code))),
+    [summary.places],
+  );
   const located = sum(summary.places);
   if (!located)
     return (
-      <Part title="Dónde">
+      <Part title="Dónde" aside={<Source of="prensa" />}>
         <p>Las noticias no dicen el lugar de sus casos.</p>
       </Part>
     );
@@ -54,10 +62,12 @@ export function GroupPlaces({
   const own = rememberedArea();
   const mine = casesIn(summary.places, own);
   return (
-    <Part title="Dónde">
+    <Part title="Dónde" aside={<Source of="prensa" />}>
       <p>
         {focus
-          ? `${formatCount(inFocus)} de ${formatCount(located)} casos con lugar son de ${placeName(places, focus)}.`
+          ? located === 1
+            ? `Su único caso con lugar es de ${placeName(places, focus)}.`
+            : `${formatCount(inFocus)} de ${formatCount(located)} casos con lugar son de ${placeName(places, focus)}.`
           : `En ${plural(areas.length, "departamento", "departamentos")}.`}
         {own && own !== focus && (
           <>
@@ -74,28 +84,37 @@ export function GroupPlaces({
           </>
         )}
       </p>
-      <div className={css.where}>
-        <Bars
-          rows={areas.slice(0, FIRST).map(([code, cases]) => ({
-            key: code,
-            name: areaName(places, code),
-            cases,
-            to: casesOf(group, { place: code }),
-            note: noteOf(code),
-          }))}
-        >
-          <p className="muted">
-            {lately.size
-              ? `Todos los casos y, debajo, los de los últimos ${days} días`
-              : "Todos los casos"}
-          </p>
-        </Bars>
-        <GroupMap
-          counts={summary.places}
-          focus={focus}
-          to={(place) => casesOf(group, { place })}
-        />
-      </div>
+      {areas.length > 0 && (
+        <div className={css.where}>
+          <Bars
+            rows={areas.slice(0, FIRST).map(([code, cases]) => ({
+              key: code,
+              name: areaName(places, code),
+              cases,
+              to: casesOf(group, { place: code }),
+              note: noteOf(code),
+            }))}
+          >
+            <p className="muted">
+              {lately.size
+                ? `Todos los casos y, debajo, los de los últimos ${days} días`
+                : "Todos los casos"}
+            </p>
+          </Bars>
+          {byDistrict.size > 0 && (
+            <div className={css.map}>
+              <PlaceMap
+                place={focus}
+                counts={byDistrict}
+                caption="Casos por distrito"
+                onPick={(place) =>
+                  byDistrict.has(place) && go(casesOf(group, { place }))
+                }
+              />
+            </div>
+          )}
+        </div>
+      )}
       <p className="muted">
         {[
           areas.length > FIRST &&

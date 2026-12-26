@@ -13,14 +13,24 @@
   border-bottom: 1px solid var(--line-strong);
 }
 
+.bars[data-of="prensa"] {
+  --bar: var(--chart);
+  --bar-recent: var(--press);
+}
+
+.bars[data-of="policia"] {
+  --bar: var(--police-soft);
+  --bar-recent: var(--police);
+}
+
 .bars li {
   position: relative;
   min-height: 1px;
-  background: var(--police-soft);
+  background: var(--bar);
 }
 
 .bars [data-recent] {
-  background: var(--police);
+  background: var(--bar-recent);
 }
 
 .bars b {

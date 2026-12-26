@@ -6,6 +6,7 @@ import { formatCount, plural, targetName } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { monthName } from "../map/data.ts";
 import { Heading, Source } from "../parts/Heading.tsx";
+import { MonthBars } from "../parts/MonthBars.tsx";
 import { Part } from "../parts/Part.tsx";
 import { Tally } from "../patterns/Tally.tsx";
 import { inPlace, isDistrict, placeName, PlacesContext } from "../places.ts";
@@ -16,7 +17,6 @@ import { Segmented } from "../Segmented.tsx";
 import { Accused } from "./Accused.tsx";
 import { DayParts, type DayRow } from "./DayParts.tsx";
 import { LatestCases } from "./LatestCases.tsx";
-import { MonthBars } from "./MonthBars.tsx";
 import css from "./PlaceAnswers.module.css";
 import { PoliceRank } from "./PoliceRank.tsx";
 import { PressRank } from "./PressRank.tsx";
@@ -97,6 +97,7 @@ export function PlaceAnswers({
           aside={<Source of="policia" />}
         >
           <MonthBars
+            of="policia"
             months={police.data.months.slice(-MONTHS_SHOWN)}
             counts={reports.byMonth.slice(-MONTHS_SHOWN)}
             recent={RECENT}

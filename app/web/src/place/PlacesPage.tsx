@@ -2,11 +2,11 @@ import { useContext, useMemo } from "react";
 
 import { useApi, type Next } from "../api.ts";
 import { monthName } from "../map/data.ts";
+import { PlaceMap } from "../parts/PlaceMap.tsx";
 import { RECENT } from "../rising/rises.ts";
 import { useRising, type Rising } from "../rising/useRising.ts";
 import { GoContext, type Query } from "../router.ts";
 import { PlaceAnswers } from "./PlaceAnswers.tsx";
-import { PlaceMap } from "./PlaceMap.tsx";
 import css from "./PlacesPage.module.css";
 
 /** Where cases and reports gather, and all that is known of one place. */

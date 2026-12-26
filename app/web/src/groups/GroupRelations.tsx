@@ -3,9 +3,10 @@ import { useState } from "react";
 import type { GroupInfo, Summary } from "../api.ts";
 import { formatCount, plural } from "../format.ts";
 import { Link } from "../Link.tsx";
+import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import type { Place } from "../router.ts";
 import css from "./GroupRelations.module.css";
-import { Part } from "./Part.tsx";
 
 const FIRST = 6;
 
@@ -55,7 +56,7 @@ export function GroupRelations({
 
   return (
     <div className={css.relations}>
-      <Part title="Con quién aparece">
+      <Part title="Con quién aparece" aside={<Source of="prensa" />}>
         <div className={css.kinds}>
           {ties
             .filter(({ others }) => others.length)
