@@ -1113,6 +1113,11 @@ test("a group shows whom it appears with, how, and who accuses it", async () => 
   expect(await acts(`with=rival-${ye}`)).toEqual([7]);
   expect(await acts("backing=varios")).toEqual([9]);
   expect(await acts("backing=uno")).toEqual([7, 5]);
+
+  // Los Ye is accused in one act, and only named or attacked in the others.
+  const { total } = await get(`/acts/summary?group=${ye}&accused=1`);
+  expect(total).toBe(1);
+  expect((await get(`/acts/summary?group=${ye}`)).total).toBe(3);
 });
 
 test("a brief tells the most reported acts, a state body's story first", async () => {
@@ -1766,6 +1771,12 @@ test("a group is new when no earlier act names it, and a new outlet makes none g
   expect(
     trends.active.map((g: any) => [g.name, g.before, g.now, g.family]),
   ).toEqual([["Los Zorros", 2, 2, { before: 2, now: 4 }]]);
+  const [moche] = trends.fresh;
+  expect(moche.crimes).toEqual([["robo", 2]]);
+  expect(moche.backing).toEqual({ oficial: 0, varios: 0, uno: 2 });
+  expect(moche.sources).toHaveLength(1);
+  // The day it was first named, not the first day of the period.
+  expect(trends.active[0].first < trends.before.to).toBe(true);
   expect(await get("/groups/trends?from=2030-01-01&days=x")).toEqual({
     error: "invalid_period",
   });

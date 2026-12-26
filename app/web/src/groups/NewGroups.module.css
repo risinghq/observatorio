@@ -1,9 +1,0 @@
-.groups {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.list {
-  display: grid;
-  gap: var(--space-4);
-}

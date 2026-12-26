@@ -1,0 +1,23 @@
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+  align-items: start;
+  column-gap: var(--space-8);
+}
+
+.all a {
+  display: inline-block;
+  margin-inline-end: var(--space-6);
+  padding-block: var(--space-2);
+}
+
+@media print {
+  .cases {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-6);
+  }
+
+  .all {
+    display: none;
+  }
+}

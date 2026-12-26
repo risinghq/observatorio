@@ -59,7 +59,7 @@ export function parsePlace(pathname: string, search: string): Place {
 /** The filters with some changed. What speaks of a group goes when it does. */
 export const withFilters = (query: Query, values: Query): Query => ({
   ...query,
-  ...("group" in values && { with: "", backing: "", family: "" }),
+  ...("group" in values && { with: "", backing: "", family: "", accused: "" }),
   ...values,
 });
 

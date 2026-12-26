@@ -41,7 +41,7 @@ export function briefActs(db: Database, q: ActQuery) {
 }
 
 /** A state body's own story first, then the newest, each of another outlet. */
-function mainSources(db: Database, act: number): BriefSource[] {
+export function mainSources(db: Database, act: number): BriefSource[] {
   const stories = db
     .query<BriefSource, [number]>(
       `SELECT outlet, url, published FROM act_members

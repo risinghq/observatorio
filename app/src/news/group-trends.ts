@@ -6,12 +6,15 @@ import {
   type ActQuery,
   type Backing,
 } from "./acts-query.ts";
+import { mainSources, type BriefSource } from "./brief.ts";
 import { twoPeriods, type Range } from "./change.ts";
 
 const DAYS = "90";
 /** One act may be a name the reader or the outlet got wrong. */
 const ENOUGH = 2;
 const SHOWN = 20;
+/** The crimes and provinces a row names. */
+const NAMED = 2;
 /** An outlet read much more in one period would make groups seem to grow. */
 const STEADY = 0.5;
 
@@ -25,12 +28,16 @@ type Use = Named & {
   backing: Backing;
 };
 type Trend = Named & {
-  /** Its most frequent crime and province in the period. */
-  crime: string;
-  place: string | null;
+  /** Its most frequent crimes and provinces in the period, with their acts. */
+  crimes: [string, number][];
+  places: [string, number][];
+  /** The acts of the period by who accuses it. */
+  backing: Record<Backing, number>;
+  /** The day of the first story that names it, anywhere and in any part. */
+  first: string;
   last: string;
-  /** Whether a state body accuses it of some act. */
-  official: boolean;
+  /** Who tells its latest act. */
+  sources: BriefSource[];
 };
 export type NewGroup = Trend & {
   acts: number;
@@ -71,6 +78,8 @@ export function groupTrends(db: Database, asked: ActQuery): GroupTrends | null {
   const before = uses(periods.before, periods.told);
 
   const seen = seenBefore(db, periods.now.from);
+  const first = firstTold(db);
+  const row = (uses: Use[]) => trend(db, uses, first.get(uses[0]!.id)!);
   const ties = familyTies(db);
   const groups = [...Map.groupBy(now, (u) => u.id).values()].sort(
     (a, b) => b.length - a.length || a[0]!.name.localeCompare(b[0]!.name, "es"),
@@ -81,7 +90,7 @@ export function groupTrends(db: Database, asked: ActQuery): GroupTrends | null {
     fresh: groups
       .filter((g) => g.length >= ENOUGH && !seen.has(g[0]!.id))
       .map((g) => ({
-        ...trend(g),
+        ...row(g),
         acts: g.length,
         from: ties
           .filter((t) => t.member_id === g[0]!.id && seen.has(t.head_id))
@@ -91,7 +100,7 @@ export function groupTrends(db: Database, asked: ActQuery): GroupTrends | null {
       .filter((g) => g.length >= ENOUGH && seen.has(g[0]!.id))
       .slice(0, SHOWN)
       .map((g) => ({
-        ...trend(g),
+        ...row(g),
         now: g.length,
         before: before.filter((u) => u.id === g[0]!.id).length,
         family: familyCounts(ties, g[0]!.id, now, before),
@@ -146,22 +155,38 @@ const seenBefore = (db: Database, day: string): Set<number> =>
       .map((g) => g.id),
   );
 
-function trend(uses: Use[]): Trend {
-  const provinces = uses.flatMap((u) => u.ubigeo?.slice(0, 4) ?? []);
+const firstTold = (db: Database): Map<number, string> =>
+  new Map(
+    db
+      .query<{ id: number; first: string }, []>(
+        `SELECT group_id id, min(told) first
+         FROM act_groups JOIN acts ON acts.id = act_id GROUP BY group_id`,
+      )
+      .all()
+      .map((g) => [g.id, g.first]),
+  );
+
+function trend(db: Database, uses: Use[], first: string): Trend {
+  const latest = uses.reduce((last, u) => (u.date > last.date ? u : last));
+  const backing = { oficial: 0, varios: 0, uno: 0 };
+  for (const use of uses) backing[use.backing]++;
   return {
-    id: uses[0]!.id,
-    name: uses[0]!.name,
-    crime: commonest(uses.map((u) => u.crime))!,
-    place: commonest(provinces) ?? null,
-    last: uses.reduce((last, u) => (u.date > last ? u.date : last), ""),
-    official: uses.some((u) => u.backing === "oficial"),
+    id: latest.id,
+    name: latest.name,
+    crimes: commonest(uses.map((u) => u.crime)),
+    places: commonest(uses.flatMap((u) => u.ubigeo?.slice(0, 4) ?? [])),
+    backing,
+    first,
+    last: latest.date,
+    sources: mainSources(db, latest.act),
   };
 }
 
-const commonest = (values: string[]): string | undefined =>
-  [...Map.groupBy(values, (v) => v)].sort(
-    (a, b) => b[1].length - a[1].length,
-  )[0]?.[0];
+const commonest = (values: string[]): [string, number][] =>
+  [...Map.groupBy(values, (v) => v)]
+    .map(([value, same]): [string, number] => [value, same.length])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, NAMED);
 
 type Tie = { head_id: number; head: string; member_id: number };
 

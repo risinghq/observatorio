@@ -208,6 +208,12 @@ export function actFilter(q: ActQuery): Filter {
         `acts.id IN (SELECT act_id FROM act_groups WHERE group_id = ${THE_GROUP})`,
         id,
       );
+    if (q.accused)
+      add(
+        `acts.id IN (SELECT act_id FROM act_groups
+         WHERE group_id = ${THE_GROUP} AND ${ACCUSED})`,
+        id,
+      );
     if (q.backing)
       add(
         `acts.id IN (SELECT act_id FROM act_groups

@@ -1,0 +1,17 @@
+.where {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-6) var(--space-8);
+}
+
+@media screen and (max-width: 60rem) {
+  .where {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .where {
+    display: block;
+  }
+}

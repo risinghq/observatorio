@@ -69,11 +69,16 @@ const INFO: GroupInfo = {
   members: [{ id: 5, name: "Los Pulpos de Moche", acts: 4 }],
   heads: [],
 };
-const TREND = {
-  crime: "extorsion",
-  place: "1301",
+const TREND: Pick<
+  GroupTrends["fresh"][number],
+  "crimes" | "places" | "backing" | "first" | "last" | "sources"
+> = {
+  crimes: [["extorsion", 3]],
+  places: [["1301", 4]],
+  backing: { oficial: 1, varios: 1, uno: 2 },
+  first: "2026-10-05",
   last: "2026-12-01",
-  official: false,
+  sources: [],
 };
 const TRENDS: GroupTrends = {
   now: { from: "2026-09-23", to: "2026-12-21" },
@@ -92,7 +97,7 @@ const TRENDS: GroupTrends = {
       ...TREND,
       id: 1,
       name: "Los Pulpos",
-      now: 10,
+      now: 12,
       before: 6,
       family: { now: 30, before: 8 },
     },
@@ -100,8 +105,8 @@ const TRENDS: GroupTrends = {
       ...TREND,
       id: 2,
       name: "La Nueva Jauría",
-      now: 5,
-      before: 20,
+      now: 20,
+      before: 5,
       family: null,
     },
   ],
@@ -294,7 +299,7 @@ const ANSWERS: [RegExp, unknown][] = [
     },
   ],
   [/^\/groups$/, { groups: GROUPS }],
-  [/^\/groups\/\d+$/, INFO],
+  [/^\/groups\/\d$/, INFO],
   [/^\/groups\/trends/, TRENDS],
   [
     /^\/acts\/next/,
@@ -564,28 +569,48 @@ describe("web ui", () => {
     expect(query()).toEqual({ place: "1301" });
   });
 
-  test("the groups page marks only the changes beyond chance, and a group opens with those of its name", async () => {
+  test("the groups page says a group rises only beyond chance, and opens its page", async () => {
     open("/grupos?place=1301");
-    await shows(page.getByText(/^Lleva el nombre de Los Pulpos\./));
-    const changes = [...el.querySelectorAll("tbody tr")].map((row) => [
-      row.querySelector("a")!.textContent,
-      row.lastElementChild!.textContent,
-    ]);
-    expect(changes).toEqual([
-      ["Los Pulpos", "—"],
-      ["La Nueva Jauría", "baja"],
-    ]);
-    await shows(page.getByText(/8 antes, 30 ahora \(sube\)$/));
+    await shows(heading("1 nombre nuevo y 1 grupo que sube"));
+    const groupsUnder = (title: string) =>
+      [...el.querySelectorAll("section")]
+        .filter((part) =>
+          part.querySelector("h2")?.textContent?.startsWith(title),
+        )
+        .flatMap((part) => [...part.querySelectorAll("li a")])
+        .map((link) => link.textContent);
+    expect(groupsUnder("Suben")).toEqual(["La Nueva Jauría"]);
+    expect(groupsUnder("Nombres nuevos")).toContain("Los Pulpos de Moche");
+    expect(groupsUnder("Ya conocidos")).toEqual(["Los Pulpos"]);
 
     await page.getByRole("link", { name: "Los Pulpos", exact: true }).click();
-    await button("Ver también sus hechos").click();
-    await shows(
-      heading("Los Pulpos, Y los que llevan su nombre, Trujillo, La Libertad"),
+    await shows(heading("Los Pulpos"));
+    expect(location.pathname).toBe("/grupos/1");
+  });
+
+  test("a group's page keeps its rivals apart from those accused with it", async () => {
+    open("/grupos/1");
+    await shows(page.getByText(/no prueba que sea responsable/));
+    const casesWith = (title: string) =>
+      [...el.querySelectorAll("section section")]
+        .find((part) => part.querySelector("h3")?.textContent === title)
+        ?.querySelector("li a:last-child")
+        ?.getAttribute("href");
+    expect(casesWith("Enfrentados")).toBe("/casos?group=1&with=rival-2");
+    expect(casesWith("Acusados del mismo caso")).toBe(
+      "/casos?group=1&with=junto-2",
     );
-    const kept = { place: "1301", ...TRENDS.now };
-    expect(query()).toEqual({ ...kept, group: "1", family: "1" });
-    await button("Los Pulpos de Moche").click();
-    await until(() => expect(query()).toEqual({ ...kept, group: "5" }));
+    // The newest case has its source beside it.
+    await shows(page.getByRole("link", { name: /^Diario, 20 nov/ }).first());
+  });
+
+  test("a group that does not exist says so and leads to the others", async () => {
+    open("/grupos/999999");
+    await shows(page.getByRole("alert"));
+    await page
+      .getByRole("link", { name: "Ver los grupos en las noticias" })
+      .click();
+    await shows(heading("1 nombre nuevo y 1 grupo que sube"));
   });
 
   test("common crimes stay out until they are asked for", async () => {
