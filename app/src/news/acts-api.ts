@@ -38,6 +38,7 @@ import { alike, groupKey, namingSentence } from "./group-names.ts";
 import { groupTrends, headsOf, membersOf } from "./group-trends.ts";
 import { deathsByPlace } from "./deaths.ts";
 import { findExtortionWays } from "./extortion-ways.ts";
+import { followUp } from "./follow-up.ts";
 import { nextPlaces } from "./next.ts";
 import type { PageStore } from "./pages.ts";
 import { findPatterns } from "./patterns.ts";
@@ -364,6 +365,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
   api.get("/groups", (c) => c.json({ groups: groupCounts(db, {}) }));
 
   api.get("/companies", (c) => c.json(attackedCompanies(db, c.req.query())));
+
+  api.get("/follow-up", (c) => c.json(followUp(db, c.req.query())));
 
   api.get("/companies/districts", (c) => c.json(attackedDistricts(db)));
 
