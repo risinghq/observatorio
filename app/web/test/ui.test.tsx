@@ -668,10 +668,11 @@ describe("web ui", () => {
   });
 
   test("the police figures say how much, when they count the same", async () => {
-    open("/?place=1301&crime=extorsion");
-    // 24 months: 10 reports each in the first year, 15 in the second.
-    await shows(page.getByText("180", { exact: true }));
-    await shows(page.getByText("50% más"));
+    open("/?place=13&crime=extorsion");
+    // Its two districts, in the last 3 months and in the 3 before: 45 and 120
+    // against 45 and 30.
+    await shows(page.getByText("165", { exact: true }));
+    await shows(page.getByText("120% más"));
     await button(/^Transporte/).click();
     await expect
       .element(page.getByText("Cuánto se denuncia"))
@@ -708,6 +709,11 @@ describe("web ui", () => {
       }),
     );
 
+    // A word for those attacked is their filter.
+    await search("colegio");
+    enter();
+    await until(() => expect(query().target).toBe("educacion"));
+
     await search("cupos");
     enter();
     await until(() =>
@@ -715,7 +721,7 @@ describe("web ui", () => {
         days: "30",
         group: "1",
         crime: "secuestro",
-        target: "comercio",
+        target: "educacion",
         place: "13",
         q: "cupos",
         ver: "noticias",

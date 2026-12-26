@@ -3,11 +3,12 @@ import { Link } from "../Link.tsx";
 import { monthName } from "../map/data.ts";
 import { REPORTED, useOfficial, type Official } from "../map/official.ts";
 import { Source } from "../parts/Heading.tsx";
+import { RECENT } from "../rising/rises.ts";
 import type { Query } from "../router.ts";
 import css from "./HowMuch.module.css";
 
 const MAIN = ["extorsion", "robo", "secuestro"];
-/** With fewer reports in a year, a percentage swings on a handful. */
+/** With fewer reports before, a percentage swings on a handful. */
 const TREND_REPORTS = 50;
 
 /** The police count crimes by place and type alone. */
@@ -50,8 +51,8 @@ export function HowMuch({ query }: { query: Query }) {
         ))}
       </ul>
       <p className="muted">
-        De {monthName(one.first)} a {monthName(one.last)}, frente a los 12 meses
-        anteriores.
+        De {monthName(one.first)} a {monthName(one.last)}, frente a los {RECENT}{" "}
+        meses anteriores.
       </p>
     </section>
   );

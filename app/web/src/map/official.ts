@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { inPlace } from "../places.ts";
+import { RECENT } from "../rising/rises.ts";
 import type { Counts, SeriesIndex } from "./data.ts";
 import { keepSeries } from "./series.ts";
 
@@ -12,9 +13,10 @@ export const REPORTED: Record<string, string> = {
   estafa: "Estafa",
 };
 
-const YEAR = 12;
-
-/** The reports of one crime in the last year on file and in the one before. */
+/**
+ * The reports of one crime in the last months on file and in as many before.
+ * They are the months Lugares compares, so that both tell the same trend.
+ */
 export type Official = {
   crime: string;
   reports: number;
@@ -26,16 +28,16 @@ export type Official = {
 async function official(crime: string, place: string): Promise<Official[]> {
   const { months, modalities } = await keepSeries<SeriesIndex>("sidpol.json");
   const file = modalities.find((m) => m.name === REPORTED[crime])?.file;
-  if (!file || months.length < 2 * YEAR) return [];
+  if (!file || months.length < 2 * RECENT) return [];
   const { rows } = await keepSeries<Counts>(file);
-  const from = months.length - YEAR;
+  const from = months.length - RECENT;
   let reports = 0;
   let before = 0;
   for (const [ubigeo, row] of Object.entries(rows)) {
     if (!inPlace(ubigeo, place)) continue;
     row.forEach((n, month) => {
       if (month >= from) reports += n;
-      else if (month >= from - YEAR) before += n;
+      else if (month >= from - RECENT) before += n;
     });
   }
   return [

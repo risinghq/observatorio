@@ -1,7 +1,5 @@
 import { CaseTable } from "../acts/CaseTable.tsx";
 import { usePages, type Act } from "../api.ts";
-import { formatDay } from "../format.ts";
-import { dayAgo } from "../period.ts";
 import { queryString, type Query } from "../router.ts";
 import css from "./ActList.module.css";
 import { Paged } from "./Paged.tsx";
@@ -46,7 +44,6 @@ export function ActList({
       }
     >
       <p className={css.paper}>
-        {`Impreso el ${formatDay(dayAgo(0))}. `}
         {full && `Aquí van los ${acts.length} más recientes. `}
         {acts.some((act) => act.groups.length) &&
           "Un caso sin resumen nombra a un grupo: míralo en la web, con sus fuentes."}

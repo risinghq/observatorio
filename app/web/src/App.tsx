@@ -26,6 +26,7 @@ import {
 import { Search } from "./search/Search.tsx";
 import { AreaPicker } from "./shell/AreaPicker.tsx";
 import { MainMenu } from "./shell/MainMenu.tsx";
+import { PaperDate } from "./shell/PaperDate.tsx";
 import { ReportButton } from "./shell/ReportButton.tsx";
 import { Sections } from "./shell/Sections.tsx";
 import { StoryPage } from "./stories/StoryPage.tsx";
@@ -97,6 +98,7 @@ export function App({
           </BarActions>
         </TopBar>
         <main>
+          <PaperDate />
           {desk.error && (
             <p className="error" role="alert">
               {desk.error}
