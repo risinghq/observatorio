@@ -239,6 +239,7 @@ export const SOURCES: Source[] = [
   wp("Radio Uno", "radiouno.pe"),
   wp("Diario Uno", "diariouno.pe"),
   wp("Reina de la Selva", "reinadelaselva.pe"),
+  wp("Zona Pucallpa", "zonapucallpa.pe"),
   wp("Huaraz Noticias", "huaraznoticias.com"),
   wp("Radio Marañón", "radiomaranon.org.pe"),
   wp("La Última", "laultima.pe", { without: [234] }),
