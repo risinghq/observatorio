@@ -514,6 +514,20 @@ their last act go first, because they are
 [hit again most](#groups-and-repeated-victims). Many attacks name no company, so
 the page says how many do.
 
+## Streets, corners and neighbourhoods
+
+`app/src/news/spots.ts` asks where each violent attack happened: street, corner,
+block, kilometre, neighbourhood, landmark and district. The `spot` of a case
+only names a public place, so most streets were missing from it.
+
+A name stays only when the stories hold it. A house number, or the block and lot
+of a settlement, is cut before it is stored. The site does not show these
+places, because a street can point at a victim's home.
+
+In 72 attacks read on 2026-12-26 with this question, 32 gave a street, 18 a
+block, corner or kilometre, and 50 some place. The words quoted were in the
+story in all but one.
+
 ## Where the next ones are likeliest
 
 Each rule named 20 of the country's districts for each past month, knowing only
@@ -899,6 +913,14 @@ protection order:
 
 A story that tells no warning counts as none, so the true shares may be higher.
 They say how many killings had a warning, not how many warnings end in one.
+
+The stories give no reason for 1,032 of the 2,273 killings. The extortion row
+holds only those where it is the reason told. Haiku was asked again about 791
+killings whose stories use a word of extortion and that had another reason or
+none. In 97, someone ties the killing to it, and in 86 of those it is the police
+or prosecutors. Some are disputes between gangs over who collects. In 22 someone
+denies it. In the other 672 the word is about something else, such as another
+case or the line for reports.
 
 ### By department
 
