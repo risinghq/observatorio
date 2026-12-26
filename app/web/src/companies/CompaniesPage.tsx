@@ -42,8 +42,8 @@ export function CompaniesPage({ query }: { query: Query }) {
         {place && <p>{placeName(places, place)}</p>}
         <p className="muted">
           Empresas atacadas o amenazadas desde el {formatDay(data.from)}, según
-          la prensa. Una empresa atacada corre más riesgo de volver a serlo en
-          las semanas siguientes, muchas veces en otro distrito.
+          la prensa. Primero van las que ya habían sido atacadas antes: son las
+          que más vuelven a serlo, muchas veces en otro distrito.
         </p>
         <Segmented
           label="Periodo"

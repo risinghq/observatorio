@@ -4,6 +4,9 @@ import { VIOLENT_CRIMES } from "./act-reader.ts";
 import { ACCUSED, actFilter, firstDay } from "./acts-query.ts";
 
 const DAYS = "30";
+/** Two acts of one company this close may be one attack told twice. */
+const SAME_ATTACK_DAYS = 4;
+const DAY_MS = 86_400_000;
 /** The corpus is whole from here on. */
 export const COMPANIES_SINCE = "2025-01-01";
 
@@ -33,13 +36,14 @@ type Hit = {
   company: string;
   name: string;
   date: string;
+  dated: number;
   ubigeo: string | null;
 };
 
 /**
- * The transport companies attacked or threatened in the last days. A company
- * hit once is hit again sooner than chance would have it, often in another
- * district, so their past counts wherever it was.
+ * The transport companies attacked or threatened in the last days, first those
+ * already hit before, which are hit again most. The next attack often comes in
+ * another district, so their past counts wherever it was.
  */
 export function attackedCompanies(
   db: Database,
@@ -67,10 +71,10 @@ export function attackedCompanies(
     from: firstDay({ days })!,
     since: COMPANIES_SINCE,
     companies: [...Map.groupBy(hits, (hit) => hit.company)]
-      .map(([company, own]) => {
-        const history = past.get(company) ?? own;
+      .map(([key, own]) => {
+        const history = past.get(key) ?? own;
         const last = own.at(-1)!;
-        return {
+        const company = {
           name: mostWritten(history),
           recent: own.length,
           total: history.length,
@@ -78,13 +82,16 @@ export function attackedCompanies(
           place: last.ubigeo,
           groups: groupsOf(history, accused),
         };
+        return { company, again: hitBefore(history, last.date) };
       })
       .sort(
         (a, b) =>
-          b.recent - a.recent ||
-          b.last.localeCompare(a.last) ||
-          a.name.localeCompare(b.name, "es"),
-      ),
+          Number(b.again) - Number(a.again) ||
+          b.company.recent - a.company.recent ||
+          b.company.last.localeCompare(a.company.last) ||
+          a.company.name.localeCompare(b.company.name, "es"),
+      )
+      .map(({ company }) => company),
     acts: db
       .query<{ n: number }, SQLQueryBindings[]>(
         `SELECT count(*) n FROM (${matching})`,
@@ -94,6 +101,14 @@ export function attackedCompanies(
   };
 }
 
+/** Whether an earlier act, on a known day, is too far from the last to be it. */
+const hitBefore = (history: Hit[], last: string): boolean =>
+  history.some(
+    ({ date, dated }) =>
+      dated === 1 &&
+      Date.parse(last) - Date.parse(date) > SAME_ATTACK_DAYS * DAY_MS,
+  );
+
 /** The companies of the acts that `matching` selects, oldest first. */
 const hitsIn = (
   db: Database,
@@ -102,7 +117,7 @@ const hitsIn = (
 ): Hit[] =>
   db
     .query<Hit, SQLQueryBindings[]>(
-      `SELECT act_id act, company, name, date, ubigeo
+      `SELECT act_id act, company, name, date, dated, ubigeo
        FROM act_companies JOIN acts ON acts.id = act_id
        WHERE act_id IN (${matching}) ORDER BY date, act_id`,
     )
