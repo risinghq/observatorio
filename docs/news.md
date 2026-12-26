@@ -703,6 +703,43 @@ month to month, so it tells where to keep watch and not what is about to happen.
 - **Shops gain little.** For them, 10 districts by past attacks hold 56 % of
   210, against 50 % for the most populated, which is within chance.
 
+### The north coast
+
+The same weekly test was run for La Libertad, Lambayeque, Piura and Tumbes. The
+share of the following week's extortion attacks that each list of districts
+holds, of 120 attacks in 2026:
+
+| List of the 200 districts | By past attacks | By police reports | By people |
+| ------------------------- | --------------- | ----------------- | --------- |
+| 10 districts              | 59 %            | 48 %              | 46 %      |
+| 20 districts              | 78 %            | 71 %              | 58 %      |
+
+- **Inside one province a list gains nothing.** In Trujillo, 5 of the 12
+  districts hold 75 % of 63 extortion attacks by past attacks and 73 % by
+  people. `resumen` therefore shows no list for the north.
+- **The late evening repeats.** The four busiest hours of 2025, 20 to 24, hold
+  40 % of the 150 timed attacks of 2026, extortion or not. An even spread gives
+  17 %.
+
+Attacks on transport since 2025 are a different problem in each department:
+
+|                         | La Libertad | Piura |
+| ----------------------- | ----------- | ----- |
+| Attacks                 | 80          | 39    |
+| On a company's vehicles | 71 %        | 15 %  |
+| That killed someone     | 31 %        | 51 %  |
+
+- **In Piura the target is mostly a mototaxi or taxi driver.** The difference in
+  companies holds in 2025 and in 2026. The one in killings is weak (p = 0.046).
+- **In La Libertad most are outside Trujillo.** 61 % of the attacks on transport
+  happen in other provinces, against 26 % of its other extortion attacks. Many
+  are along the Pan-American highway, from Chao to Chepén.
+- **A company is hit again elsewhere.** In La Libertad, 7 of 14 repeat attacks
+  on a company were in another province, against 11 of 119 in Lima and Callao.
+
+The kind of target is read from words in each summary, so these shares are
+approximate, and an attack the press does not tell is missing.
+
 ### Suspects under 18
 
 Of the 2,561 violent cases since 2025 that tell a suspect's age, 378 have one
