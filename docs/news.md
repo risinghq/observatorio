@@ -476,8 +476,10 @@ had no name to give.
 
 `app/src/news/attacked-companies.ts` lists the companies hit in the last 30 or
 90 days, with their acts since January 2025 and the groups the press accuses. It
-takes only acts with a known day. Many attacks name no company, so the page says
-how many do.
+takes only acts with a known day. Companies already hit five days or more before
+their last act go first, because they are
+[hit again most](#groups-and-repeated-victims). Many attacks name no company, so
+the page says how many do.
 
 ## Where the next ones are likeliest
 
@@ -614,6 +616,33 @@ Of the 66 repeats within 30 days with both districts known, 55 % fall in another
 district. A list of the companies hit in the last 30 days has 21 names a week.
 Of them, 3.6 % are hit the next week, against 1.1 % of all those ever hit. The
 list catches 15 % of that week's attacks on named companies.
+
+**The extra danger lasts two weeks, and a past attack or a note tells who is in
+it.** This counts attacks only, not threats alone: 417 on 284 companies. Records
+up to four days apart are one attack, and the pairs up to 30 days apart were
+read by eye to leave out attacks told twice. Next attacks per 100 companies in
+30 days:
+
+| Days since the attack | Found | By chance |
+| --------------------- | ----- | --------- |
+| 5 to 14               | 16.6  | 5.7       |
+| 15 to 30              | 6.0   | 5.4       |
+| 31 to 60              | 5.7   | 5.0       |
+
+Attacked again within 60 days:
+
+| After an attack                 | 2025      | 2026     |
+| ------------------------------- | --------- | -------- |
+| The company had been hit before | 15 of 52  | 17 of 67 |
+| It had not                      | 12 of 171 | 8 of 92  |
+| Hit before, or a note was left  | 19 of 72  | 20 of 78 |
+| Neither                         | 8 of 151  | 5 of 81  |
+
+A company hit often may be a large one, or one the press follows, so a past
+attack marks the risk and does not explain it. After a killing the next attack
+is rarer (5 of 97, against 47 of 285), and the data does not say why. The second
+attack is no worse than the first: 14 of 65 companies had a worse one and 15 a
+milder one.
 
 **Attacks concentrate where a company's routes end.** Route data from TuRuta
 ([sources.md](sources.md#bus-routes-of-lima-and-callao)) covers 87 attacked

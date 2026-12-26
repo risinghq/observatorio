@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { createApp } from "../src/api.ts";
 import { type ActAsk, ActReader } from "../src/news/act-reader.ts";
 import { dayAgo } from "../src/news/acts-query.ts";
+import { attackedCompanies } from "../src/news/attacked-companies.ts";
 import { type Attacked, COMPANIES } from "../src/news/companies.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
@@ -136,5 +137,26 @@ test("a company hit lately is listed with its past, and its link opens as many a
     "150101",
     "150132",
     "070101",
+  ]);
+});
+
+test("a company hit before goes ahead of one whose acts may be one attack", async () => {
+  const db = newsDb();
+  const attacks: [Attack, string[]][] = [
+    [{ id: 1, date: dayAgo(1), text: "Atacan a Vipusa." }, ["Vipusa"]],
+    [{ id: 2, date: dayAgo(2), text: "Atacan a Vipusa." }, ["Vipusa"]],
+    [{ id: 3, date: dayAgo(5), text: "Atacan a Vipusa." }, ["Vipusa"]],
+    [{ id: 4, date: dayAgo(300), text: "Vipusa.", dated: 3 }, ["Vipusa"]],
+    [{ id: 5, date: dayAgo(9), text: "Atacan a Etusa." }, ["Etusa"]],
+    [{ id: 6, date: dayAgo(200), text: "Atacan a Etusa." }, ["Etusa"]],
+  ];
+  for (const [attack] of attacks) addAttack(db, attack);
+  const names = Object.fromEntries(attacks.map(([a, given]) => [a.id, given]));
+  await new ActReader(db, COMPANIES, naming(names)).round();
+
+  const { companies } = attackedCompanies(db, {});
+  expect(companies.map(({ name, recent }) => [name, recent])).toEqual([
+    ["Etusa", 1],
+    ["Vipusa", 3],
   ]);
 });

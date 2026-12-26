@@ -187,9 +187,9 @@ function Companies({ place }: { place: string }) {
             </p>
           )}
           <p className="muted">
-            Noticias desde el {formatDay(data.from)}. Una empresa atacada corre
-            más riesgo de volver a serlo en las semanas siguientes, muchas veces
-            en otro distrito.{" "}
+            Noticias desde el {formatDay(data.from)}. Primero van las que ya
+            habían sido atacadas antes: son las que más vuelven a serlo, muchas
+            veces en otro distrito.{" "}
             {data.acts > 0 &&
               `La prensa nombra a la empresa en ${data.named} de ${plural(data.acts, "ataque", "ataques")} al transporte.`}
           </p>
