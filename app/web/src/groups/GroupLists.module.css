@@ -1,0 +1,43 @@
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-6) var(--space-2);
+}
+
+.title span {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.title p {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.more {
+  min-height: var(--control);
+  margin-top: var(--space-4);
+}
+
+/* On screen the button says it. */
+.cut {
+  display: none;
+}
+
+@media print {
+  .title {
+    padding-block: var(--space-4) var(--space-1);
+    break-after: avoid;
+  }
+
+  .cut {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
+  .more {
+    display: none;
+  }
+}

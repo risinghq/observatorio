@@ -1,0 +1,39 @@
+.bar {
+  display: flex;
+  gap: 1px;
+  height: 0.625rem;
+}
+
+.bar i {
+  flex-basis: 0;
+}
+
+.bar i,
+.key i {
+  border: 1px solid var(--ramp-5);
+}
+
+.bar [data-of="oficial"],
+.key [data-of="oficial"] {
+  background: var(--ramp-5);
+}
+
+.bar [data-of="varios"],
+.key [data-of="varios"] {
+  background: var(--ramp-3);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.key i {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-end: var(--space-1);
+}

@@ -20,6 +20,7 @@ const ERRORS: Record<string, string> = {
   own_account: "No puedes cambiar tu propia cuenta.",
   invalid_body: "Revisa los datos.",
   not_in_act: "El caso cambió. Vuelve a cargar la página.",
+  not_found: "Esto no existe o ya no está. Revisa el enlace.",
   forbidden: "Tu rol no permite esta acción.",
 };
 

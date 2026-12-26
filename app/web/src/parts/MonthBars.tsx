@@ -6,10 +6,13 @@ import css from "./MonthBars.module.css";
 
 /** Counts month by month, the last `recent` of them stronger. */
 export function MonthBars({
+  of,
   months,
   counts,
   recent,
 }: {
+  /** Who counts, which sets the colour. */
+  of: "prensa" | "policia";
   months: string[];
   counts: number[];
   recent: number;
@@ -23,7 +26,7 @@ export function MonthBars({
 
   return (
     <figure className={css.chart}>
-      <ul className={css.bars}>
+      <ul className={css.bars} data-of={of}>
         {counts.map((n, at) => (
           <li
             key={months[at]}

@@ -1,0 +1,22 @@
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-6) var(--space-8);
+}
+
+.more a {
+  display: inline-block;
+  padding-block: var(--space-2);
+}
+
+@media print {
+  .lists {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+    break-inside: avoid;
+  }
+
+  .more {
+    display: none;
+  }
+}

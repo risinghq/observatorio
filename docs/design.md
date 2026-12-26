@@ -68,6 +68,8 @@ Start a new screen from the one closest to it:
 | Where a figure comes from | `Source`          | A sentence under the list |
 | Dates of one victim       | `parts/DayLine`   | Dates in text             |
 | Hours of the day          | `parts/HourStrip` | A table of hours          |
+| Counts by month           | `parts/MonthBars` | A chart of its own        |
+| Counts by district        | `parts/PlaceMap`  | A map of its own          |
 | Colours on a canvas       | `map/paint.ts`    | A colour in the code      |
 
 ## Do's and Don'ts

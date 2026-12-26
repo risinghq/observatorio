@@ -49,7 +49,7 @@ export function GroupEdit({
           ))}
         </ul>
       )}
-      {split && <output>{split} ya tiene de nuevo sus propios hechos.</output>}
+      {split && <output>{split} ya tiene de nuevo sus propios casos.</output>}
       <JoinTo
         group={group}
         similar={similar}
@@ -126,7 +126,7 @@ function JoinTo({
             >
               Unir con {g.name}{" "}
               <span className="muted">
-                {plural(g.acts + g.mentions, "hecho", "hechos")}
+                {plural(g.acts + g.mentions, "caso", "casos")}
               </span>
             </button>
           </li>

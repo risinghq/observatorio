@@ -63,6 +63,7 @@ without a session. The rest need one.
 | `/companies`                         | Transport companies attacked lately              |
 | `/companies/districts`               | Where transport is attacked most in the capital  |
 | `/groups`, `/groups/ID`              | Groups, and one group's names and look-alikes    |
+| `/groups/trends`                     | New groups, and known ones now and before        |
 | `/stories`, `/stories/ID`            | Search, and one story's text                     |
 | `/stories/ID/page`                   | The story's original page, as a download         |
 | `/desk`                              | What the user follows and chose for a brief      |
