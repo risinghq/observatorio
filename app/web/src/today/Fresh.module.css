@@ -1,0 +1,43 @@
+.fresh,
+.search {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.heading,
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.heading {
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--ink);
+}
+
+.controls {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.kind {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* A grid cut by the end of a sheet draws its rows over each other. */
+@media print {
+  .fresh,
+  .search {
+    display: block;
+  }
+
+  .controls {
+    display: none;
+  }
+}

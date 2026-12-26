@@ -9,8 +9,10 @@ import type {
   GroupInfo,
   GroupTrends,
   Summary,
+  Victim,
 } from "../src/api.ts";
 import { App } from "../src/App.tsx";
+import { rememberArea } from "../src/area.ts";
 import type { Role } from "../src/auth/session.ts";
 import { formatDay } from "../src/format.ts";
 import { dayAgo } from "../src/period.ts";
@@ -166,11 +168,28 @@ const STEP = {
   dated: 1,
   summary: "Le dieron 35 años.",
 };
+const VICTIM: Victim = {
+  act: 5,
+  crime: "extorsion",
+  outcome: "ataque",
+  date: "2026-12-12",
+  ubigeo: "130102",
+  target: "transporte",
+  company: "Línea 1",
+  amount: 5000,
+  currency: "PEN",
+  period: null,
+  threats: ["nota"],
+  groups: [{ id: 1, name: "Los Pulpos", backing: "uno" }],
+  earlier: 2,
+  signs: ["antes", "nota"],
+  care: { state: "ahora", from: "2026-12-17", to: "2026-12-26" },
+};
 /** A new case and a known one that moved, all under the first search. */
 const news = (follows: string[]) => ({
   since: SINCE,
   until: UNTIL,
-  searches: (follows.length ? follows : [""]).map((query, i) =>
+  searches: [...follows, ""].map((query, i) =>
     i
       ? { query, total: 0, cases: [] }
       : {
@@ -221,21 +240,26 @@ const ANSWERS: [RegExp, unknown][] = [
     },
   ],
   [
-    /^\/companies\?place=13&days=30$/,
+    /^\/follow-up/,
     {
-      from: "2026-11-25",
-      since: "2025-01-01",
-      acts: 9,
-      named: 4,
-      companies: Array.from({ length: 16 }, (_, i) => ({
-        name: `Línea ${i + 1}`,
-        recent: i ? 1 : 3,
-        total: 5,
-        last: "2026-12-20",
-        place: "130102",
-        groups: [{ id: 1, name: "Los Pulpos", acts: 2 }],
-      })),
+      today: "2026-12-21",
+      from: "2026-11-22",
+      victims: [
+        VICTIM,
+        {
+          ...VICTIM,
+          act: 12,
+          target: "comercio",
+          company: null,
+          signs: [],
+          care: { state: "pronto", from: "2026-12-23", to: "2027-01-01" },
+        },
+      ],
     },
+  ],
+  [
+    /^\/companies\/districts$/,
+    { since: "2025-01-01", districts: ["150135", "070106"] },
   ],
   [
     /^\/series\/homicides\.json$/,
@@ -396,6 +420,7 @@ beforeEach(async () => {
   await page.viewport(1440, 900);
   requests = [];
   desk = { follows: [], picks: [] };
+  rememberArea("");
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const path = url.replace("/api/v1", "");
@@ -443,11 +468,11 @@ describe("web ui", () => {
   test("a role sees the pages and actions it can use", async () => {
     // A link to a page beyond the role lands on the main screen.
     open("/usuarios");
-    await shows(heading("Novedades"));
+    await shows(heading("1 víctima necesita cuidado hoy"));
     await button("Menú").click();
     await shows(page.getByRole("link", { name: "Denuncias oficiales" }));
     expect(el.textContent).not.toContain("Usuarios");
-    await page.getByRole("link", { name: "Todos los hechos" }).click();
+    await page.getByRole("link", { name: "Casos", exact: true }).click();
     await shows(page.getByText(/21 dic.* 2026\. Faltan analizar 1,200/));
 
     await button(/^Los Pulpos/).click();
@@ -461,19 +486,20 @@ describe("web ui", () => {
   test("the first screen tells what is new, until it is marked as seen", async () => {
     desk.follows = ["place=1301&crime=extorsion", "group=2"];
     open("/");
-    await shows(page.getByText(/^2 casos desde el 20 dic.*10:00/));
+    await shows(
+      page.getByText(/^2 casos con novedades desde el 20 dic.*10:00/),
+    );
     await shows(
       page.getByRole("link", { name: "Extorsión, Trujillo, La Libertad" }),
     );
-    await shows(page.getByText("Sin novedades."));
+    await shows(page.getByRole("heading", { name: "Lo demás en Perú" }));
     // The known case says what it did, not only what it is.
     await shows(page.getByText("Casos conocidos que avanzaron"));
     await shows(page.getByText(/^Condena, 10 dic.*Le dieron 35 años\.$/));
 
-    await button("Dejar de seguir La Nueva Jauría").click();
-    await expect
-      .element(page.getByText("Sin novedades."))
-      .not.toBeInTheDocument();
+    const unfollow = button("Dejar de seguir La Nueva Jauría");
+    await unfollow.click();
+    await expect.element(unfollow).not.toBeInTheDocument();
 
     const seen = () =>
       requests.filter((r) => r.url === "/desk/seen").map((r) => r.body);
@@ -499,14 +525,17 @@ describe("web ui", () => {
     await button(`Informe: ${CASE.summary}`).click();
     await button(`Informe: ${ACT.summary}`).click();
     expect(desk.picks).toEqual([6, 5]);
-    await page.getByRole("link", { name: "Informe (2)" }).click();
+    await button("Informe (2)").click();
+    await page
+      .getByRole("link", { name: "Informe con los 2 casos elegidos" })
+      .click();
     await shows(heading("1 caso elegido"));
     expect(query()).toEqual({ hechos: "6,5" });
     expect(requests.some((r) => r.url.startsWith("/acts/summary"))).toBe(false);
     // The only case the server tells is the last one to take out.
     await button(`Quitar del informe: ${ACT.summary}`).click();
-    await shows(heading("Novedades"));
-    await shows(page.getByRole("link", { name: "Informe (1)" }));
+    await shows(heading("1 víctima necesita cuidado hoy"));
+    await shows(button("Informe (1)"));
   });
 
   test("the coverage names the places the news tells little of first", async () => {
@@ -781,13 +810,47 @@ describe("web ui", () => {
     );
   });
 
-  test("the weekly summary of a department fits its districts and companies", async () => {
-    open("/resumen?place=13");
-    await shows(page.getByText(/120 denuncias, se esperaban/));
-    await shows(page.getByText(/^Línea 1: 3 hechos, el último el 20 dic/));
-    await shows(page.getByText("8 empresas más"));
-    // A printed sheet leaves out accusations, which need their sources.
-    await expect.element(page.getByText(/Los Pulpos/)).not.toBeInTheDocument();
+  test("the first screen tells of its area only what is known there", async () => {
+    open("/hoy?place=13");
+    await shows(page.getByText(/^120 en vez de/));
+    await shows(page.getByText("Línea 1"));
+    // The list of districts to watch was measured in Lima and Callao.
+    expect(el.textContent).not.toContain("Dónde vigilar el transporte");
+  });
+
+  test("a victim says until when it needs care, why, and where that comes from", async () => {
+    open("/seguimiento");
+    await shows(page.getByText("Quedan 5 días"));
+    await shows(page.getByText("Ya la habían atacado"));
+    await page.getByText("Línea 1", { exact: true }).click();
+    await shows(
+      page.getByText("Los Pulpos (un solo medio)", { exact: true }).first(),
+    );
+    await shows(page.getByRole("link", { name: "Ver el caso y sus noticias" }));
+
+    await button("Comercio 1").click();
+    await shows(page.getByText("Empieza en 2 días"));
+    await expect
+      .element(page.getByText("Quedan 5 días"))
+      .not.toBeInTheDocument();
+    expect(query()).toEqual({ tipo: "comercio" });
+  });
+
+  test("the area chosen once opens every section", async () => {
+    open("/");
+    await shows(page.getByText("Dónde vigilar el transporte"));
+    await button("Lugar: Todo el Perú").click();
+    await page
+      .getByRole("searchbox", { name: /^Buscar un distrito/ })
+      .fill("truj");
+    await button("Trujillo, La Libertad").click();
+    await page.getByRole("link", { name: "Seguimiento", exact: true }).click();
+    expect(query()).toEqual({ place: "1301" });
+    await until(() =>
+      expect(requests.some((r) => r.url === "/follow-up?place=1301")).toBe(
+        true,
+      ),
+    );
   });
 
   test("a reader sees the cases like one, and an analyst corrects it", async () => {

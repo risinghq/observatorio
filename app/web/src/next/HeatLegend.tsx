@@ -8,11 +8,11 @@ export function HeatLegend({ cuts }: { cuts: number[] }) {
   return (
     <ul className={css.legend} aria-label="Leyenda">
       <li>
-        <i style={{ background: NONE }} />0
+        <i style={{ background: `var(${NONE})` }} />0
       </li>
       {classes.map((colour, k) => (
         <li key={colour}>
-          <i style={{ background: colour }} />
+          <i style={{ background: `var(${colour})` }} />
           {range(k ? cuts[k - 1]! : 1, cuts[k])}
         </li>
       ))}

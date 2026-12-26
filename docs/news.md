@@ -770,7 +770,8 @@ following week. A district counts once a day:
 About 47 % of the people of Lima and Callao live in the 10 districts. With the
 hours, the list covers 3 % of all district-hours. The names hardly change from
 month to month, so it tells where to keep watch and not what is about to happen.
-`app/src/news/attacked-districts.ts` makes the list and `resumen` shows it.
+`app/src/news/attacked-districts.ts` makes the list and the first screen shows
+it.
 
 - **The company list is weak alone.** 83 of the 156 attacks hit a company never
   named before.
@@ -795,7 +796,7 @@ holds, of 120 attacks in 2026:
 
 - **Inside one province a list gains nothing.** In Trujillo, 5 of the 12
   districts hold 75 % of 63 extortion attacks by past attacks and 73 % by
-  people. `resumen` therefore shows no list for the north.
+  people. The first screen therefore shows no list for the north.
 - **The late evening repeats.** The four busiest hours of 2025, 20 to 24, hold
   40 % of the 150 timed attacks of 2026, extortion or not. An even spread gives
   17 %.

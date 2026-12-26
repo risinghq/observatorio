@@ -26,6 +26,7 @@ import {
   type ShiftSplit,
 } from "./data.ts";
 import DistrictMap, { type District } from "./DistrictMap.tsx";
+import { placeInView } from "../places.ts";
 import { Segmented } from "../Segmented.tsx";
 import { Legend } from "./Legend.tsx";
 import css from "./MapPage.module.css";
@@ -192,7 +193,7 @@ export default function MapPage({
     ) : null;
 
   return (
-    <div className={css.page}>
+    <div className={`${css.page} by-police`}>
       <h1>Denuncias oficiales por distrito</h1>
       <div className={css.controls}>
         <Field label="Tipo de denuncia">
@@ -262,7 +263,7 @@ export default function MapPage({
             districts={base.districts}
             colour={colour}
             selected={shown?.ubigeo ?? null}
-            focus={place.slice(0, 4)}
+            focus={placeInView(place)}
             onHover={setHovered}
             onPick={setPinned}
           />

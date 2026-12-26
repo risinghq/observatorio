@@ -3,7 +3,7 @@ import { useContext } from "react";
 import { formatCount } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { monthName } from "../map/data.ts";
-import { placeName, PlacesContext } from "../places.ts";
+import { inPlace, placeName, PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
 import type { Record12 } from "./rises.ts";
 import css from "./RisingPage.module.css";
@@ -23,7 +23,7 @@ export function RisingPage({ query }: { query: Query }) {
     );
   if (!data) return <p className="empty">Cargando…</p>;
 
-  const shown = data.rising.filter((r) => r.ubigeo.startsWith(place));
+  const shown = data.rising.filter((r) => inPlace(r.ubigeo, place));
   return (
     <div className={css.page}>
       <header className={css.heading}>

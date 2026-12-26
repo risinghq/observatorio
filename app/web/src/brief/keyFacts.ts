@@ -1,7 +1,7 @@
 import type { Count, Summary } from "../api.ts";
 import { comparable } from "../explore/changes.ts";
 import { formatCount, plural } from "../format.ts";
-import { areaCounts, areaName, type Places } from "../places.ts";
+import { areaCounts, areaName, isDistrict, type Places } from "../places.ts";
 import type { Query } from "../router.ts";
 
 const NAMED = 3;
@@ -36,7 +36,7 @@ export function keyFacts(
       `Hay capturas en ${countOf(states, "captura")} y condenas en ${countOf(states, "condena")}.`,
     );
   const areas = areaCounts(summary.places, place);
-  if (place.length <= 4 && areas.length) {
+  if (!isDistrict(place) && areas.length) {
     const named = areas.map(([c, n]): Count => [areaName(places, c), n]);
     said.push(`Lugares con más hechos: ${listed(named)}.`);
   }

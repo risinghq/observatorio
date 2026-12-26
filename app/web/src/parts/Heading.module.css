@@ -1,0 +1,56 @@
+.heading {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 60rem;
+}
+
+.heading > p {
+  max-width: 68ch;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.method {
+  max-width: 68ch;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.method summary {
+  width: fit-content;
+  padding-block: var(--space-2);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.method p + p {
+  margin-top: var(--space-2);
+}
+
+.source {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.source::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-end: var(--space-2);
+  background: var(--press);
+}
+
+.source[data-of="policia"]::before {
+  background: var(--police);
+}
+
+@media print {
+  .method {
+    display: none;
+  }
+}

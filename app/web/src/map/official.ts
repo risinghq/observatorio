@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { inPlace } from "../places.ts";
 import type { Counts, SeriesIndex } from "./data.ts";
 import { getSeries } from "./series.ts";
 
@@ -45,7 +46,7 @@ async function official(crime: string, place: string): Promise<Official[]> {
   let reports = 0;
   let before = 0;
   for (const [ubigeo, row] of Object.entries(rows)) {
-    if (!ubigeo.startsWith(place)) continue;
+    if (!inPlace(ubigeo, place)) continue;
     row.forEach((n, month) => {
       if (month >= from) reports += n;
       else if (month >= from - YEAR) before += n;

@@ -1,0 +1,28 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.past {
+  margin-top: var(--space-6);
+}
+
+.past > summary {
+  width: fit-content;
+  padding-block: var(--space-3);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+@media print {
+  .past {
+    display: none;
+  }
+}

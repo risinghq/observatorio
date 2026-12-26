@@ -3,7 +3,13 @@ import { Fragment, useContext } from "react";
 import type { Count } from "../api.ts";
 import { plural } from "../format.ts";
 import { Link } from "../Link.tsx";
-import { areaCounts, areaName, PlacesContext } from "../places.ts";
+import {
+  areaCounts,
+  areaName,
+  placeInView,
+  placeName,
+  PlacesContext,
+} from "../places.ts";
 import type { Query } from "../router.ts";
 import { Facet } from "./Facet.tsx";
 import css from "./Where.module.css";
@@ -30,12 +36,14 @@ export function Where({
 }) {
   const places = useContext(PlacesContext);
   const { place = "" } = query;
-  const level = LEVELS[Math.min(place.length, 4)]!;
+  const level = LEVELS[placeInView(place).split(",")[0]!.length]!;
   const areas = areaCounts(counts, place);
   const unplaced = total - areas.reduce((sum, [, n]) => sum + n, 0);
-  const above = [2, 4]
-    .filter((digits) => digits < place.length)
-    .map((digits) => place.slice(0, digits));
+  const above = place.includes(",")
+    ? []
+    : [2, 4]
+        .filter((digits) => digits < place.length)
+        .map((digits) => place.slice(0, digits));
   return (
     <div className={css.where}>
       <nav className={css.path} aria-label="Lugar">
@@ -57,7 +65,7 @@ export function Where({
         {place && (
           <>
             <span aria-hidden="true">›</span>
-            <b>{places.get(place)}</b>
+            <b>{places.get(place) ?? placeName(places, place)}</b>
           </>
         )}
       </nav>
@@ -70,7 +78,7 @@ export function Where({
         }))}
         chosen={place}
         // Letting a district go leaves its province, not the country.
-        onPick={(code) => onPick(code || place.slice(0, 4))}
+        onPick={(code) => onPick(code || placeInView(place))}
       />
       {unplaced > 0 && (
         <p className={css.aside}>

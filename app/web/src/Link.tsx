@@ -1,24 +1,22 @@
-import { useContext, type ReactNode } from "react";
+import { useContext, type ComponentProps } from "react";
 
 import { GoContext, placeUrl, type Place } from "./router.ts";
 
 /** A link inside the app. A click with a modifier opens a tab, as any link. */
 export function Link({
   to,
-  children,
-  className,
   onFollow,
-}: {
+  children,
+  ...rest
+}: Omit<ComponentProps<"a">, "href" | "onClick"> & {
   to: Place;
-  children: ReactNode;
-  className?: string;
   onFollow?: () => void;
 }) {
   const go = useContext(GoContext);
   return (
     <a
+      {...rest}
       href={placeUrl(to)}
-      className={className}
       onClick={(e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();

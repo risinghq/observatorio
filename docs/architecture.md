@@ -66,7 +66,8 @@ without a session. The rest need one.
 | `/stories`, `/stories/ID`            | Search, and one story's text                     |
 | `/stories/ID/page`                   | The story's original page, as a download         |
 | `/desk`                              | What the user follows and chose for a brief      |
-| `/desk/new`                          | What is new in each followed search              |
+| `/desk/new?place=UBIGEO,…`           | What is new in each followed search and the area |
+| `/follow-up?place=UBIGEO,…`          | Victims to follow and their days of most care    |
 | `/users`                             | Accounts, for an admin                           |
 
 The act routes take the same filters, except `/acts/deaths`. They leave common
@@ -88,18 +89,39 @@ on your own machine.
 
 ## Web
 
-The first screen tells what is new. An analyst follows a place, a crime, a
-group, a kind of victim or arms, or a mix of them, and `desk` shows the cases
-that opened or moved in each since the last visit. The visit ends when the
-analyst says so, not when the page loads, so nothing is lost by closing it. An
-old crime the press returns to is told last, apart from the new cases. With
-nothing followed it shows the whole country. `app/src/news/whats-new.ts` holds
-what counts as new.
+`shell` holds what every page shares: the five sections, the area and the report
+button. The user chooses an area once and `area.ts` keeps it on that device.
+Every section starts from it. The report button prints the page on screen, and
+each component says under `@media print` what paper leaves out. Paper names no
+accused group unless its sources are beside it.
 
-A second screen answers who acts, where, when and in what. `explore` lays it
-out, and `search` turns what is typed into a filter. Each count of
-`/acts/summary` leaves its own filter out, so a chosen crime still shows the
-others beside it. A narrow screen shows the filters or the list.
+`today` is the first screen. It tells who needs care today, what is new, at what
+hours to watch and in which districts, and where extortion reports rise. An
+analyst follows a place, a crime, a group, a kind of victim or arms, or a mix of
+them, and the screen shows the cases that opened or moved in each since the last
+visit. With nothing followed it shows those of the area. The visit ends when the
+analyst says so, not when the page loads, so nothing is lost by closing it. An
+old crime the press returns to is told last, apart from the new cases.
+`app/src/news/whats-new.ts` holds what counts as new.
+
+The 10 districts to watch are live, and only for Lima and Callao
+([Districts and hours to watch](news.md#districts-and-hours-to-watch)). The
+shares beside them and the hours of the attacks are fixed text from the studies
+in [news.md](news.md#hours-of-the-attacks): change `WatchDistricts.tsx` and
+`WatchTimes.tsx` when a study is repeated.
+
+`followup` lists the victims attacked or threatened in the last 30 days, each
+with its days of most care, because a transport company hit once is likelier to
+be hit again soon
+([Transport companies attacked](news.md#transport-companies-attacked)). A
+company appears by its name. Any other victim appears only as a crime and a
+district, without the summary, which can name a shop or a street. It gives no
+probability of attack.
+
+`explore` answers who acts, where, when and in what. It lays out the filters,
+and `search` turns what is typed into a filter. Each count of `/acts/summary`
+leaves its own filter out, so a chosen crime still shows the others beside it. A
+narrow screen shows the filters or the list.
 
 How much crime there is comes from the police reports of [series.md](series.md),
 because the press covers a changing share of it. The screen shows them for the
@@ -137,28 +159,12 @@ January 2025 and ignores the period on screen, because a short period shows no
 change. Cases with both ways, or known only by their year, are left out.
 `app/src/news/extortion-ways.ts` holds the counts.
 
-`companies` lists the transport companies attacked in the last 30 or 90 days,
-because one hit once is likelier to be hit again, often in another district
-([Transport companies attacked](news.md#transport-companies-attacked)). Each
-name opens its acts.
-
 `coverage` sets the dead the news tells beside the two official counts of
 homicides, so a place with few acts is not read as a calm one. The places the
 news tells least of come first. It compares the news of 2025 with the
 committee's 2024, because neither has the other's year whole, and says so.
 `app/src/news/deaths.ts` holds which deaths count: an exact day, a murder, and a
 massacre once. A place with fewer than 20 official homicides gets no share.
-
-`resumen` is one page to print for a department or the whole country: the
-districts where extortion reports rise, and the transport companies attacked in
-the last 30 days. It takes both from the sources of `alzas` and `empresas`. It
-cuts each list to fit the paper and links to the rest. It names no group,
-because an accusation needs its sources beside it. For Lima and Callao it also
-names the 10 districts to watch
-([Districts and hours to watch](news.md#districts-and-hours-to-watch)). That
-list is live. The shares beside it and the hours of the attacks are fixed text
-from the studies in [news.md](news.md#hours-of-the-attacks): change
-`WatchDistricts.tsx` and `WatchTimes.tsx` when a study is repeated.
 
 `brief` makes a page to print or to paste in a document, from the acts the user
 chose or from the filters. From filters it holds counts, the changes and the
@@ -187,4 +193,6 @@ place. `app/web/src/api.ts` holds the API's types. The folders `acts`, `groups`,
 `stories`, `map` and `auth` hold the parts of each subject.
 
 A component keeps its styles beside it in a CSS module. `styles.css` holds only
-the design tokens, element defaults and utilities.
+the design tokens, element defaults and utilities. `parts` holds what several
+sections draw with, and [design.md](design.md) says which part and token play
+which role.

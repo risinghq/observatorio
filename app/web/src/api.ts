@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { GroupRef } from "../../src/news/acts-query.ts";
-import type { AttackedCompanies } from "../../src/news/attacked-companies.ts";
 import type { AttackedDistricts } from "../../src/news/attacked-districts.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
 import type { How } from "../../src/news/cases.ts";
 import type { ExtortionWays } from "../../src/news/extortion-ways.ts";
+import type { FollowUp, Victim } from "../../src/news/follow-up.ts";
 import type { GroupTrends } from "../../src/news/group-trends.ts";
 import type { People } from "../../src/news/incidents.ts";
 import type { Next } from "../../src/news/next.ts";
@@ -17,13 +17,14 @@ import { request, type Role, type User } from "./auth/session.ts";
 export type Count = [value: string, acts: number];
 
 export type {
-  AttackedCompanies,
   AttackedDistricts,
   ExtortionWays,
+  FollowUp,
   GroupRef,
   GroupTrends,
   Next,
   Patterns,
+  Victim,
 };
 
 export type Act = {

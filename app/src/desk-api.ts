@@ -66,17 +66,19 @@ export function deskRoutes(accounts: Database, news: Database): Hono<AppEnv> {
     return c.json(desk(email));
   });
 
-  // Nothing followed shows the whole country, so the screen is never empty.
+  // After what the user follows comes the rest of the area on screen, which is
+  // the whole country when no place is named.
   api.get("/desk/new", (c) => {
     const { email } = c.get("user");
-    const followed = follows(accounts, email);
+    const area = followedQuery({ place: c.req.query("place") ?? "" });
+    const searches = [...new Set([...follows(accounts, email), area])];
     const since =
       seenUntil(accounts, email) ??
       new Date(Date.now() - FIRST_LOOK).toISOString();
     return c.json({
       since,
       until: readUntil(news),
-      searches: whatsNew(news, followed.length ? followed : [""], since),
+      searches: whatsNew(news, searches, since),
     });
   });
 

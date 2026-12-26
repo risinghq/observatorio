@@ -4,35 +4,38 @@ import type { NewCase, NewCases } from "../../../src/news/whats-new.ts";
 import { ActRow } from "../acts/ActRow.tsx";
 import { useApi, type Group } from "../api.ts";
 import { request } from "../auth/session.ts";
+import { DeskContext } from "../desk/desk.ts";
+import { NewSteps } from "../desk/NewSteps.tsx";
 import { titleParts } from "../explore/title.ts";
 import { formatCount, formatMoment, plural } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { PlacesContext } from "../places.ts";
-import type { Query } from "../router.ts";
-import { DeskContext } from "./desk.ts";
-import css from "./News.module.css";
-import { NewSteps } from "./NewSteps.tsx";
+import { queryString, type Query } from "../router.ts";
+import css from "./Fresh.module.css";
 
 type Answer = { since: string; until: string | null; searches: NewCases[] };
 
-/** What opened or moved in the followed searches since they were last seen. */
-export function News() {
+/** What opened or moved in the area and the followed searches since last seen. */
+export function Fresh({ place }: { place: string }) {
   const { ready, follows } = useContext(DeskContext);
   // The server ignores the count. It asks again when a search is let go.
   const { data, error, reload } = useApi<Answer>(
-    ready ? `/desk/new?siguiendo=${follows.length}` : null,
+    ready
+      ? `/desk/new${queryString({ place, siguiendo: String(follows.length) })}`
+      : null,
   );
   const groups = useApi<{ groups: Group[] }>("/groups").data?.groups ?? [];
   /** Where the last visit ended, to undo marking this one as seen. */
   const [before, setBefore] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+
   if (error)
     return (
       <p className="error" role="alert">
         {error}
       </p>
     );
-  if (!data) return <p className="empty">Cargando…</p>;
+  if (!data) return <p className="empty">Cargando novedades…</p>;
 
   const { since, until, searches } = data;
   const total = searches.reduce((sum, s) => sum + s.total, 0);
@@ -46,16 +49,13 @@ export function News() {
       .catch((err: Error) => setFailed(err.message));
 
   return (
-    <div className={css.page}>
+    <section className={css.fresh}>
       <header className={css.heading}>
-        <div>
-          <h1>Novedades</h1>
-          <p className={css.since}>
-            {total
-              ? `${plural(total, "caso", "casos")} desde el ${formatMoment(since)}`
-              : `Nada nuevo desde el ${formatMoment(since)}`}
-          </p>
-        </div>
+        <h2>
+          {total
+            ? `${plural(total, "caso", "casos")} con novedades desde el ${formatMoment(since)}`
+            : `Nada nuevo desde el ${formatMoment(since)}`}
+        </h2>
         <div className={css.controls}>
           {before && (
             <button type="button" onClick={() => see(before, null)}>
@@ -63,11 +63,7 @@ export function News() {
             </button>
           )}
           {total > 0 && until && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => see(until, since)}
-            >
+            <button type="button" onClick={() => see(until, since)}>
               Marcar todo como visto
             </button>
           )}
@@ -78,37 +74,53 @@ export function News() {
           {failed}
         </p>
       )}
-      {!follows.length && (
-        <p className={css.hint}>
-          Todavía no sigues nada, así que esto es todo el Perú. Busca un lugar,
-          un grupo o un delito y pulsa <b>Seguir</b>: aquí verás solo lo suyo.
-        </p>
-      )}
-      {searches.map((s) => (
-        <Followed key={s.query} search={s} groups={groups} />
+      {searches.map((search) => (
+        <Search
+          key={search.query}
+          search={search}
+          groups={groups}
+          followed={follows.includes(search.query)}
+          alone={searches.length === 1}
+        />
       ))}
       <p>
-        <Link to={{ page: "explorar" }}>Ver todos los hechos</Link>
+        <Link to={{ page: "explorar", query: { place } }}>
+          Ver todos los casos
+        </Link>
       </p>
-    </div>
+    </section>
   );
 }
 
-const FIRST = 10;
+const FIRST = 6;
 
-/** One followed search: its new cases, then the older ones back in the press. */
-function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
+/** One search: its new cases, then the known ones that moved, then the old. */
+function Search({
+  search,
+  groups,
+  followed,
+  alone,
+}: {
+  search: NewCases;
+  groups: Group[];
+  followed: boolean;
+  /** The only search needs no name: the page already says the place. */
+  alone: boolean;
+}) {
   const places = useContext(PlacesContext);
   const { toggleFollow } = useContext(DeskContext);
   const [all, setAll] = useState(false);
   const query: Query = Object.fromEntries(new URLSearchParams(search.query));
-  const name = titleParts(query, null, null, places)
-    .map((p) =>
-      p.filter === "group"
-        ? (groups.find((g) => g.id === Number(query.group))?.name ?? p.text)
-        : p.text,
-    )
-    .join(", ");
+  const name =
+    titleParts(query, null, null, places)
+      .map((part) =>
+        part.filter === "group"
+          ? (groups.find((g) => g.id === Number(query.group))?.name ??
+            part.text)
+          : part.text,
+      )
+      .join(", ") || "Perú";
+
   const kinds: [string, NewCase[]][] = [
     ["Casos nuevos", search.cases.filter((c) => !c.steps.length && !c.old)],
     [
@@ -125,23 +137,29 @@ function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
   const hidden = ordered.length - shown.length;
 
   return (
-    <section className={css.search}>
-      <header className={css.name}>
-        <h2>
-          {name ? <Link to={{ page: "explorar", query }}>{name}</Link> : "Perú"}
-        </h2>
-        {name && (
-          <button
-            type="button"
-            className="link"
-            aria-label={`Dejar de seguir ${name}`}
-            onClick={() => toggleFollow(query)}
-          >
-            Dejar de seguir
-          </button>
-        )}
-      </header>
-      {!search.total && <p className="muted">Sin novedades.</p>}
+    <div className={css.search}>
+      {(!alone || followed) && (
+        <header className={css.name}>
+          <h3>
+            {followed ? (
+              <Link to={{ page: "explorar", query }}>{name}</Link>
+            ) : (
+              `Lo demás en ${name}`
+            )}
+          </h3>
+          {followed && (
+            <button
+              type="button"
+              className="link"
+              aria-label={`Dejar de seguir ${name}`}
+              onClick={() => toggleFollow(query)}
+            >
+              Dejar de seguir
+            </button>
+          )}
+        </header>
+      )}
+      {!search.total && !alone && <p className="muted">Sin novedades.</p>}
       {kinds
         .map(([kind, cases]) => ({
           kind,
@@ -150,7 +168,7 @@ function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
         .filter(({ cases }) => cases.length)
         .map(({ kind, cases }) => (
           <Fragment key={kind}>
-            <h3 className={css.kind}>{kind}</h3>
+            <h4 className={css.kind}>{kind}</h4>
             <div>
               {cases.map(({ act, steps }) => (
                 <ActRow key={act.id} act={act} within={query.place} dated>
@@ -171,6 +189,6 @@ function Followed({ search, groups }: { search: NewCases; groups: Group[] }) {
           graves primero.
         </p>
       )}
-    </section>
+    </div>
   );
 }

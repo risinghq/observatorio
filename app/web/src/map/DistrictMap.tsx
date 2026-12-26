@@ -13,7 +13,10 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 
 import { NONE } from "./data.ts";
+import { inPlace } from "../places.ts";
+import { useThemeOnScreen } from "../theme.ts";
 import css from "./DistrictMap.module.css";
+import { painter } from "./paint.ts";
 import { spread } from "./spread.ts";
 
 export type District = {
@@ -32,8 +35,8 @@ const PERU: [[number, number], [number, number]] = [
   [-68.6, -0.03],
 ];
 
-/** The box around every district whose code starts with `prefix`. */
-function boundsOf(districts: FeatureCollection, prefix: string): LngLatBounds {
+/** The box around every district of a place. */
+function boundsOf(districts: FeatureCollection, place: string): LngLatBounds {
   const box = new LngLatBounds();
   const visit = (
     shape: Position | Position[] | Position[][] | Position[][][],
@@ -43,16 +46,16 @@ function boundsOf(districts: FeatureCollection, prefix: string): LngLatBounds {
       : (shape as Position[]).forEach(visit);
   for (const { geometry, properties } of districts.features)
     if (
-      String(properties?.ubigeo).startsWith(prefix) &&
+      inPlace(String(properties?.ubigeo), place) &&
       (geometry.type === "Polygon" || geometry.type === "MultiPolygon")
     )
       visit(geometry.coordinates);
   return box;
 }
 
-/** Peru's districts, each painted by `colour`. */
-export default function DistrictMap(props: {
+type Props = {
   districts: FeatureCollection;
+  /** The colour token of a district. */
   colour: ((ubigeo: string) => string) | null;
   /** The outlined district. */
   selected: string | null;
@@ -62,9 +65,17 @@ export default function DistrictMap(props: {
   marks?: string[];
   onHover: (d: District | null) => void;
   onPick: (d: District | null) => void;
-}) {
+};
+
+/** Peru's districts, each painted by `colour`. A new theme draws them again. */
+export default function DistrictMap(props: Props) {
+  return <Drawn key={useThemeOnScreen()} {...props} />;
+}
+
+function Drawn(props: Props) {
   const box = useRef<HTMLElement>(null);
   const map = useRef<MapLibre | null>(null);
+  const paint = useRef<(token: string) => string>(null);
   const [ready, setReady] = useState(false);
   const handlers = useRef(props);
   useEffect(() => {
@@ -72,6 +83,8 @@ export default function DistrictMap(props: {
   });
 
   useEffect(() => {
+    const inked = painter(box.current!);
+    paint.current = inked;
     const m = new MapLibre({
       container: box.current!,
       style: {
@@ -81,7 +94,7 @@ export default function DistrictMap(props: {
           {
             id: "fondo",
             type: "background",
-            paint: { "background-color": "#e9edf1" },
+            paint: { "background-color": inked("--surface") },
           },
         ],
       },
@@ -103,14 +116,16 @@ export default function DistrictMap(props: {
         id: "relleno",
         type: "fill",
         source: "distritos",
-        paint: { "fill-color": ["coalesce", ["feature-state", "color"], NONE] },
+        paint: {
+          "fill-color": ["coalesce", ["feature-state", "color"], inked(NONE)],
+        },
       });
       m.addLayer({
         id: "borde",
         type: "line",
         source: "distritos",
         paint: {
-          "line-color": "#ffffff",
+          "line-color": inked("--line-strong"),
           "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.1, 8, 0.6],
         },
       });
@@ -118,7 +133,7 @@ export default function DistrictMap(props: {
         id: "elegido",
         type: "line",
         source: "distritos",
-        paint: { "line-color": "#1f2a37", "line-width": 2 },
+        paint: { "line-color": inked("--today"), "line-width": 3 },
         filter: ["==", ["get", "ubigeo"], ""],
       });
       setReady(true);
@@ -158,7 +173,7 @@ export default function DistrictMap(props: {
       const ubigeo = String(feature.properties?.ubigeo);
       m.setFeatureState(
         { source: "distritos", id: ubigeo },
-        { color: colour(ubigeo) },
+        { color: paint.current!(colour(ubigeo)) },
       );
     }
   }, [ready, colour, districts]);

@@ -162,6 +162,7 @@ test("each followed search tells its new cases, until they are marked as seen", 
     ["crime=extorsion", [EXTORTION.summary]],
     ["place=13", []],
     ["place=15", [LIMA_KIDNAP.summary]],
+    ["", []],
   ]);
 
   await ask("/desk/unfollow", "POST", { query: { place: "13" } });
@@ -170,7 +171,17 @@ test("each followed search tells its new cases, until they are marked as seen", 
   expect(await fresh()).toEqual([
     ["crime=extorsion", []],
     ["place=15", []],
+    ["", []],
   ]);
+});
+
+test("the area on screen comes after what is followed, without its cases", async () => {
+  const { ask } = site([EXTORTION, LIMA_KIDNAP]);
+  await ask("/desk/follow", "POST", { query: { crime: "extorsion" } });
+  const { searches } = await ask("/desk/new?place=13,15");
+  expect(
+    searches.map((s: any) => s.cases.map((c: any) => c.act.summary)),
+  ).toEqual([[EXTORTION.summary], [LIMA_KIDNAP.summary]]);
 });
 
 test("a known case comes back with the step that is new, and not when it is read again", async () => {

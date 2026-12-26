@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 
-import { TopBar } from "../TopBar.tsx";
+import { BarActions, TopBar } from "../TopBar.tsx";
 
 const MapPage = lazy(() => import("./MapPage.tsx"));
 
@@ -10,7 +10,9 @@ export function PublicMap({ search }: { search: string }) {
   return (
     <>
       <TopBar>
-        <a href="/">Entrar</a>
+        <BarActions>
+          <a href="/">Entrar</a>
+        </BarActions>
       </TopBar>
       <main>
         <Suspense fallback={<p className="empty">Cargando mapa…</p>}>
