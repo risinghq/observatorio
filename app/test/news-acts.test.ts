@@ -27,6 +27,7 @@ import {
   SPLIT,
   type Pair,
 } from "../src/news/split-crime.ts";
+import { countVoices } from "../src/news/voices.ts";
 import { accountsDb, newsDb, pageStore, testConfig } from "./helpers.ts";
 
 const district = (ubigeo: string, nombre: string, provincia: string) => ({
@@ -1158,6 +1159,29 @@ test("cases near in time and place that share something rare are suggested", asy
   expect(similar.map((s: any) => [s.act.id, s.shared])).toEqual([
     [6, ["explosivos", "distrito"]],
   ]);
+});
+
+test("a case's outlets are counted once, and again when its stories change", () => {
+  const { news } = site();
+  const day = "2026-08-10";
+  const counted = () =>
+    news.query(
+      "SELECT stories, outlets, voices FROM act_voices WHERE act_id = 5",
+    );
+  const tell = (id: number, outlet: string) => {
+    addStory(news, id, day, { date: day, summary: "Granada en una pollería." });
+    news.query("UPDATE articles SET outlet = ? WHERE id = ?").run(outlet, id);
+    buildActs(news, PLACES);
+  };
+
+  tell(5, "Correo");
+  expect(countVoices(news)).toBe(4);
+  expect(counted().get()).toEqual({ stories: 1, outlets: 1, voices: 1 });
+  expect(countVoices(news)).toBe(0);
+
+  tell(6, "RPP");
+  expect(countVoices(news)).toBe(1);
+  expect(counted().get()).toEqual({ stories: 2, outlets: 2, voices: 2 });
 });
 
 test("the state of a case is a count and a filter", async () => {

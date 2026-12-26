@@ -15,13 +15,39 @@ function runsOf(text: string): Set<number | bigint> {
   return runs;
 }
 
-/** Whether half of the shorter text stands word for word in the other. */
-function copied(a: Set<unknown>, b: Set<unknown>): boolean {
-  const [short, long] = a.size < b.size ? [a, b] : [b, a];
-  if (short.size < LEAST_RUNS) return false;
-  let shared = 0;
-  for (const run of short) if (long.has(run)) shared += 1;
-  return shared / short.size >= COPIED;
+/**
+ * Tells copies of one text from texts of their own. Two are one text when half
+ * of the shorter stands word for word in the other. A new text is compared only
+ * with those that share a run of words with it, since a case can have hundreds.
+ */
+export class Texts {
+  private readonly sizes: number[] = [];
+  private readonly holders = new Map<number | bigint, number[]>();
+
+  /** The number of the text: a new one, or that of the text it copies. */
+  place(text: string): number {
+    const runs = runsOf(text);
+    const shared = new Map<number, number>();
+    for (const run of runs)
+      for (const known of this.holders.get(run) ?? [])
+        shared.set(known, (shared.get(known) ?? 0) + 1);
+
+    for (const [known, count] of shared) {
+      const shorter = Math.min(this.sizes[known]!, runs.size);
+      if (shorter >= LEAST_RUNS && count / shorter >= COPIED) return known;
+    }
+    return this.add(runs);
+  }
+
+  private add(runs: Set<number | bigint>): number {
+    const number = this.sizes.push(runs.size) - 1;
+    for (const run of runs) {
+      const holders = this.holders.get(run);
+      if (holders) holders.push(number);
+      else this.holders.set(run, [number]);
+    }
+    return number;
+  }
 }
 
 /**
@@ -37,12 +63,12 @@ export function toldApart(
     "SELECT text FROM articles WHERE id = ?",
   );
   // Compared as they are read: most often the first two already differ.
-  const read: { outlet: string; runs: Set<number | bigint> }[] = [];
+  const texts = new Texts();
+  const read: { outlet: string; text: number }[] = [];
   for (const { article, outlet } of stories) {
-    const runs = runsOf(story.get(article)!.text);
-    if (read.some((r) => r.outlet !== outlet && !copied(r.runs, runs)))
-      return true;
-    read.push({ outlet, runs });
+    const text = texts.place(story.get(article)!.text);
+    if (read.some((r) => r.outlet !== outlet && r.text !== text)) return true;
+    read.push({ outlet, text });
   }
   return false;
 }

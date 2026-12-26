@@ -33,6 +33,7 @@ import {
 } from "../src/news/split-crime.ts";
 import { spotAsk, SPOTS } from "../src/news/spots.ts";
 import { NewsStore } from "../src/news/store.ts";
+import { countVoices } from "../src/news/voices.ts";
 
 const { values: opts } = parseArgs({
   options: {
@@ -240,12 +241,20 @@ async function describe<Answer>(
   }
 }
 
+/** One turn of the work on whole cases. Returns how much of it there was. */
+async function settle(): Promise<number> {
+  const compared = (await follow()) + (await recall());
+  const counted = places ? countVoices(db) : 0;
+  if (counted) log(`${counted} cases with their outlets counted`);
+  return compared + counted;
+}
+
 const reading = Promise.all(
   Array.from({ length: Number(opts.parallel) }, work),
 );
 if (opts.batches) {
   await reading;
-  while ((await follow()) + (await recall()));
+  while (await settle());
 } else {
   if (places) {
     const budgets = attackers.map((to) => to.budget);
@@ -254,5 +263,5 @@ if (opts.batches) {
     void describe("companies", companies, [budget]);
     void describe("spots", spots, [budget]);
   }
-  for (;;) if (!((await follow()) + (await recall()))) await Bun.sleep(IDLE);
+  for (;;) if (!(await settle())) await Bun.sleep(IDLE);
 }
