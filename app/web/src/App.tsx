@@ -11,11 +11,11 @@ import { CoveragePage } from "./coverage/CoveragePage.tsx";
 import { DeskContext, useDesk } from "./desk/desk.ts";
 import { Explore } from "./explore/Explore.tsx";
 import { FollowUpPage } from "./followup/FollowUpPage.tsx";
+import { GroupPage } from "./groups/GroupPage.tsx";
 import { GroupsPage } from "./groups/GroupsPage.tsx";
-import { NextPage } from "./next/NextPage.tsx";
 import { PatternsPage } from "./patterns/PatternsPage.tsx";
+import { PlacesPage } from "./place/PlacesPage.tsx";
 import { PlacesContext } from "./places.ts";
-import { RisingPage } from "./rising/RisingPage.tsx";
 import {
   GoContext,
   queryString,
@@ -80,9 +80,9 @@ export function App({
               // On the lists a choice joins the filters in force.
               onPick={(sets) =>
                 go({
-                  page: "explorar",
+                  page: "casos",
                   query:
-                    place.page === "explorar"
+                    place.page === "casos"
                       ? withFilters({ ...place.query, ver: "" }, sets)
                       : sets,
                 })
@@ -120,16 +120,18 @@ function Screen({ place, me }: { place: Place; me: User }) {
       return <TodayPage place={query.place ?? ""} />;
     case "seguimiento":
       return <FollowUpPage query={query} />;
-    case "explorar":
+    case "lugares":
+      return <PlacesPage query={query} />;
+    case "casos":
       return <Explore query={query} me={me} />;
     case "informe":
       return <Brief query={query} />;
     case "grupos":
-      return <GroupsPage query={query} />;
-    case "alzas":
-      return <RisingPage query={query} />;
-    case "donde":
-      return <NextPage query={query} />;
+      return id ? (
+        <GroupPage key={id} id={id} me={me} />
+      ) : (
+        <GroupsPage query={query} />
+      );
     case "victimas":
       return <PatternsPage query={query} />;
     case "cobertura":

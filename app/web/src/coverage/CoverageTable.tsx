@@ -6,7 +6,7 @@ import { PlacesContext } from "../places.ts";
 import type { Coverage } from "./coverage.ts";
 import css from "./CoverageTable.module.css";
 
-/** One row for each place. A department opens its provinces, and a province its acts. */
+/** One row for each place. A department opens its provinces, and a province its own page. */
 export function CoverageTable({
   parts,
   years,
@@ -33,7 +33,7 @@ export function CoverageTable({
             <th scope="row">
               <Link
                 to={{
-                  page: p.place.length === 2 ? "cobertura" : "explorar",
+                  page: p.place.length === 2 ? "cobertura" : "lugares",
                   query: { place: p.place },
                 }}
               >

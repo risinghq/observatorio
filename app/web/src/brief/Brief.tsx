@@ -93,9 +93,7 @@ export function Brief({ query }: { query: Query }) {
             Volver a Hoy
           </Link>
         ) : (
-          <Link to={{ page: "explorar", query: filters }}>
-            Volver a los casos
-          </Link>
+          <Link to={{ page: "casos", query: filters }}>Volver a los casos</Link>
         )}
         <button
           type="button"

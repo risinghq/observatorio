@@ -8,26 +8,25 @@ import { rememberedArea } from "./area.ts";
 const SCREENS = [
   "hoy",
   "seguimiento",
-  "explorar",
+  "lugares",
+  "casos",
   "informe",
   "grupos",
-  "alzas",
-  "donde",
   "victimas",
   "cobertura",
   "mapa",
   "usuarios",
 ] as const;
-/**
- * "hoy" is what is new and "explorar" the lists. "hechos" and "noticias" are
- * one act or story.
- */
+/** "casos" is the list. "hechos" and "noticias" are one case or one story. */
 export type Page = (typeof SCREENS)[number] | "hechos" | "noticias";
 
 /** What took the place of a page that is gone. */
 const RENAMED: Record<string, Page | undefined> = {
   empresas: "seguimiento",
   resumen: "hoy",
+  explorar: "casos",
+  alzas: "lugares",
+  donde: "lugares",
 };
 
 export type Query = Record<string, string>;
@@ -42,19 +41,17 @@ export type Go = (place: Place) => void;
 export function parsePlace(pathname: string, search: string): Place {
   const [name, last] = pathname.split("/").filter(Boolean);
   const id = last && /^[1-9]\d*$/.test(last) ? Number(last) : undefined;
-  if (id && (name === "hechos" || name === "noticias"))
+  if (id && (name === "hechos" || name === "noticias" || name === "grupos"))
     return { page: name, id };
 
   const query: Query = Object.fromEntries(new URLSearchParams(search));
-  if (id && name === "grupos")
-    return { page: "explorar", query: { ...query, group: String(id) } };
   if (name === "buscar" && query.q) query.ver = "noticias";
 
   const filtered = Object.keys(query).length > 0;
   const page =
     RENAMED[name ?? ""] ??
     SCREENS.find((s) => s === name) ??
-    (filtered ? "explorar" : "hoy");
+    (filtered ? "casos" : "hoy");
   return filtered ? { page, query } : { page };
 }
 

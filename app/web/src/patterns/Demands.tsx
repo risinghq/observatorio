@@ -42,7 +42,7 @@ export function Demands({
             </td>
             <td>
               <Link
-                to={{ page: "explorar", query: { ...filters, demand: period } }}
+                to={{ page: "casos", query: { ...filters, demand: period } }}
               >
                 {formatCount(acts)}
               </Link>

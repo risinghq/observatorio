@@ -45,7 +45,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
   const group = info.data?.group;
 
   const change = (values: Query) =>
-    go({ page: "explorar", query: withFilters(query, values) });
+    go({ page: "casos", query: withFilters(query, values) });
   /** Only the list of acts obeys these, so it comes to the front. */
   const narrow = (values: Query) => {
     setEditing(false);
@@ -141,7 +141,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
             ) : (
               <ActList
                 query={filters}
-                onClear={filter ? () => go({ page: "explorar" }) : undefined}
+                onClear={filter ? () => go({ page: "casos" }) : undefined}
               />
             )}
           </section>

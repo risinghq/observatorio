@@ -97,7 +97,7 @@ function Cells({
         }}
       >
         {acts ? (
-          <Link to={{ page: "explorar", query: { ...filters, shift } }}>
+          <Link to={{ page: "casos", query: { ...filters, shift } }}>
             {formatCount(acts)}
           </Link>
         ) : (

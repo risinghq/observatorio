@@ -29,14 +29,13 @@ export function rememberArea(place: string): void {
 const BY_AREA = new Set<Place["page"]>([
   "hoy",
   "seguimiento",
-  "explorar",
+  "lugares",
+  "casos",
   "grupos",
-  "alzas",
-  "donde",
   "victimas",
   "cobertura",
 ]);
 
 /** The area on screen, or null on a page that does not show one. */
-export const areaOf = ({ page, query }: Place): string | null =>
-  BY_AREA.has(page) ? (query?.place ?? "") : null;
+export const areaOf = ({ page, id, query }: Place): string | null =>
+  BY_AREA.has(page) && !id ? (query?.place ?? "") : null;

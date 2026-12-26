@@ -44,7 +44,7 @@ export function RisingPage({ query }: { query: Query }) {
             <li key={rise.ubigeo}>
               <Link
                 to={{
-                  page: "explorar",
+                  page: "casos",
                   query: {
                     place: rise.ubigeo,
                     crime: "extorsion",

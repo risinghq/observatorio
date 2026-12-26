@@ -23,15 +23,10 @@ export function MainMenu({
   logout?: () => void;
 }) {
   const theme = useTheme();
-  const query = { place: area };
   const links: { name: string; to: Place }[] = [
     {
-      name: "Distritos donde sube la extorsión",
-      to: { page: "alzas", query },
-    },
-    {
       name: "Víctimas y horas",
-      to: { page: "victimas", query: { ...query, days: "365" } },
+      to: { page: "victimas", query: { place: area, days: "365" } },
     },
     { name: "Denuncias oficiales", to: { page: "mapa" } },
     { name: "Cobertura de la prensa", to: { page: "cobertura" } },

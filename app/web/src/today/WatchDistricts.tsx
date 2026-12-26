@@ -32,7 +32,7 @@ export function WatchDistricts() {
           <li key={ubigeo}>
             <Link
               to={{
-                page: "explorar",
+                page: "casos",
                 query: {
                   place: ubigeo,
                   target: "transporte",

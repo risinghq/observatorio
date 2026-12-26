@@ -33,7 +33,7 @@ export function ActPage({ id }: { id: number }) {
         <p>
           <Link
             to={{
-              page: "explorar",
+              page: "casos",
               query: { crime: act.crime, place: act.ubigeo.slice(0, 4) },
             }}
           >

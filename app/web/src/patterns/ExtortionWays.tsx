@@ -180,8 +180,4 @@ function WaysTable({ heading, rows }: { heading: string; rows: WaysRow[] }) {
 }
 
 const Cases = ({ cases, query }: { cases: number; query: Query }) =>
-  cases ? (
-    <Link to={{ page: "explorar", query }}>{formatCount(cases)}</Link>
-  ) : (
-    0
-  );
+  cases ? <Link to={{ page: "casos", query }}>{formatCount(cases)}</Link> : 0;
