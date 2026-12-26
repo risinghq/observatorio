@@ -314,7 +314,8 @@ What the act says of itself comes from `crime.ts`:
   sentence, then an arrest.
 - `crime` is the one most stories give. `ataque_armado`, shots or explosives
   with no death and no known motive, counts only when no story says more, and
-  `otro` comes last.
+  `otro` comes last. On a tie, the arms or drugs a raid turned up come after the
+  crime it was for.
 - A story that only recalls a crime and does not say when tells no act.
 - Nor does an attack that a story of three or more crimes names in passing: no
   day, district, spot, method, weapon or group. It can still join a case.
@@ -344,6 +345,12 @@ in the method. It is null when the press names no arm.
 it that role: `oficial` when a state body does in its own news, `varios` for two
 or more outlets, `uno` for one. Outlets that name the group in a weaker role do
 not count, and outlets that print the same text count as one.
+
+`act_voices` counts, for each act, its `outlets` and its `voices`: the outlets
+that tell it in words of their own. `stories` counts every copy, so use `voices`
+to judge how well an act is known. Two texts are copies when half of the shorter
+stands word for word in the other, in runs of eight words. The service counts an
+act again when its `stories` changes.
 
 `group=ID` keeps every act that names the group, as its victim or its rival too.
 Adding `accused=1` keeps only those the press blames it for.
