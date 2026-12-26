@@ -225,12 +225,16 @@ A new incident gets its place in the file once, within ten minutes:
    most two days apart. Two outlets can tell one attack so unlike that step 3
    misses it: one has the driver hurt, the other dead. It covers killings, armed
    attacks, extortion, robbery and kidnapping, and joins only when sure.
-6. Two killings or armed attacks of one district, at most four days apart, have
-   a step of their own instead of 4 and 5. It asks about every such pair, also
-   when a story tells both and one act has no other story. A killing counted
-   twice spoils every count of deaths, so Sonnet answers this one. Haiku missed
-   most of the duplicates it was asked about. There are only a few pairs a day.
-   What others do after a killing, such as a protest, is not the same crime.
+6. Two attacks of one district, at most four days apart, have a step of their
+   own instead of 4 and 5. An attack is a killing, an armed attack or an
+   extortion that came to one. When one of the two is an extortion, their
+   targets must agree or be missing. The step asks about every such pair, also
+   when a story tells both and one act has no other story. An attack counted
+   twice spoils every count, so Sonnet answers this one. On 153 pairs of attacks
+   on shops, schools and building sites, checked by eye, it joined 8 of 12
+   duplicates and no two separate attacks. Haiku joined 3. There are only a few
+   pairs a day. What others do after a killing, such as a protest, is not the
+   same crime, and a shop can be attacked twice in a few days.
 7. It then looks at killings told without their exact day. A later story on an
    arrest or a sentence may recall one as "last year", and would count as a
    second death. Each is compared with the killings of its place and time whose
