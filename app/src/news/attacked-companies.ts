@@ -5,7 +5,7 @@ import { ACCUSED, actFilter, firstDay } from "./acts-query.ts";
 
 const DAYS = "30";
 /** Two acts of one company this close may be one attack told twice. */
-const SAME_ATTACK_DAYS = 4;
+export const SAME_ATTACK_DAYS = 4;
 const DAY_MS = 86_400_000;
 /** The corpus is whole from here on. */
 export const COMPANIES_SINCE = "2025-01-01";
