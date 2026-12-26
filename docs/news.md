@@ -61,12 +61,14 @@ outlet of their own:
 | Pasco         | Pasco 4380                                                  |
 | San Martín    | Voces, Amanecer, Televisión Tarapoto, VIA Televisión        |
 | Tumbes        | Hechicera, and Diario Hechicera for its site until 2026     |
-| Ucayali       | Gaceta Ucayalina, Ahora                                     |
+| Ucayali       | Gaceta Ucayalina, Ahora, Zona Pucallpa                      |
 
 The courts of Cajamarca, Huánuco, La Libertad and Piura publish their sentences
 on gob.pe. The city of Cajamarca has no other local source, and Huancavelica has
 only Primicia. La Industria de Chiclayo lists only what its front page shows,
-and Radio Titanka serves no story from before October 2026.
+and Radio Titanka serves no story from before October 2026. Ahora published few
+stories from May 2025 to March 2026, and Zona Pucallpa publishes about one a
+month in 2026, so Ucayali is thin in those months.
 
 ### Stories an outlet no longer lists
 
