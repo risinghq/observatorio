@@ -7,10 +7,12 @@ describe("router", () => {
     const places: Place[] = [
       { page: "hoy" },
       { page: "seguimiento", query: { place: "1501,0701" } },
-      { page: "explorar" },
-      { page: "explorar", query: { place: "1301", from: "2026-01-01" } },
-      { page: "explorar", query: { q: "La Nueva Jauría", ver: "noticias" } },
+      { page: "lugares", query: { place: "150132" } },
+      { page: "casos" },
+      { page: "casos", query: { place: "1301", from: "2026-01-01" } },
+      { page: "casos", query: { q: "La Nueva Jauría", ver: "noticias" } },
       { page: "grupos", query: { days: "30" } },
+      { page: "grupos", id: 42 },
       { page: "hechos", id: 7 },
       { page: "noticias", id: 9 },
       { page: "mapa", query: { modalidad: "Extorsión" } },
@@ -24,20 +26,28 @@ describe("router", () => {
 
   test("a link saved from an older page opens the same filters", () => {
     expect(parsePlace("/", "?place=1301")).toEqual({
-      page: "explorar",
+      page: "casos",
       query: { place: "1301" },
     });
-    expect(parsePlace("/grupos/42", "")).toEqual({
-      page: "explorar",
+    expect(parsePlace("/explorar", "?group=42")).toEqual({
+      page: "casos",
       query: { group: "42" },
     });
     expect(parsePlace("/hechos", "?crime=extorsion")).toEqual({
-      page: "explorar",
+      page: "casos",
       query: { crime: "extorsion" },
     });
     expect(parsePlace("/buscar", "?q=cupos")).toEqual({
-      page: "explorar",
+      page: "casos",
       query: { q: "cupos", ver: "noticias" },
+    });
+    expect(parsePlace("/alzas", "?place=13")).toEqual({
+      page: "lugares",
+      query: { place: "13", ver: "denuncias" },
+    });
+    expect(parsePlace("/donde", "?place=13")).toEqual({
+      page: "lugares",
+      query: { place: "13" },
     });
     expect(parsePlace("/empresas", "?place=13")).toEqual({
       page: "seguimiento",

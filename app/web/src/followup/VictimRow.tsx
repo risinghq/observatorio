@@ -106,9 +106,7 @@ function Detail({ victim }: { victim: Victim }) {
       <p className={css.links}>
         <Link to={{ page: "hechos", id: act }}>Ver el caso y sus noticias</Link>
         {company && (
-          <Link
-            to={{ page: "explorar", query: { company, from: "2025-01-01" } }}
-          >
+          <Link to={{ page: "casos", query: { company, from: "2025-01-01" } }}>
             Todos los casos de {company}
           </Link>
         )}

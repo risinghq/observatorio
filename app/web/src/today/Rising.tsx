@@ -34,8 +34,8 @@ export function Rising({ place }: { place: string }) {
             <li key={ubigeo}>
               <Link
                 to={{
-                  page: "explorar",
-                  query: { place: ubigeo, crime: "extorsion", days: "180" },
+                  page: "lugares",
+                  query: { place: ubigeo, ver: "denuncias" },
                 }}
               >
                 {placeName(places, ubigeo, place)}
@@ -51,7 +51,7 @@ export function Rising({ place }: { place: string }) {
       <p className={css.note}>
         De {monthName(data.from)} a {monthName(data.to)}, frente a lo normal en
         los 12 meses anteriores. También suben cuando más gente denuncia.{" "}
-        <Link to={{ page: "alzas", query: { place } }}>
+        <Link to={{ page: "lugares", query: { place, ver: "denuncias" } }}>
           {left > 0
             ? plural(left, "distrito más", "distritos más")
             : "Ver la lista"}

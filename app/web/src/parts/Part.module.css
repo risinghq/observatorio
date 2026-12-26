@@ -1,0 +1,23 @@
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--ink);
+}
+
+@media print {
+  .part {
+    break-inside: avoid;
+    gap: var(--space-2);
+  }
+}

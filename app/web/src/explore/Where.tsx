@@ -87,7 +87,7 @@ export function Where({
         </p>
       )}
       <p className={css.aside}>
-        <Link to={{ page: "donde", query }}>Dónde puede repetirse</Link>
+        <Link to={{ page: "lugares", query }}>Ver en el mapa</Link>
       </p>
       <p className={css.aside}>
         <Link to={{ page: "victimas", query }}>Víctimas y horas</Link>

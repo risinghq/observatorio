@@ -1,0 +1,54 @@
+.chart {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 2px;
+  height: 9rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.bars li {
+  position: relative;
+  min-height: 1px;
+  background: var(--police-soft);
+}
+
+.bars [data-recent] {
+  background: var(--police);
+}
+
+.bars b {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: 0;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* A figure over the first bars has room only to its right. */
+.bars li:nth-child(-n + 4) b {
+  inset-inline: 0 auto;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+@media print {
+  .bars {
+    height: 5rem;
+  }
+
+  .bars li {
+    print-color-adjust: exact;
+  }
+}

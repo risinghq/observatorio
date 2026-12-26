@@ -84,7 +84,7 @@ export function Fresh({ place }: { place: string }) {
         />
       ))}
       <p>
-        <Link to={{ page: "explorar", query: { place } }}>
+        <Link to={{ page: "casos", query: { place } }}>
           Ver todos los casos
         </Link>
       </p>
@@ -142,7 +142,7 @@ function Search({
         <header className={css.name}>
           <h3>
             {followed ? (
-              <Link to={{ page: "explorar", query }}>{name}</Link>
+              <Link to={{ page: "casos", query }}>{name}</Link>
             ) : (
               `Lo demás en ${name}`
             )}

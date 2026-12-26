@@ -1,10 +1,8 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import type { FeatureCollection, Position } from "geojson";
+import type { FeatureCollection } from "geojson";
 import {
-  LngLatBounds,
   Map as MapLibre,
-  Marker,
   NavigationControl,
   setWorkerUrl,
   type MapLayerMouseEvent,
@@ -12,12 +10,13 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 
-import { NONE } from "./data.ts";
-import { inPlace } from "../places.ts";
+import { isDistrict } from "../places.ts";
 import { useThemeOnScreen } from "../theme.ts";
+import { boundsOf } from "./bounds.ts";
+import { NONE } from "./data.ts";
 import css from "./DistrictMap.module.css";
+import { drawLabels, type Label } from "./labels.ts";
 import { painter } from "./paint.ts";
-import { spread } from "./spread.ts";
 
 export type District = {
   ubigeo: string;
@@ -35,24 +34,6 @@ const PERU: [[number, number], [number, number]] = [
   [-68.6, -0.03],
 ];
 
-/** The box around every district of a place. */
-function boundsOf(districts: FeatureCollection, place: string): LngLatBounds {
-  const box = new LngLatBounds();
-  const visit = (
-    shape: Position | Position[] | Position[][] | Position[][][],
-  ) =>
-    typeof shape[0] === "number"
-      ? box.extend(shape as [number, number])
-      : (shape as Position[]).forEach(visit);
-  for (const { geometry, properties } of districts.features)
-    if (
-      inPlace(String(properties?.ubigeo), place) &&
-      (geometry.type === "Polygon" || geometry.type === "MultiPolygon")
-    )
-      visit(geometry.coordinates);
-  return box;
-}
-
 type Props = {
   districts: FeatureCollection;
   /** The colour token of a district. */
@@ -61,8 +42,8 @@ type Props = {
   selected: string | null;
   /** The code of the place in view, or "" for the country. */
   focus?: string;
-  /** Districts numbered from 1 and brought into view, in place of `focus`. */
-  marks?: string[];
+  /** Names to write on the map, the most important first. */
+  labels?: Label[];
   onHover: (d: District | null) => void;
   onPick: (d: District | null) => void;
 };
@@ -165,7 +146,7 @@ function Drawn(props: Props) {
     };
   }, []);
 
-  const { districts, colour, focus = "", marks } = props;
+  const { districts, colour, focus = "", labels } = props;
   useEffect(() => {
     const m = map.current;
     if (!ready || !m || !colour) return;
@@ -180,38 +161,24 @@ function Drawn(props: Props) {
 
   useEffect(() => {
     const m = map.current;
-    if (!ready || !m || marks) return;
-    const bounds = focus ? boundsOf(districts, focus) : PERU;
-    m.fitBounds(bounds, { padding: 16, duration: 0 });
-  }, [ready, focus, marks, districts]);
+    if (!ready || !m) return;
+    const found = focus ? boundsOf(districts, focus) : null;
+    const { clientWidth, clientHeight } = m.getContainer();
+    // A district is seen among its neighbours.
+    const padding = isDistrict(focus)
+      ? Math.min(clientWidth, clientHeight) / 4
+      : 16;
+    m.fitBounds(found && !found.isEmpty() ? found : PERU, {
+      padding,
+      duration: 0,
+    });
+  }, [ready, focus, districts]);
 
   useEffect(() => {
     const m = map.current;
-    if (!ready || !m || !marks) return;
-    const all = new LngLatBounds();
-    const markers = marks.flatMap((ubigeo, at) => {
-      const box = boundsOf(districts, ubigeo);
-      if (box.isEmpty()) return [];
-      all.extend(box);
-      const element = document.createElement("span");
-      element.className = css.mark!;
-      element.textContent = String(at + 1);
-      return new Marker({ element }).setLngLat(box.getCenter()).addTo(m);
-    });
-    // The districts of a city are closer together than their numbers are wide.
-    const settle = () => {
-      const points = markers.map((k) => m.project(k.getLngLat()));
-      spread(points).forEach((move, at) => markers[at]!.setOffset(move));
-    };
-    m.on("zoom", settle);
-    if (!all.isEmpty())
-      m.fitBounds(all, { padding: 24, maxZoom: 11, duration: 0 });
-    settle();
-    return () => {
-      m.off("zoom", settle);
-      markers.forEach((marker) => marker.remove());
-    };
-  }, [ready, marks, districts]);
+    if (!ready || !m || !labels) return;
+    return drawLabels(m, districts, labels);
+  }, [ready, labels, districts]);
 
   useEffect(() => {
     const m = map.current;

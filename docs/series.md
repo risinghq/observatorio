@@ -1,10 +1,10 @@
 # Official series
 
 **Denuncias oficiales** shades police reports by district, and **Cobertura de la
-prensa** sets the news beside the official homicides. **Distritos donde sube la
-extorsión** lists the districts whose reports jumped. All three read static
-files that `pipelines/series` builds. The app stores no report rows in the
-database.
+prensa** sets the news beside the official homicides. **Lugares** gives the
+extortion reports of a place and the districts whose reports jumped. All three
+read static files that `pipelines/series` builds. The app stores no report rows
+in the database.
 
 ## Sources
 
@@ -71,7 +71,7 @@ The shift files are optional. Without them the map hides the shift split.
 
 ## Districts on the rise
 
-**Distritos donde sube la extorsión** lists the districts whose extortion
+**Suben más de lo normal**, in Lugares, lists the districts whose extortion
 reports jumped. `app/web/src/rising/rises.ts` holds the rule. It takes the
 reports of the last 3 months and the ones the district would have with the share
 of the country's reports it had in the 12 months before. A district enters with

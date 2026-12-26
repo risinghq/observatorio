@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { inPlace } from "../places.ts";
 import type { Counts, SeriesIndex } from "./data.ts";
-import { getSeries } from "./series.ts";
+import { keepSeries } from "./series.ts";
 
 /** The crimes the police publish reports of, by their name there. */
 export const REPORTED: Record<string, string> = {
@@ -23,25 +23,11 @@ export type Official = {
   last: string;
 };
 
-const load = (() => {
-  const files = new Map<string, Promise<unknown>>();
-  return <T>(name: string): Promise<T> => {
-    const kept =
-      files.get(name) ??
-      getSeries<T>(name).catch((err: unknown) => {
-        files.delete(name);
-        throw err;
-      });
-    files.set(name, kept);
-    return kept as Promise<T>;
-  };
-})();
-
 async function official(crime: string, place: string): Promise<Official[]> {
-  const { months, modalities } = await load<SeriesIndex>("sidpol.json");
+  const { months, modalities } = await keepSeries<SeriesIndex>("sidpol.json");
   const file = modalities.find((m) => m.name === REPORTED[crime])?.file;
   if (!file || months.length < 2 * YEAR) return [];
-  const { rows } = await load<Counts>(file);
+  const { rows } = await keepSeries<Counts>(file);
   const from = months.length - YEAR;
   let reports = 0;
   let before = 0;

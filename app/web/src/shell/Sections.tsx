@@ -7,14 +7,10 @@ const SECTIONS: { name: string; opens: Page; holds: Page[] }[] = [
   { name: "Seguimiento", opens: "seguimiento", holds: ["seguimiento"] },
   {
     name: "Lugares",
-    opens: "donde",
-    holds: ["donde", "alzas", "victimas", "cobertura"],
+    opens: "lugares",
+    holds: ["lugares", "victimas", "cobertura"],
   },
-  {
-    name: "Casos",
-    opens: "explorar",
-    holds: ["explorar", "hechos", "noticias"],
-  },
+  { name: "Casos", opens: "casos", holds: ["casos", "hechos", "noticias"] },
   { name: "Grupos", opens: "grupos", holds: ["grupos"] },
 ];
 

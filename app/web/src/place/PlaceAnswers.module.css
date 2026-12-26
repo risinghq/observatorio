@@ -1,0 +1,59 @@
+.answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(2 * var(--space-6));
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) calc(2 * var(--space-6));
+}
+
+.figures b {
+  display: block;
+  font-size: 2.25rem;
+  font-stretch: 80%;
+  line-height: 1.1;
+}
+
+.figures small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.links a {
+  padding-block: var(--space-2);
+}
+
+.accused {
+  display: grid;
+}
+
+.accused li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+/* On paper no group is accused without the sources beside it. */
+@media print {
+  .answers {
+    gap: var(--space-4);
+  }
+
+  .links,
+  .unprinted {
+    display: none;
+  }
+}

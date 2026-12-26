@@ -21,9 +21,7 @@ export function Tally({
     <ul className={css.tally}>
       {counts.map(([value, acts]) => (
         <li key={value}>
-          <Link
-            to={{ page: "explorar", query: { ...filters, [filter]: value } }}
-          >
+          <Link to={{ page: "casos", query: { ...filters, [filter]: value } }}>
             {name(value)}
           </Link>
           <span>{formatCount(acts)}</span>

@@ -189,8 +189,9 @@ list of those same days can show more.
 
 `app/web/src/router.ts` keeps every filter in the address, so a link reproduces
 what its sender saw, and sends the addresses of older versions to their new
-place. `app/web/src/api.ts` holds the API's types. The folders `acts`, `groups`,
-`stories`, `map` and `auth` hold the parts of each subject.
+place. `app/web/src/api.ts` holds the API's types. The folders `today`,
+`followup`, `place`, `acts` and `groups` hold the five sections. `stories`,
+`map` and `auth` hold the parts of each subject.
 
 A component keeps its styles beside it in a CSS module. `styles.css` holds only
 the design tokens, element defaults and utilities. `parts` holds what several

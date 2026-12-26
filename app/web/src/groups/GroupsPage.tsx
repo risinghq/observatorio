@@ -44,7 +44,7 @@ export function GroupsPage({ query }: { query: Query }) {
   const change = (values: Query) =>
     go({ page: "grupos", query: withFilters({ ...filters, days }, values) });
   const acts = (group: number) => ({
-    page: "explorar" as const,
+    page: "casos" as const,
     query: {
       ...filters,
       from: data.now.from,
@@ -55,9 +55,7 @@ export function GroupsPage({ query }: { query: Query }) {
   return (
     <div className={css.page}>
       <header className={css.heading}>
-        <Link to={{ page: "explorar", query: filters }}>
-          Volver a los hechos
-        </Link>
+        <Link to={{ page: "casos", query: filters }}>Volver a los hechos</Link>
         <h1>Grupos nuevos y en crecimiento</h1>
         {about && <p>{about}</p>}
         <p className="muted">

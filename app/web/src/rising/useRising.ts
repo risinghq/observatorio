@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { Counts, SeriesIndex } from "../map/data.ts";
 import { REPORTED } from "../map/official.ts";
-import { getSeries, Missing } from "../map/series.ts";
+import { keepSeries, Missing } from "../map/series.ts";
 import {
   pastRecord,
   RECENT,
@@ -17,18 +17,23 @@ export type Rising = {
   record: Record12;
   from: string;
   to: string;
+  /** Every month on file, and the reports of each district in them. */
+  months: string[];
+  rows: Counts["rows"];
 };
 
 async function loadRising(): Promise<Rising> {
-  const { months, modalities } = await getSeries<SeriesIndex>("sidpol.json");
+  const { months, modalities } = await keepSeries<SeriesIndex>("sidpol.json");
   const file = modalities.find((m) => m.name === REPORTED.extorsion)?.file;
   if (!file) throw new Missing("extorsion");
-  const counts = await getSeries<Counts>(file);
+  const counts = await keepSeries<Counts>(file);
   return {
     rising: rises(counts, months.length),
     record: pastRecord(counts, months.length),
     from: months.at(-RECENT)!,
     to: months.at(-1)!,
+    months,
+    rows: counts.rows,
   };
 }
 
