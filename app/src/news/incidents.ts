@@ -316,14 +316,39 @@ export const crimeStories = (db: Database): number[] =>
 const CRIME_TERMS =
   /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?(?! de shilcayo)|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
 
+/** NFKD also turns the styled letters of social posts, as in "𝗥𝗢𝗕𝗢", into plain ones. */
 const unaccented = (story: string) =>
-  story.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  story.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
 const plain = (story: string) => unaccented(story).toLowerCase();
+
+const DISGUISED_LETTERS: Record<string, string> = {
+  "0": "o",
+  "1": "i",
+  "3": "e",
+  "4": "a",
+  "5": "s",
+  "7": "t",
+  "@": "a",
+  $: "s",
+  "!": "i",
+  "¡": "i",
+};
+/** A word with a letter in it. "!" and "¡" are part of one only between its letters. */
+const WORD = /(?=[\d@$]*[a-z])[a-z\d@$](?:[a-z\d@$]|[!¡](?=[a-z\d]))*/g;
+
+/** Social posts hide crime words from the platform's filters, as in "s1cari4to". */
+const undisguised = (post: string) =>
+  post.replace(WORD, (word) =>
+    word.replace(/[013457@$!¡]/g, (sign) => DISGUISED_LETTERS[sign]!),
+  );
 
 /** How many different crime words a story holds. */
 function crimeTerms(story: string): number {
-  const found = plain(story).matchAll(CRIME_TERMS);
-  return new Set([...found].map((m) => m[0])).size;
+  const written = plain(story);
+  const found = [written, undisguised(written)].flatMap((version) => [
+    ...version.matchAll(CRIME_TERMS),
+  ]);
+  return new Set(found.map((m) => m[0])).size;
 }
 
 const MIN_TERMS = 2;

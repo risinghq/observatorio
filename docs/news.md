@@ -165,6 +165,10 @@ wait in `readings`, and a model reads them in batches of ten, newest first.
 `--batches` ends the run after that many batches. `--since` leaves the stories
 published before a day waiting.
 
+Social posts often disguise crime words, as in "s1cario" or "r0b0", or write
+them in styled letters. The filter looks for its words in the text as written
+and again with each sign read as the letter it stands for.
+
 On Claude, two models share the work. A story goes to Sonnet 5.6 when it has a
 gang word ("banda", "cabecilla") or a quoted name, and also holds what looks
 like a gang's name: “Los Ejemplos” in capitals, or one from a short list. The
