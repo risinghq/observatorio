@@ -128,9 +128,10 @@ bun scripts/import-posts.ts --db ~/.local/share/observatorio/news.db \
 ```
 
 - The outlet is the page's name with "(Facebook)", and the title is the first
-  line with words.
+  line with words besides its tags.
 - The text is the post's, then that of the post it passes on, then the captions
-  of its videos.
+  of its videos. Letters styled as bold become ordinary ones, so a search finds
+  them.
 - `post.json` is kept as the story's original page. The images and videos stay
   in the folder, beside it. The weekly backup does not copy them.
 - A post with under 80 characters in all is not a story. It stays in the folder.

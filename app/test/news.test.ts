@@ -77,7 +77,7 @@ test("a post becomes a story with its shared text and captions, once", () => {
     // 04:30 UTC is still the evening before in Lima.
     time: Date.parse("2026-03-02T04:30:00Z") / 1000,
     page: { id: "9", name: "Radio Ejemplo" },
-    text: "#Ahora 🚨\n🔴 Balean a un mototaxista en Laredo",
+    text: "#Ahora 🚨\n🔴 Balean a un #mototaxista en 𝗟𝗮𝗿𝗲𝗱𝗼",
     sharedText: BRIEF,
   };
   const srt = "1\n00:00:01,000 --> 00:00:03,000\nestamos en el lugar\n";
@@ -97,7 +97,7 @@ test("a post becomes a story with its shared text and captions, once", () => {
       outlet: "Radio Ejemplo (Facebook)",
       title: "Balean a un mototaxista en Laredo",
       published: "2026-03-01",
-      text: `${post.text}\n\n${BRIEF}\n\nSubtítulos del video: estamos en el lugar`,
+      text: `#Ahora 🚨\n🔴 Balean a un #mototaxista en Laredo\n\n${BRIEF}\n\nSubtítulos del video: estamos en el lugar`,
     },
   ]);
   const kept = JSON.parse(new TextDecoder().decode(pages.original(1)!));
