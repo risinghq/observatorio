@@ -785,7 +785,7 @@ describe("web ui", () => {
     open("/resumen?place=13");
     await shows(page.getByText(/120 denuncias, se esperaban/));
     await shows(page.getByText(/^Línea 1: 3 hechos, el último el 20 dic/));
-    await shows(page.getByText("1 empresa más"));
+    await shows(page.getByText("8 empresas más"));
     // A printed sheet leaves out accusations, which need their sources.
     await expect.element(page.getByText(/Los Pulpos/)).not.toBeInTheDocument();
   });
