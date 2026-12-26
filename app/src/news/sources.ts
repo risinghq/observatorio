@@ -240,6 +240,26 @@ export const SOURCES: Source[] = [
   wp("Diario Uno", "diariouno.pe"),
   wp("Reina de la Selva", "reinadelaselva.pe"),
   wp("Zona Pucallpa", "zonapucallpa.pe"),
+  // The next three also republish a network of regional papers in a section
+  // left out here, since its stories belong to other outlets.
+  wp("HyTimes", "hytimes.pe", {
+    only: [1, 6, 7, 15, 31, 91, 107, 114, 122, 185, 623, 640, 14907],
+  }),
+  wp("Pachamama Radio", "pachamamaradio.org", {
+    only: [
+      1, 2, 6, 9, 10, 11, 12, 16, 21, 25, 26, 27, 28, 32, 38, 40, 41, 44, 47,
+      96, 374, 427, 428, 431, 432, 667, 3590,
+    ],
+  }),
+  wp("El Objetivo", "www.elobjetivo.pe", {
+    only: [
+      1, 17, 21, 22, 32, 541, 2947, 2996, 10067, 10089, 10792, 12377, 12859,
+      14132, 14258, 14409, 18219, 22630,
+    ],
+  }),
+  wp("Radio Agricultura", "radioagriculturacajamarca.com", {
+    without: [20, 28, 33],
+  }),
   wp("Huaraz Noticias", "huaraznoticias.com"),
   wp("Radio Marañón", "radiomaranon.org.pe"),
   wp("La Última", "laultima.pe", { without: [234] }),
@@ -337,6 +357,13 @@ export const SOURCES: Source[] = [
     kind: "sitemap",
     index: "https://www.gacetaucayalina.com/sitemap.xml",
     child: /\/posts-\d+\.xml$/,
+  },
+  {
+    outlet: "La Voz Ucayalina",
+    kind: "sitemap",
+    index: "https://www.lavozyucayalina.com/sitemap.xml",
+    child: /\/blog-posts-sitemap\.xml$/,
+    keep: /\/post\//,
   },
   {
     outlet: "Jornada",
