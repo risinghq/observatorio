@@ -125,4 +125,16 @@ test("a company hit lately is listed with its past, and its link opens as many a
   const listed = await get(`/acts?company=Etusa&from=${lately.since}`);
   expect(listed.acts.map((act: { id: number }) => act.id)).toEqual([1, 2, 3]);
   expect((await get("/companies?days=30&place=13")).companies).toEqual([]);
+
+  // A day counts once, and Trujillo is not in Lima or Callao.
+  const text = "Atacan un bus.";
+  addAttack(db, { id: 7, date: dayAgo(1), text, ubigeo: "070101" });
+  addAttack(db, { id: 8, date: dayAgo(1), text, ubigeo: "150132" });
+  addAttack(db, { id: 9, date: dayAgo(2), text, ubigeo: "150132" });
+  addAttack(db, { id: 10, date: dayAgo(1), text, ubigeo: "070101" });
+  expect((await get("/companies/districts")).districts).toEqual([
+    "150101",
+    "150132",
+    "070101",
+  ]);
 });
