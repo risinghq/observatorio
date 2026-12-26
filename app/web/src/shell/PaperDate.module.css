@@ -1,0 +1,12 @@
+.date {
+  display: none;
+}
+
+@media print {
+  .date {
+    display: block;
+    margin-bottom: var(--space-3);
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+  }
+}

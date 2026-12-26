@@ -29,6 +29,23 @@ const spaced = (text: string) =>
 const LINKING = /^ (?:en|de|del|a|al|contra|por|y|el|la|los|las) /;
 const ARTICLE = /^ (?:el|la|los|las) /;
 
+/** What people call those attacked, beside the name of the filter. */
+const TARGET_WORDS: Record<string, string[]> = {
+  transporte: ["transportista", "transportistas"],
+  comercio: ["comerciante", "comerciantes", "negocio", "negocios"],
+  construccion: ["obra", "obras"],
+  mineria: ["minero", "mineros", "minera", "mineras"],
+  educacion: ["colegio", "colegios", "escuela", "escuelas"],
+};
+
+const TARGETS = Object.entries(TARGET_NAMES)
+  .filter(([code]) => code !== "otro")
+  .map(([code, name]) => ({
+    code,
+    name,
+    words: [name, ...(TARGET_WORDS[code] ?? [])],
+  }));
+
 type Named = { filter: string; value: string; said: string };
 
 /** Every name a filter answers to, the longest first. */
@@ -41,7 +58,12 @@ function filterNames(groups: Group[], places: Places): Named[] {
   );
   return [
     ...named("crime", Object.entries(CRIME_NAMES)),
-    ...named("target", Object.entries(TARGET_NAMES)),
+    ...TARGETS.flatMap(({ code, words }) =>
+      named(
+        "target",
+        words.map((word) => [code, word]),
+      ),
+    ),
     // A department goes before the province and the district of its name.
     ...named(
       "place",
@@ -91,9 +113,10 @@ function severalFilters(
 }
 
 /**
- * The groups, places and crimes with a word that starts as typed, then the
- * search for the words themselves. `best` is what Enter takes: a name only when
- * the typed text is a whole part of it, so that half a word never picks one.
+ * Those attacked, the groups, the places and the crimes with a word that starts
+ * as typed, then the search for the words themselves. `best` is what Enter
+ * takes: a name only when the typed text is a whole part of it, so that half a
+ * word never picks one.
  */
 export function suggest(
   typed: string,
@@ -107,6 +130,14 @@ export function suggest(
 
   const names: Suggestion[] = [
     ...severalFilters(text, groups, places),
+    ...TARGETS.filter(({ words }) => words.some(starts)).map(
+      ({ code, name }) => ({
+        key: `t${code}`,
+        label: name,
+        kind: "A quién atacan",
+        sets: { target: code },
+      }),
+    ),
     ...groups
       .filter((g) => starts(g.name))
       .slice(0, 4)
@@ -140,8 +171,11 @@ export function suggest(
   ];
   const exact = names.findIndex((n) => spaced(n.label.split(",")[0]!) === text);
   if (exact > 0) names.unshift(...names.splice(exact, 1));
+  const target = TARGETS.find(({ words }) => words.some(whole))?.code;
   const best = names.findIndex(
-    (n) => Object.keys(n.sets).length > 1 || whole(n.label),
+    ({ sets, label }) =>
+      Object.keys(sets).length > 1 ||
+      (sets.target ? sets.target === target : whole(label)),
   );
   return {
     options: [
