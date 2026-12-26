@@ -1,43 +1,104 @@
-.columns {
-  display: grid;
-  gap: var(--space-8);
-  align-items: start;
-  margin-top: var(--space-6);
-}
-/* The counts are those of the filters before, so they must not be read. */
-.columns[aria-busy="true"] > aside,
-.columns[aria-busy="true"] .counts {
-  opacity: 0.35;
-}
-
-.views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.facets {
+.page {
   display: grid;
   gap: var(--space-6);
 }
 
-.list,
-.counts {
+.controls {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tools,
+.uses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tools button {
+  min-height: var(--control);
+}
+
+/* A phone puts them in one line with the button of the filters. */
+.uses {
+  display: contents;
+}
+
+.uses > a {
+  padding-block: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* The counts are those of the filters before, so they must not be read. */
+.overview[aria-busy="true"],
+.panel[aria-busy="true"] {
+  opacity: 0.35;
+}
+
+.figures summary {
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--line-strong);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.figures[open] summary {
+  margin-bottom: var(--space-4);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.list {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
 }
 
 .caution {
-  margin-top: var(--space-8);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
 
-@media (min-width: 72rem) {
-  .columns {
-    grid-template-columns: 15rem 15rem minmax(0, 1fr);
+@media (min-width: 60rem) {
+  .columns:has(.panel) {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+
+  /* A pick returns to the top of the page. The panel keeps its place. */
+  .panel {
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: var(--space-3) var(--space-3) var(--space-6) var(--space-2);
+  }
+
+  .uses {
+    display: flex;
+    gap: var(--space-2) var(--space-3);
+    margin-inline-start: auto;
+  }
+}
+
+@media print {
+  .tools,
+  .panel {
+    display: none;
+  }
+
+  .columns:has(.panel) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

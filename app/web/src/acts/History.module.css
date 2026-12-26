@@ -1,0 +1,45 @@
+.history {
+  container-type: inline-size;
+}
+
+.moment {
+  display: grid;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.moment:first-child {
+  border-top: none;
+}
+
+.when,
+.note {
+  display: block;
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.told {
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+@container (min-width: 50rem) {
+  .moment {
+    grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .moment {
+    break-inside: avoid;
+  }
+
+  .history > button {
+    display: none;
+  }
+}

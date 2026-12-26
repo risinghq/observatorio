@@ -1,0 +1,29 @@
+.brief {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.whole {
+  display: inline-block;
+  padding-block: var(--space-2);
+  font-weight: 650;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-4) var(--space-8);
+}
+
+@container (min-width: 42rem) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .whole {
+    display: none;
+  }
+}

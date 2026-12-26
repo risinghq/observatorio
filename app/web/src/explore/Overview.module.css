@@ -1,0 +1,22 @@
+.overview {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The police figures are missing for some crimes, and the rest take the room. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-8);
+}
+
+.figures > * {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--ink);
+}
+
+.figures > :first-child {
+  flex: 2.5 1 20rem;
+}

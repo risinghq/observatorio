@@ -1,0 +1,24 @@
+/* Two columns where there is room for both. */
+.facts {
+  margin: 0;
+  columns: 2 20rem;
+  column-gap: var(--space-8);
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+  break-inside: avoid;
+}
+
+.facts dt {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.facts dd {
+  margin: 0;
+}

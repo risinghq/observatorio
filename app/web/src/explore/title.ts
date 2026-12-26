@@ -30,12 +30,16 @@ export function titleParts(
   summary: Summary | null,
   places: Places,
 ): { filter: string; text: string }[] {
-  const { group, crime, state, arms, target, place, q, moved } = query;
+  const { hechos, group, crime, state, arms, target, place, q, moved } = query;
   const { company, trade, shift, setting, way } = query;
   const { motive, vehicle, attackers, demand } = query;
   // These speak of the chosen group.
   const { family, backing, with: other } = Number(group) ? query : {};
   return [
+    hechos && {
+      filter: "hechos",
+      text: hechos.includes(",") ? "Casos elegidos" : "Un caso que sigues",
+    },
     group && {
       filter: "group",
       text: group === "any" ? "Con algún grupo" : (info?.group.name ?? "Grupo"),

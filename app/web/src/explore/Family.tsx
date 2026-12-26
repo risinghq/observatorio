@@ -41,7 +41,7 @@ export function Family({
               className="link"
               onClick={() => change({ family: "1" })}
             >
-              Ver también sus hechos
+              Ver también sus casos
             </button>
           )}
         </p>

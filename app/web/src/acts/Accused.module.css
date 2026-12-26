@@ -1,0 +1,49 @@
+.accused {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.none {
+  color: var(--ink-2);
+}
+
+.groups {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.groups a {
+  display: inline-block;
+  padding-block: 3px;
+  font-weight: 650;
+}
+
+.groups p {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.quotes summary {
+  width: fit-content;
+  padding-block: var(--space-2);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.quotes figure {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+/* Nobody can open the quotes on paper, and an accusation needs its source. */
+@media print {
+  .quotes::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}

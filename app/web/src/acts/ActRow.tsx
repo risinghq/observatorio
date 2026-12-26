@@ -3,10 +3,9 @@ import { useContext, useState, type ReactNode } from "react";
 import type { Act } from "../api.ts";
 import { PickButton } from "../desk/PickButton.tsx";
 import { actTitle, formatWhen } from "../format.ts";
-import { Link } from "../Link.tsx";
 import { placeName, PlacesContext } from "../places.ts";
-import { ActDetails } from "./ActDetails.tsx";
 import css from "./ActRow.module.css";
+import { CaseBrief } from "./CaseBrief.tsx";
 import { GroupList } from "./GroupList.tsx";
 
 /**
@@ -55,16 +54,7 @@ export function ActRow({
       <div className={css.groups}>
         <GroupList groups={act.groups} />
       </div>
-      {open && (
-        <>
-          <ActDetails act={act} />
-          <p className={css.link}>
-            <Link to={{ page: "hechos", id: act.id }}>
-              Enlace para compartir este hecho
-            </Link>
-          </p>
-        </>
-      )}
+      {open && <CaseBrief act={act} />}
     </article>
   );
 }

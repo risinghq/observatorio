@@ -3,8 +3,6 @@ import { useState } from "react";
 import { formatCount } from "../format.ts";
 import css from "./Facet.module.css";
 
-const SHORT = 8;
-
 type Row = {
   value: string;
   label: string;
@@ -16,11 +14,14 @@ type Row = {
 export function Facet({
   title,
   rows,
+  first = 8,
   chosen,
   onPick,
 }: {
   title: string;
   rows: Row[];
+  /** How many are shown before asking for the rest. */
+  first?: number;
   chosen?: string;
   onPick: (value: string) => void;
 }) {
@@ -31,7 +32,7 @@ export function Facet({
     <section>
       <h2 className={css.title}>{title}</h2>
       <ul>
-        {(all ? rows : rows.slice(0, SHORT)).map((r) => (
+        {(all ? rows : rows.slice(0, first)).map((r) => (
           <li key={r.value}>
             <button
               type="button"
@@ -47,9 +48,9 @@ export function Facet({
           </li>
         ))}
       </ul>
-      {rows.length > SHORT && (
+      {rows.length > first && (
         <button type="button" className="link" onClick={() => setAll(!all)}>
-          {all ? "Ver menos" : `Ver ${rows.length - SHORT} más`}
+          {all ? "Ver menos" : `Ver ${rows.length - first} más`}
         </button>
       )}
     </section>

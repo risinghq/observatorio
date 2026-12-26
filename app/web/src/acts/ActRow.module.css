@@ -61,10 +61,6 @@
   line-clamp: 2;
 }
 
-.link {
-  font-size: var(--text-sm);
-}
-
 /* With room, the titles make one column to scan and the texts another. */
 @media screen and (min-width: 75rem) {
   .act {
