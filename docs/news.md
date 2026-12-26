@@ -42,33 +42,38 @@ A page that fails is tried three times, then up to three more times a day apart.
 National papers tell few crimes of the smaller departments, so these have an
 outlet of their own:
 
-| Department    | Outlets                                                     |
-| ------------- | ----------------------------------------------------------- |
-| Amazonas      | Reina de la Selva, Sqala (since June 2025, also Jaén)       |
-| Áncash        | Huaraz Noticias (the highlands), Diario de Chimbote         |
-| Apurímac      | Expresión, Radio Titanka (Andahuaylas)                      |
-| Arequipa      | El Pueblo, El Búho                                          |
-| Ayacucho      | Jornada                                                     |
-| Cajamarca     | Radio Marañón (Jaén)                                        |
-| Cusco         | La Última, Diario del Cusco, El Tiempo de Cusco             |
-| Huánuco       | Tu Diario                                                   |
-| Ica           | La Opinión                                                  |
-| Junín         | Primicia, which also covers Huancavelica, Huánuco and Pasco |
-| Lambayeque    | Chiclayo en Línea, La Industria de Chiclayo                 |
-| Loreto        | La Región                                                   |
-| Madre de Dios | Radio Madre de Dios                                         |
-| Moquegua      | Prensa Regional                                             |
-| Pasco         | Pasco 4380                                                  |
-| San Martín    | Voces, Amanecer, Televisión Tarapoto, VIA Televisión        |
-| Tumbes        | Hechicera, and Diario Hechicera for its site until 2026     |
-| Ucayali       | Gaceta Ucayalina, Ahora, Zona Pucallpa                      |
+| Department    | Outlets                                                   |
+| ------------- | --------------------------------------------------------- |
+| Amazonas      | Reina de la Selva, Sqala (since June 2025, also Jaén)     |
+| Áncash        | Huaraz Noticias (the highlands), Diario de Chimbote       |
+| Apurímac      | Expresión, Radio Titanka (Andahuaylas)                    |
+| Arequipa      | El Pueblo, El Búho                                        |
+| Ayacucho      | Jornada                                                   |
+| Cajamarca     | Radio Marañón (Jaén), Radio Agricultura (the city)        |
+| Cusco         | La Última, Diario del Cusco, El Tiempo de Cusco           |
+| Huánuco       | Tu Diario                                                 |
+| Ica           | La Opinión                                                |
+| Junín         | HyTimes, and Primicia for Huancavelica, Huánuco and Pasco |
+| Lambayeque    | Chiclayo en Línea, La Industria de Chiclayo               |
+| Loreto        | La Región                                                 |
+| Madre de Dios | Radio Madre de Dios                                       |
+| Moquegua      | Prensa Regional                                           |
+| Pasco         | Pasco 4380                                                |
+| Puno          | Los Andes, Sin Fronteras, Pachamama Radio, El Objetivo    |
+| San Martín    | Voces, Amanecer, Televisión Tarapoto, VIA Televisión      |
+| Tumbes        | Hechicera, and Diario Hechicera for its site until 2026   |
+| Ucayali       | Gaceta Ucayalina, Ahora, Zona Pucallpa, La Voz Ucayalina  |
 
 The courts of Cajamarca, Huánuco, La Libertad and Piura publish their sentences
-on gob.pe. The city of Cajamarca has no other local source, and Huancavelica has
-only Primicia. La Industria de Chiclayo lists only what its front page shows,
-and Radio Titanka serves no story from before October 2026. Ahora published few
-stories from May 2025 to March 2026, and Zona Pucallpa publishes about one a
-month in 2026, so Ucayali is thin in those months.
+on gob.pe. Radio Agricultura tells few crimes, so the city of Cajamarca stays
+thin, and Huancavelica has only Primicia. HyTimes, Pachamama Radio and El
+Objetivo also republish a network of regional papers in a section of its own,
+which the collector leaves out. La Industria de Chiclayo lists only what its
+front page shows, and Radio Titanka serves no story from before October 2026.
+Ahora published few stories from May 2025 to March 2026, and Zona Pucallpa
+publishes about one a month in 2026, so Ucayali is thin in those months. La Voz
+Ucayalina's site has about 60 stories since August 2025, most of them long
+investigations.
 
 ### Stories an outlet no longer lists
 
