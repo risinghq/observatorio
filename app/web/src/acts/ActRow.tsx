@@ -28,6 +28,10 @@ export function ActRow({
 }) {
   const places = useContext(PlacesContext);
   const [open, setOpen] = useState(false);
+  const where = act.ubigeo
+    ? act.ubigeo !== within && placeName(places, act.ubigeo, within)
+    : "Lugar no indicado";
+  const aside = [where, dated && formatWhen(act)].filter(Boolean).join(", ");
   return (
     <article className={open ? `${css.act} ${css.open}` : css.act}>
       <div className={css.top}>
@@ -39,12 +43,7 @@ export function ActRow({
             onClick={() => setOpen(!open)}
           >
             <span>{actTitle(act)}</span>
-            <span className={css.place}>
-              {act.ubigeo
-                ? placeName(places, act.ubigeo, within)
-                : "Lugar no indicado"}
-              {dated && `, ${formatWhen(act)}`}
-            </span>
+            {aside && <span className={css.place}>{aside}</span>}
           </button>
         </h3>
         <PickButton act={act} />

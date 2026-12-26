@@ -22,17 +22,9 @@
 .cases,
 .text {
   min-width: 0;
-  padding-top: var(--space-3);
-  border-top: 2px solid var(--ink);
 }
 
-.text {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-}
-
-.text > p {
+.text p {
   max-width: 68ch;
 }
 

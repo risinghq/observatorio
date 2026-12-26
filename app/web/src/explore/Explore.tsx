@@ -41,6 +41,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
   const wide = useMedia("(min-width: 60rem)");
   const panel = useId();
   const [filtering, setFiltering] = useState(false);
+  const [counting, setCounting] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const { ver, ...filters } = query;
@@ -142,7 +143,9 @@ export function Explore({ query, me }: { query: Query; me: User }) {
             <div className={css.uses}>
               <FollowButton query={filters} />
               <Download query={filters} />
-              <Link to={{ page: "lugares", query: filters }}>
+              <Link
+                to={{ page: "lugares", query: { place: filters.place ?? "" } }}
+              >
                 Ver en el mapa
               </Link>
             </div>
@@ -165,9 +168,13 @@ export function Explore({ query, me }: { query: Query; me: User }) {
       {wide
         ? overview
         : overview && (
-            <details className={css.figures}>
+            <details
+              className={css.figures}
+              onToggle={(event) => setCounting(event.currentTarget.open)}
+            >
               <summary>Casos por mes, delitos y denuncias</summary>
-              {overview}
+              {/* Months scrolls to the latest when it appears, so not before. */}
+              {counting && overview}
             </details>
           )}
 

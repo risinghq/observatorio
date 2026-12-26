@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { BACKING_NAMES, ROLE_NAMES } from "../../../src/news/labels.ts";
 import type { ActSource, GroupRef } from "../api.ts";
 import { formatDay, plural } from "../format.ts";
@@ -19,19 +21,36 @@ export function Accused({
   if (!groups.length)
     return <p className={css.none}>Ninguna noticia nombra a un grupo.</p>;
 
+  const accused = groups.filter(isAccused);
+  const mentioned = groups.filter((g) => !isAccused(g));
   const quoted = sources.flatMap((s) =>
     s.quotes.map((quote) => ({ source: s, quote })),
   );
   return (
     <div className={css.accused}>
-      <ul className={css.groups}>
-        {groups.map((g) => (
-          <li key={g.id}>
-            <Link to={{ page: "grupos", id: g.id }}>{g.name}</Link>
-            <p>{claimText(g)}</p>
-          </li>
-        ))}
-      </ul>
+      {accused.length > 0 ? (
+        <ul className={css.groups}>
+          {accused.map((g) => (
+            <li key={g.id}>
+              <Link to={{ page: "grupos", id: g.id }}>{g.name}</Link>
+              <p>{claimText(g)}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={css.none}>Ninguna noticia acusa a un grupo.</p>
+      )}
+      {mentioned.length > 0 && (
+        <p className={css.mentioned}>
+          Mencionados, sin ser el autor:{" "}
+          {mentioned.map((g, i) => (
+            <Fragment key={g.id}>
+              {i > 0 && ", "}
+              <Link to={{ page: "grupos", id: g.id }}>{g.name}</Link>
+            </Fragment>
+          ))}
+        </p>
+      )}
       {quoted.length > 0 && (
         <details className={css.quotes}>
           <summary>Qué dicen las noticias ({quoted.length})</summary>
@@ -62,6 +81,5 @@ export function Accused({
 function claimText(group: GroupRef): string {
   const role = (ROLE_NAMES as Record<string, string>)[group.role] ?? group.role;
   const claim = role[0]!.toUpperCase() + role.slice(1);
-  if (!isAccused(group)) return `${claim}, sin ser el autor`;
   return `${claim}. Fuente: ${BACKING_NAMES[group.backing].toLowerCase()}`;
 }

@@ -5,6 +5,7 @@ import { page } from "vitest/browser";
 import { followedQuery } from "../../src/desk.ts";
 import type {
   Act,
+  ActDetail,
   Group,
   GroupInfo,
   GroupTrends,
@@ -47,6 +48,29 @@ const CASE: Act = {
   dated: 2,
   summary: "Mataron a un comerciante.",
   moved: "2026-12-10",
+};
+
+/** Of a case whose stories give no detail of the attack. */
+const UNTOLD: ActDetail = {
+  amount: null,
+  currency: null,
+  period: null,
+  attackers: null,
+  vehicle: null,
+  motive: null,
+  hour: null,
+  shift: null,
+  setting: null,
+  threats: [],
+  victims: [],
+  companies: [],
+};
+const ATTACK: ActDetail = {
+  ...UNTOLD,
+  amount: 50,
+  currency: "soles",
+  period: "diario",
+  victims: [{ harm: "herido", sex: "hombre", age: 40, trade: "chofer" }],
 };
 
 const ALIKE: Act = { ...ACT, id: 12, summary: "Balean un bus." };
@@ -340,6 +364,7 @@ const ANSWERS: [RegExp, unknown][] = [
     /^\/acts\/5$/,
     {
       act: ACT,
+      detail: ATTACK,
       steps: [{ ...ACT, id: 5 }],
       sources: [
         {
@@ -358,6 +383,7 @@ const ANSWERS: [RegExp, unknown][] = [
     /^\/acts\/6$/,
     {
       act: CASE,
+      detail: UNTOLD,
       steps: [
         { ...CASE, outcome: "ataque" },
         {
@@ -480,10 +506,11 @@ describe("web ui", () => {
     await page.getByRole("link", { name: "Casos", exact: true }).click();
     await shows(page.getByText(/21 dic.* 2026\. Faltan analizar 1,200/));
 
+    await button("Más filtros").click();
     await button(/^Los Pulpos/).click();
-    await shows(heading("Los Pulpos"));
+    await shows(heading("9 casos que la prensa atribuye a Los Pulpos"));
     expect(query()).toEqual({ group: "1" });
-    await shows(page.getByText(/^La prensa le atribuye 9 hechos\. En 1 más/));
+    await shows(page.getByText("En 1 más aparece sin ser el autor."));
     await shows(page.getByText("También escrito: Pulpos de Trujillo."));
     expect(el.textContent).not.toContain("Corregir");
   });
@@ -615,9 +642,9 @@ describe("web ui", () => {
 
   test("common crimes stay out until they are asked for", async () => {
     open("/explorar");
-    await shows(heading("Crimen organizado en la prensa del Perú"));
+    await shows(heading("1 caso de crimen organizado"));
     await button("Incluir 40 de delitos comunes").click();
-    await shows(heading("Delitos en la prensa del Perú"));
+    await shows(heading("1 caso"));
     await button("Ver solo crimen organizado").click();
     await until(() => expect(query()).toEqual({}));
   });
@@ -680,9 +707,14 @@ describe("web ui", () => {
     expect(el.querySelector("mark")!.textContent).toBe("cupos");
   });
 
-  test("each count is a filter, and its press or its title lets it go", async () => {
+  test("each count is a filter, and its press or its chip lets it go", async () => {
     open("/?place=130102");
-    await shows(heading("El Porvenir, Trujillo, La Libertad"));
+    await shows(
+      heading(
+        "1 caso de crimen organizado en El Porvenir, Trujillo, La Libertad",
+      ),
+    );
+    await button("Más filtros").click();
     await button(/^Transporte/).click();
     await until(() =>
       expect(query()).toEqual({ place: "130102", target: "transporte" }),
@@ -690,7 +722,7 @@ describe("web ui", () => {
     await button(/^Transporte/).click();
     await until(() => expect(query()).toEqual({ place: "130102" }));
 
-    const month = button("nov 2026: 1 hecho");
+    const month = button("nov 2026: 1 caso");
     await month.click();
     await until(() =>
       expect(query()).toEqual({
@@ -708,12 +740,15 @@ describe("web ui", () => {
     await until(() => expect(query()).toEqual({ place: "1301" }));
     await button("Quitar Trujillo, La Libertad").click();
     await until(() => expect(query()).toEqual({}));
+    // The chip is gone, so the title it changed takes the focus.
+    await expect.element(heading("1 caso de crimen organizado")).toHaveFocus();
   });
 
   test("a group shows its rivals and who accuses it, until it goes", async () => {
     open("/?group=1");
+    await button("Más filtros").click();
     await button(/^La Nueva Jauría ?3/).click();
-    await shows(heading("Los Pulpos, Rival de La Nueva Jauría"));
+    await shows(button("Quitar Rival de La Nueva Jauría"));
     await button(/^Un solo medio/).click();
     await until(() =>
       expect(query()).toEqual({ group: "1", with: "rival-2", backing: "uno" }),
@@ -724,18 +759,19 @@ describe("web ui", () => {
 
   test("a period says what changed, and each change is a filter", async () => {
     open("/?from=2026-11-01&to=2026-11-30");
-    await shows(page.getByText("Homicidio subió de 20 a 44"));
+    const change = page.getByText("Homicidio subió de 20 a 44");
+    await shows(change);
     await expect
       .element(page.getByText(/Extorsión (subió|bajó)/))
       .not.toBeInTheDocument();
     await expect.element(page.getByText(/casualidad/)).not.toBeInTheDocument();
-    await button("Homicidio").click();
+    await change.getByRole("button").click();
     await until(() => expect(query().crime).toBe("homicidio"));
   });
 
   test("a total that chance can move is said to be so", async () => {
     open("/?from=2026-08-01&to=2026-08-31");
-    await shows(page.getByText(/11 hechos, antes 4 .*puede ser casualidad/));
+    await shows(page.getByText(/11 casos, antes 4 .*puede ser casualidad/));
   });
 
   test("a brief tells the period with its sources and is copied clean", async () => {
@@ -775,7 +811,7 @@ describe("web ui", () => {
 
   test("no change is told while one period may still hold repeats", async () => {
     open("/?from=2026-09-01&to=2026-09-30");
-    await shows(page.getByText(/varias noticias cuentan el mismo hecho/));
+    await shows(page.getByText(/varias noticias cuentan el mismo caso/));
     await expect
       .element(page.getByText("Homicidio subió de 20 a 44"))
       .not.toBeInTheDocument();
@@ -786,7 +822,9 @@ describe("web ui", () => {
     await button(/^Extorsión, captura/).click();
     await shows(page.getByText("2 detenidos, 1 presunto cabecilla"));
     await shows(page.getByText("Mercado Modelo"));
-    await shows(page.getByText(/es la fecha de publicación/));
+    await shows(page.getByText("S/ 50 por día"));
+    await shows(page.getByText("Fecha de publicación"));
+    await page.getByText("Qué dicen las noticias (1)").click();
     await shows(page.getByText("Serían de la banda «Los Pulpos»."));
     await expect
       .element(page.getByRole("link", { name: "Ver en el medio" }))
@@ -797,26 +835,40 @@ describe("web ui", () => {
   test("an older crime that moved opens as a timeline", async () => {
     open("/?from=2026-12-01&to=2026-12-31");
     await button(/^1 caso anterior con novedades/).click();
-    await shows(heading("Casos anteriores con novedades"));
-    // It is under the day of the sentence, and its row gives the crime's date.
-    await shows(page.getByRole("heading", { level: 2, name: /10 dic/ }));
-    await button(/^Homicidio, condena.*mayo de 2024/).click();
+    await shows(heading("1 caso anterior de crimen organizado con novedades"));
+    // Its row gives the day of the sentence, and then the crime's date.
+    await shows(page.getByText(/^10 dic/));
+    await shows(page.getByText("Ocurrió: mayo de 2024"));
+    await button(/^Homicidio, condena/).click();
     await shows(page.getByText("Le dieron 35 años."));
-    await shows(page.getByText("Las noticias solo dicen el mes"));
-    const story = page.getByRole("link", { name: "Condenan al autor" });
-    await expect.element(story).not.toBeInTheDocument();
-    await page.getByText("1 noticia", { exact: true }).click();
-    await shows(story);
+    await shows(page.getByRole("link", { name: "Condenan al autor" }));
   });
 
-  test("a phone shows one part at a time", async () => {
+  test("a phone opens the filters over the list and says what they leave", async () => {
     await page.viewport(390, 844);
     open("/explorar");
-    const act = button(/^Extorsión, captura/);
-    await shows(act);
-    await button("Lugares y grupos").click();
-    await shows(button(/^La Nueva Jauría/));
-    await expect.element(act).not.toBeInTheDocument();
+    await shows(button(/^Extorsión, captura/));
+    await button("Filtros").click();
+    await button(/^Los Pulpos/).click();
+    await until(() => expect(query()).toEqual({ group: "1" }));
+
+    await button("Ver 1 caso").click();
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await expect.element(button("Filtros")).toHaveFocus();
+    await shows(button("Quitar Los Pulpos"));
+  });
+
+  test("a case tells the attack and how sure it is, and is followed", async () => {
+    open("/hechos/5");
+    await shows(heading("Extorsión en El Porvenir, Trujillo, La Libertad"));
+    await shows(page.getByText("S/ 50 por día"));
+    await shows(page.getByText(/^Hombre herido, .*, 40 años$/));
+    await shows(page.getByText(/Conviene confirmarlo con otra fuente/));
+    await shows(page.getByText("Autor según la nota. Fuente: un solo medio"));
+
+    await button("Seguir").click();
+    await shows(button("Dejar de seguir"));
+    expect(desk.follows).toEqual(["hechos=5"]);
   });
 
   test("a place ranks its districts, and each opens its own page", async () => {
@@ -887,20 +939,18 @@ describe("web ui", () => {
 
   test("a reader sees the cases like one, and an analyst corrects it", async () => {
     open("/hechos/6");
-    await page.getByText("1 caso parecido").click();
     await shows(page.getByText("Balean un bus."));
     await shows(page.getByText(/mismo grupo/));
-    await shows(page.getByText(/^Con condena\. Última noticia: 20 nov/));
+    await shows(page.getByText("Las noticias solo dicen el mes"));
+    await shows(page.getByText("La IA unió 1 noticia sin estar segura"));
     expect(el.textContent).not.toMatch(/mismo caso|Volver a unir|No es de/);
   });
 
   test("an analyst takes a story out and joins a case", async () => {
     open("/hechos/6", "analyst");
-    await page.getByText("1 noticia", { exact: true }).click();
     await shows(page.getByText("Unida por IA, con dudas: Mismo detenido."));
     await button("No es de este caso: Condenan al autor").click();
     await button("Volver a unir").click();
-    await page.getByText("1 caso parecido").click();
     await button("Es el mismo caso").click();
     await shows(page.getByText(/ya son uno/));
     expect(requests.filter((r) => r.method === "POST")).toEqual([

@@ -24,6 +24,12 @@
   font-size: var(--text-sm);
 }
 
+.mentioned {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+}
+
 .quotes summary {
   width: fit-content;
   padding-block: var(--space-2);

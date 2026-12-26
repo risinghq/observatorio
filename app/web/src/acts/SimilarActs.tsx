@@ -4,6 +4,7 @@ import { useApi, type Act, type Shared } from "../api.ts";
 import { actTitle, formatWhen, plural, targetName } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import { placeName, PlacesContext } from "../places.ts";
 import { isAccused } from "./accusation.ts";
 import css from "./SimilarActs.module.css";
@@ -22,11 +23,7 @@ export function SimilarActs({
     `/acts/${act.id}/similar`,
   );
   return (
-    <section className={css.similar}>
-      <header>
-        <h2>Casos parecidos</h2>
-        <Source of="prensa" />
-      </header>
+    <Part title="Casos parecidos" aside={<Source of="prensa" />}>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -39,7 +36,7 @@ export function SimilarActs({
         </p>
       )}
       {!!data?.similar.length && (
-        <>
+        <div className={css.similar}>
           <p className={css.note}>
             Mismo delito y provincia, en fechas cercanas. Eso no prueba que sean
             de los mismos autores.
@@ -80,9 +77,9 @@ export function SimilarActs({
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
-    </section>
+    </Part>
   );
 }
 

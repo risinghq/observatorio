@@ -15,6 +15,7 @@ import {
 } from "../format.ts";
 import { Link } from "../Link.tsx";
 import { Source } from "../parts/Heading.tsx";
+import { Part } from "../parts/Part.tsx";
 import { placeName, PlacesContext } from "../places.ts";
 import { Accused } from "./Accused.tsx";
 import css from "./ActPage.module.css";
@@ -101,35 +102,30 @@ export function ActPage({ id }: { id: number }) {
           {joined && <output>Los dos casos ya son uno.</output>}
           <Separated acts={separated} onJoin={corrects ? join : undefined} />
         </header>
-        <section>
-          <h2>Qué tan seguro es</h2>
+        <Part title="Qué tan seguro es">
           <Facts facts={certainty(data)} />
-        </section>
-        <section className={css.attack}>
-          <h2>Víctimas y ataque</h2>
-          {facts.length ? (
-            <Facts facts={facts} />
-          ) : (
-            <p>Las noticias no dan más detalles.</p>
-          )}
-        </section>
-        <section>
-          <h2>A quién acusa la prensa</h2>
+        </Part>
+        <div className={css.attack}>
+          <Part title="Víctimas y ataque">
+            {facts.length ? (
+              <Facts facts={facts} />
+            ) : (
+              <p>Las noticias no dan más detalles.</p>
+            )}
+          </Part>
+        </div>
+        <Part title="A quién acusa la prensa">
           <Accused groups={act.groups} sources={sources} />
-        </section>
+        </Part>
       </div>
 
-      <section className={css.history}>
-        <header>
-          <h2>Qué se contó y cuándo</h2>
-          <Source of="prensa" />
-        </header>
+      <Part title="Qué se contó y cuándo" aside={<Source of="prensa" />}>
         <History
           steps={steps}
           sources={sources}
           onTakeOut={corrects && sources.length > 1 ? takeOut : undefined}
         />
-      </section>
+      </Part>
 
       {/* The key asks again once the case has other stories. */}
       <SimilarActs

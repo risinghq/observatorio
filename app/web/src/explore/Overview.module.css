@@ -17,6 +17,7 @@
   border-top: 2px solid var(--ink);
 }
 
-.figures > :first-child {
-  flex: 2.5 1 20rem;
+/* Two years of months fit in it without scrolling. */
+.figures > figure {
+  flex: 2.5 1 40rem;
 }

@@ -21,10 +21,13 @@ const NAMES_SHOWN = 2;
 export function CaseRow({
   act,
   within,
+  placed,
   moved,
 }: {
   act: Act;
   within?: string;
+  /** Says where it was. */
+  placed: boolean;
   moved: boolean;
 }) {
   const places = useContext(PlacesContext);
@@ -37,11 +40,13 @@ export function CaseRow({
         {news && act.dated !== 4 && <span>Ocurrió: {formatWhen(act)}</span>}
         {act.dated === 4 && <span>No dicen cuándo ocurrió</span>}
       </p>
-      <p className={css.place}>
-        {act.ubigeo
-          ? placeName(places, act.ubigeo, within)
-          : "Lugar no indicado"}
-      </p>
+      {placed && (
+        <p className={css.place}>
+          {act.ubigeo
+            ? placeName(places, act.ubigeo, within)
+            : "Lugar no indicado"}
+        </p>
+      )}
       <div className={css.what}>
         <h3>
           <button

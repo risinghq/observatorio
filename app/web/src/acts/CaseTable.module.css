@@ -4,6 +4,10 @@
   container-type: inline-size;
 }
 
+.unplaced {
+  --case-columns: 6.5rem minmax(0, 1fr) 7rem 12rem 4rem 5.5rem;
+}
+
 .names {
   display: none;
   grid-template-columns: var(--case-columns);

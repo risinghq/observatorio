@@ -58,6 +58,7 @@
 
 .pick {
   grid-area: 1 / 3;
+  justify-self: end;
 }
 
 .head {

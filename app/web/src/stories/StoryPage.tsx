@@ -1,6 +1,7 @@
 import { CaseTable } from "../acts/CaseTable.tsx";
 import { useApi, type Act, type Source } from "../api.ts";
 import { formatDay, plural } from "../format.ts";
+import { Part } from "../parts/Part.tsx";
 import css from "./StoryPage.module.css";
 
 type Told = {
@@ -40,31 +41,34 @@ export function StoryPage({ id }: { id: number }) {
         </p>
         {!text && (
           <p className="muted">
-            No guardamos el texto completo de esta noticia. Se lee en{" "}
-            {story.outlet}.
+            No guardamos el texto completo de esta noticia.
           </p>
         )}
       </header>
-      <section className={css.cases}>
-        <h2>
-          {acts.length
-            ? `Cuenta ${plural(acts.length, "caso", "casos")}`
-            : "No cuenta ningún caso"}
-        </h2>
-        {acts.length > 0 ? (
-          <CaseTable acts={acts} />
-        ) : (
-          <p>No se encontró en ella un delito con lugar y fecha.</p>
-        )}
-      </section>
+      <div className={css.cases}>
+        <Part
+          title={
+            acts.length
+              ? `Cuenta ${plural(acts.length, "caso", "casos")}`
+              : "No cuenta ningún caso"
+          }
+        >
+          {acts.length > 0 ? (
+            <CaseTable acts={acts} />
+          ) : (
+            <p>No se encontró en ella un delito con lugar y fecha.</p>
+          )}
+        </Part>
+      </div>
       {text && (
-        <section className={css.text}>
-          <h2>Texto de la noticia</h2>
-          {text.split(/\n+/).map((paragraph, i) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <p key={i}>{paragraph}</p>
-          ))}
-        </section>
+        <div className={css.text}>
+          <Part title="Texto de la noticia">
+            {text.split(/\n+/).map((paragraph, i) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <p key={i}>{paragraph}</p>
+            ))}
+          </Part>
+        </div>
       )}
     </article>
   );

@@ -14,19 +14,27 @@ export function CaseTable({
   /** Dates each row by the last arrest or sentence, not by the crime. */
   moved?: boolean;
 }) {
+  // A list of one district would repeat its name on every row.
+  const placed = !acts.every((act) => act.ubigeo && act.ubigeo === within);
   return (
-    <div className={css.table}>
+    <div className={placed ? css.table : `${css.table} ${css.unplaced}`}>
       {/* Each row names its own cells for whoever does not see the columns. */}
       <div className={css.names} aria-hidden="true">
         <span>{moved ? "Novedad" : "Fecha"}</span>
-        <span>Lugar</span>
+        {placed && <span>Lugar</span>}
         <span>Qué pasó</span>
         <span>Contra</span>
         <span>La prensa acusa a</span>
         <span>Noticias</span>
       </div>
       {acts.map((act) => (
-        <CaseRow key={act.id} act={act} within={within} moved={moved} />
+        <CaseRow
+          key={act.id}
+          act={act}
+          within={within}
+          placed={placed}
+          moved={moved}
+        />
       ))}
     </div>
   );

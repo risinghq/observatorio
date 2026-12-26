@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { ActSource } from "../api.ts";
-import { formatCount, formatDay } from "../format.ts";
+import { formatDay, plural } from "../format.ts";
 import { Link } from "../Link.tsx";
 import css from "./SourceList.module.css";
 
@@ -52,7 +52,7 @@ export function SourceList({
           className={`link ${css.more}`}
           onClick={() => setShown(shown + MORE)}
         >
-          Ver {formatCount(Math.min(left, MORE))} noticias más
+          Ver {plural(Math.min(left, MORE), "noticia", "noticias")} más
         </button>
       )}
     </>

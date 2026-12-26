@@ -38,7 +38,9 @@ export function Overview({
   return (
     <div className={css.overview}>
       <div className={css.figures}>
-        <Months counts={summary.months} query={query} onPick={onPeriod} />
+        {summary.months.length > 0 && (
+          <Months counts={summary.months} query={query} onPick={onPeriod} />
+        )}
         <Facet
           title={kind.title}
           rows={kind.counts

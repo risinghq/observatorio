@@ -23,7 +23,7 @@ export function attackFacts(act: Act, detail: ActDetail): Fact[] {
   const { threats, attackers, vehicle, victims, companies } = detail;
   const facts: [string, string | null][] = [
     ["Exigen", demandText(detail)],
-    ["Víctimas", victims.map(victimText).join("; ")],
+    ["Víctimas", tally(victims.map(victimText))],
     [
       "Contra",
       act.target && act.target !== "otro" ? targetName(act.target) : null,
@@ -94,6 +94,15 @@ function victimText(victim: ActDetail["victims"][number]): string {
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+/** "Persona muerta (10); Mujer herida" */
+function tally(texts: string[]): string {
+  const times = new Map<string, number>();
+  for (const text of texts) times.set(text, (times.get(text) ?? 0) + 1);
+  return [...times]
+    .map(([text, n]) => (n === 1 ? text : `${text} (${n})`))
+    .join("; ");
 }
 
 const hourText = ({ hour, shift }: ActDetail): string | null =>
