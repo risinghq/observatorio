@@ -12,6 +12,7 @@ import {
   firstDay,
   matchQuery,
   periodColumn,
+  placeCodes,
   STATE,
   withGroups,
   type ActQuery,
@@ -223,7 +224,8 @@ export function actRoutes(db: Database, pages: PageStore): Hono<AppEnv> {
       )[0]!.n;
     };
     // A chosen district is seen beside the others of its province.
-    const around = { place: q.place?.slice(0, 4) };
+    const provinces = placeCodes(q.place).map((code) => code.slice(0, 4));
+    const around = { place: provinces.join() };
     const tally = (filter: ActQuery) => ({
       total: total(filter),
       places: counts("ubigeo", { ...filter, ...around }),

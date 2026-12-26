@@ -53,6 +53,19 @@ type Filter = { where: string; args: SQLQueryBindings[] };
 export const idList = (ids = ""): number[] =>
   ids.split(",").map(Number).filter(Number.isSafeInteger).filter(Boolean);
 
+/**
+ * The INEI codes an address lists. Metropolitan Lima and Callao are one city in
+ * two departments: "1501,0701".
+ */
+export const placeCodes = (place = ""): string[] =>
+  place.split(",").filter((code) => /^(\d{2}){1,3}$/.test(code));
+
+/** Whether a district is in the place asked for. No place is the whole country. */
+export function within(ubigeo: string, place?: string): boolean {
+  const codes = placeCodes(place);
+  return !codes.length || codes.some((code) => ubigeo.startsWith(code));
+}
+
 /** Peru keeps UTC-5 all year. */
 const LIMA = 5 * 3_600_000;
 
@@ -161,8 +174,12 @@ export function actFilter(q: ActQuery): Filter {
       ...way,
     );
   if (q.state) add(`${STATE} = ?`, q.state);
-  if (q.place && /^\d+$/.test(q.place))
-    add("acts.ubigeo GLOB ?", `${q.place}*`);
+  const codes = placeCodes(q.place);
+  if (codes.length)
+    add(
+      `(${codes.map(() => "acts.ubigeo GLOB ?").join(" OR ")})`,
+      ...codes.map((code) => `${code}*`),
+    );
   const from = firstDay(q);
   const when = periodColumn(q);
   if (from) add(`${when} >= ?`, from);

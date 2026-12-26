@@ -1,6 +1,12 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
 
-import { ACCUSED, actFilter, dayAgo, type ActQuery } from "./acts-query.ts";
+import {
+  ACCUSED,
+  actFilter,
+  dayAgo,
+  within,
+  type ActQuery,
+} from "./acts-query.ts";
 
 const BASE = 180;
 const RECENT = 30;
@@ -65,10 +71,11 @@ export function nextPlaces(db: Database, asked: ActQuery): Next {
     areas: districts.map((acts) => [acts[0]!.ubigeo, acts.length]),
     unplaced: since.filter((r) => r.ubigeo.length < 6).length,
     districts: db
-      .query<{ n: number }, [string]>(
-        "SELECT count(*) n FROM places WHERE length(ubigeo) = 6 AND ubigeo GLOB ?",
+      .query<{ ubigeo: string }, []>(
+        "SELECT ubigeo FROM places WHERE length(ubigeo) = 6",
       )
-      .get(`${/^\d+$/.test(q.place ?? "") ? q.place : ""}*`)!.n,
+      .all()
+      .filter(({ ubigeo }) => within(ubigeo, q.place)).length,
     check: tried(placed),
   };
 }
