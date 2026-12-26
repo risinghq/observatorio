@@ -256,7 +256,12 @@ A new incident gets its place in the file once, within ten minutes:
    kidnapping and the killings in it, an attack and the arrest for it. When both
    acts have other stories too, and agree in place and days, a model compares
    those stories and joins the acts only when sure. `act_pairs` keeps the pairs
-   asked about. One is asked about again when its stories have doubled.
+   asked about. One is asked about again when its stories have doubled. When one
+   act has no other story, the model reads the story itself. These pairs are of
+   one place, as far as each names it, and at most 30 days apart, because an
+   arrest can come weeks after the attack. On 94 such pairs of one day, two
+   models agreed that 38 were one crime. Of 40 pairs in two places of one
+   department only 2 were, so those are not asked about.
 5. The same file then looks at acts that no story ties, of one district and at
    most two days apart. Two outlets can tell one attack so unlike that step 3
    misses it: one has the driver hurt, the other dead. It covers killings, armed
@@ -283,9 +288,9 @@ A new incident gets its place in the file once, within ten minutes:
 
 Steps 4 to 8 ask about eight pairs in one call, and the model can give one pair
 the answer of another. So each sure match is asked about again, alone, before it
-joins. A sure "different" there keeps the acts apart, and in steps 6 to 8 a
-doubt does too. The Codex account that checks the dates answers steps 7 and 8
-when there is one.
+joins. A sure "different" there keeps the acts apart. In steps 6 to 8, and for
+an act with no other story, a doubt does too. The Codex account that checks the
+dates answers steps 7 and 8 when there is one.
 
 `act_members` keeps how each story came to its act (`how`), the reason the model
 gave (`why`) and whether it was sure (`sure`). The case shows them beside the

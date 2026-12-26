@@ -255,7 +255,13 @@ export function describeCrime(all: Telling[]) {
       .find((found) => found.length) ?? [];
   const finest = Math.max(0, ...places.map((p) => p.length));
   const crimes = all.map((i) => i.crime);
-  const named = crimes.filter((c) => !UNEXPLAINED.includes(c));
+  // On a tie, the crime comes before the arms or drugs its arrest turned up.
+  const [finds, crimesProper] = [true, false].map((found) =>
+    crimes.filter(
+      (c) => !UNEXPLAINED.includes(c) && FOUND_BY_POLICE.includes(c) === found,
+    ),
+  ) as [string[], string[]];
+  const named = [...crimesProper, ...finds];
   const targets = all.flatMap((i) => i.target ?? []);
   const lines = targets.filter((t) => t !== "otro" && t !== "particular");
   const happened = all.flatMap((i) => crimeTime(i) ?? []);

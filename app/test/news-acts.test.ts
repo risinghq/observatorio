@@ -19,6 +19,7 @@ import { cleanReasons } from "../src/news/reasons.ts";
 import { CrimeMatcher, type Verdict } from "../src/news/same-crime.ts";
 import {
   ATTACKS_NEAR,
+  LONE,
   MASSACRES,
   NEAR,
   PairMatcher,
@@ -588,6 +589,65 @@ test("a crime takes its motive from the one story that gives it", async () => {
     crime: "extorsion",
     stories: 4,
   });
+});
+
+test("a story's halves are one case when the model, reading it, is sure twice", async () => {
+  const { news, app, get } = site();
+  const day = "2026-08-10";
+  // Each story tells a raid as two cases: the arms found, and why it came.
+  const halves = [
+    [20, 5, "trafico_armas", day],
+    [21, 5, "extorsion", day],
+    [22, 6, "trafico_armas", "2026-09-20"],
+    [23, 6, "extorsion", "2026-06-01"],
+  ] as const;
+  for (const story of [5, 6]) {
+    addStory(news, story, day, { crime: "otro", summary: `Nota ${story}.` });
+    news.exec(`DELETE FROM incidents WHERE article_id = ${story}`);
+    news.exec(
+      `UPDATE articles SET text = 'Cayó la banda ${story}.' WHERE id = ${story}`,
+    );
+  }
+  for (const [id, story, crime, date] of halves)
+    news.exec(`INSERT INTO incidents SELECT ${id}, ${story}, '${crime}', 'captura',
+      '${date}', department, province, district, 'Caso ${id}.', method, weapon,
+      target, spot, '{}', happened, evidence, news FROM incidents WHERE id = 1`);
+  buildActs(news, PLACES);
+
+  const asked: Pair[] = [];
+  let doubts = true;
+  const matcher = new PairMatcher(news, LONE, async (pairs) => {
+    asked.push(...pairs);
+    const alone = asked.length > pairs.length;
+    return pairs.map(({ id }) => ({
+      id,
+      por_que: "",
+      mismo: true,
+      seguro: !(alone && doubts),
+    }));
+  });
+  // The raid of story 6 and a crime of two months before are not asked about.
+  expect(await matcher.round()).toBe(1);
+  expect(asked[0]!.nota).toContain("Cayó la banda 5.");
+  expect((await get("/acts/6")).act).toMatchObject({ id: 6 });
+  expect(await matcher.round()).toBe(0);
+
+  doubts = false;
+  news.exec("DELETE FROM act_pairs");
+  expect(await matcher.round()).toBe(1);
+  expect((await get("/acts/6")).act).toMatchObject({
+    id: 5,
+    crime: "extorsion",
+    stories: 1,
+  });
+
+  const parted = await app.request("/api/v1/acts/5/take-out", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ incidents: [21] }),
+  });
+  expect(parted.status).toBe(200);
+  expect(await matcher.round()).toBe(0);
 });
 
 test("two tellings of one day are one step, and give the day a later story omits", async () => {
