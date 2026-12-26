@@ -876,6 +876,89 @@ compared with the same change in places without it, and with other dates.
   themselves: a fall in reports as large appears in 2 to 16 % of other dates,
   and one in homicides in 6 %. Robbery reports did not change.
 
+### What came before a killing
+
+On 2026-12-26 Haiku read up to two stories of each of the 2,273 killings since
+2025, and answered whether they tell an earlier threat, attack, police report or
+protection order:
+
+| Killings                  | Cases | An earlier warning told |
+| ------------------------- | ----- | ----------------------- |
+| All                       | 2,273 | 13 %                    |
+| Extortion                 | 236   | 47 %                    |
+| Women, by a partner or ex | 209   | 31 %                    |
+| Gangs                     | 256   | 10 %                    |
+| Robbery                   | 138   | 2 %                     |
+
+- **Extortion:** 49 % in 2025 and 44 % in 2026. The victim had been attacked
+  before in 8 %, and had gone to the police in 5 %.
+- **Women killed by a partner or ex:** 25 % had been attacked before, 14 % had
+  gone to the police and 6 % had asked for or held a protection order.
+- **The time left is not known.** The day of the last extortion warning is told
+  in only 14 cases.
+
+A story that tells no warning counts as none, so the true shares may be higher.
+They say how many killings had a warning, not how many warnings end in one.
+
+### By department
+
+Police reports in the year to November 2026 and registered homicides of 2025,
+per 100,000 people:
+
+| Department    | Extortion | A year before | Homicides |
+| ------------- | --------- | ------------- | --------- |
+| Tumbes        | 330       | 220           | 28.9      |
+| La Libertad   | 160       | 206           | 11.0      |
+| Lima          | 88        | 112           | 7.4       |
+| Madre de Dios | 77        | 53            | 33.5      |
+| Callao        | 65        | 76            | 15.5      |
+| Piura         | 57        | 133           | 7.2       |
+
+- **Few districts hold most of it.** In most departments, half of the extortion
+  reports fall in one to three districts. In Lima, in 9 of 171.
+- **Each department has its own crime in the press.** Extortion leads in La
+  Libertad and Lima, illegal mining in Madre de Dios (48 % of its cases) and
+  Amazonas (30 %), and drugs weigh most in Ayacucho, Moquegua and Huánuco (about
+  24 %).
+- **The victims of extortion attacks differ too.** Transport is the target of 60
+  % in Callao and 53 % in Lima. Shops lead in Tumbes, Ica, Arequipa, Áncash,
+  Piura and Lambayeque.
+- **Explosives** appear in 75 % of the extortion attacks of Tumbes, 64 % in La
+  Libertad, 27 % in Lima and 14 % in Callao.
+
+Groups stay at home. Of the 74 with 8 or more placed cases, the median one has
+90 % in a single department. Of the 45 with 10 or more placed by district, 28
+keep to fewer districts than chance gives, and half of a group's cases fall in
+about three. Away from home, 15 % of the cases are attacks, against 26 % at
+home. The size of a group cannot be estimated: arrests give a floor, and one
+operation may name several groups.
+
+### Where these findings hold
+
+The main ones were counted again without the five largest outlets, by region and
+by year, on 3,118 dated attacks:
+
+| Finding                                     | Years apart | Without the five | Outside Lima and Callao |
+| ------------------------------------------- | ----------- | ---------------- | ----------------------- |
+| A company is hit again in 5 to 14 days      | holds       | holds            | not shown: 100 attacks  |
+| Attacks on transport peak from 20 to 24     | holds       | holds: 38 %      | holds: 35 %             |
+| Attacks on shops peak from 0 to 6           | holds       | holds: 50 %      | holds: 48 %             |
+| 20 districts hold much of next month's ones | 56 and 46 % | 56 %             | 45 %, against 88 %      |
+
+**A model adds nothing to counting.** Each week, lists of the companies
+likeliest to be attacked were made from all the signs together and from each
+one. Of 95 attacks, a list of 20 names holds 30 by a logistic model, 29 by trees
+and 31 by the number of past attacks or of past threats. Lists are therefore
+ordered by who was attacked or threatened before.
+
+### How the press tells an attack
+
+Of 6,584 dated attacks, the first story comes the same day for 34 %, the next
+day for 36 %, within a week for 25 % and later for 4 %. One day is enough for 85
+% of those in Callao and 78 % in Lima and La Libertad, but for about half in Ica
+and Arequipa. One outlet alone tells 58 % of the cases. One story in ten nearly
+repeats the text of another outlet.
+
 ### What these counts miss
 
 The press seldom says an attack was ordered from a prison: at most 224 of 11,716
