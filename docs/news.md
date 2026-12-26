@@ -697,26 +697,28 @@ transport companies: does the area stay at risk, and what does the story tell of
 the victim's past?
 
 **The area does not stay at risk.** Pairs of violent attacks in one district,
-against 1,000 shuffles of the dates, after 23 attacks stored twice were removed:
+against 1,000 shuffles of the dates, after the reader joined the attacks stored
+twice:
 
 | Target, and days apart  | Pairs | By chance |
 | ----------------------- | ----- | --------- |
-| Shops, 5 to 14          | 187   | 179       |
-| Schools, 5 to 14        | 15    | 10        |
-| Building sites, 5 to 14 | 12    | 13        |
-| Building sites, 2 to 4  | 11    | 3         |
+| Shops, 5 to 14          | 196   | 190       |
+| Schools, 5 to 14        | 19    | 12        |
+| Building sites, 5 to 14 | 13    | 14        |
+| Building sites, 2 to 4  | 12    | 3         |
 
-Building sites two to four days apart stand out in both years. That rests on 11
-pairs, so it is a lead.
+The excess in schools is one wave: 15 of the 19 pairs are attacks in Comas in
+February and March 2025. Building sites two to four days apart stand out in both
+years. That rests on 12 pairs, so it is a lead.
 
-**The victim often had a warning.** Haiku read up to two stories of each of 765
+**The victim often had a warning.** Haiku read up to two stories of each of 777
 extortion attacks since 2025:
 
 | What the story tells of the victim       | Attacks    |
 | ---------------------------------------- | ---------- |
-| Threatened or attacked before            | 367 (48 %) |
-| Attacked before                          | 119 (16 %) |
-| Had gone to the police before the attack | 64 (8 %)   |
+| Threatened or attacked before            | 372 (48 %) |
+| Attacked before                          | 121 (16 %) |
+| Had gone to the police before the attack | 65 (8 %)   |
 
 The shares are almost the same in 2025 and in 2026. For the last two rows, the
 answers whose quote did not support them were removed. The first row keeps some
@@ -724,10 +726,10 @@ wrong ones: in 30 undated threats checked against their story, 25 clearly came
 before the attack. Stories that say nothing count as no, so the true shares may
 be higher. Where the story gives the time:
 
-| Time passed                             | Median    | Within 14 days | Within 30 days |
-| --------------------------------------- | --------- | -------------- | -------------- |
-| From the first threat to the attack, 82 | 17.5 days | 41 %           | 66 %           |
-| From the last attack to this one, 57    | 10 days   | 58 %           | 75 %           |
+| Time passed                             | Median  | Within 14 days | Within 30 days |
+| --------------------------------------- | ------- | -------------- | -------------- |
+| From the first threat to the attack, 85 | 19 days | 40 %           | 67 %           |
+| From the last attack to this one, 58    | 10 days | 60 %           | 78 %           |
 
 So a threat or a report is the moment to protect the victim. These counts give
 no risk: the press does not tell of the threatened victims who were never
