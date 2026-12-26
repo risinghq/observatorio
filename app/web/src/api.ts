@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { GroupRef } from "../../src/news/acts-query.ts";
 import type { AttackedCompanies } from "../../src/news/attacked-companies.ts";
+import type { AttackedDistricts } from "../../src/news/attacked-districts.ts";
 import type { BriefSource } from "../../src/news/brief.ts";
 import type { How } from "../../src/news/cases.ts";
 import type { ExtortionWays } from "../../src/news/extortion-ways.ts";
@@ -17,6 +18,7 @@ export type Count = [value: string, acts: number];
 
 export type {
   AttackedCompanies,
+  AttackedDistricts,
   ExtortionWays,
   GroupRef,
   GroupTrends,

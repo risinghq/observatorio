@@ -626,8 +626,9 @@ would raise the count. Some routes date from 2016 and 2017.
 
 **Attacks do not pass along a shared route.** Companies attacked within 7 days
 of each other share 13 % of their streets, and chance gives 11 to 14 %. Sharing
-a last stop shows no link either. A list of 20 companies by their own past
-attacks holds 38 % of the later ones. A list by shared streets holds 14 %.
+a last stop shows no link either. Among the companies with a known route, a list
+of 20 by their own past attacks holds 38 % of the later ones. A list by shared
+streets holds 14 %.
 
 These were tested the same day and do not hold either:
 
@@ -673,6 +674,34 @@ were chosen on 2025 and then counted on 2026. An even spread gives 17 %:
 North coast means La Libertad, Lambayeque, Piura and Tumbes. Only 1,491 attacks
 have an exact hour. Extortion attacks on transport, taken alone, and killings at
 shops have no clear hours: too few are timed.
+
+### Districts and hours to watch
+
+Each week of 2026 up to November, lists were made for Lima and Callao from the
+attacks on transport known until then, and set against the attacks of the
+following week. A district counts once a day:
+
+| List                                            | Attacks it holds | 95 % interval |
+| ----------------------------------------------- | ---------------- | ------------- |
+| 10 districts with most past attacks             | 60 % of 294      | 55 to 66 %    |
+| 10 most populated districts                     | 46 % of 294      | 40 to 51 %    |
+| Those 10 by past attacks, only from 19 to 23    | 30 % of 83       | 20 to 41 %    |
+| 20 companies by past attacks, recent ones first | 22 % of 156      | 15 to 29 %    |
+
+About 47 % of the people of Lima and Callao live in the 10 districts. With the
+hours, the list covers 3 % of all district-hours. The names hardly change from
+month to month, so it tells where to keep watch and not what is about to happen.
+`app/src/news/attacked-districts.ts` makes the list and `resumen` shows it.
+
+- **The company list is weak alone.** 83 of the 156 attacks hit a company never
+  named before.
+- **Smaller areas do not do better.** Thirty squares of 1 km by past attacks
+  hold 17 % of 111 attacks with a map point, and 5 % of those at a new place.
+- **Route ends do not improve a list.** Attacks concentrate near them, but there
+  are too many to watch. Thirty squares near the ends of companies already
+  attacked hold 3 %, and adding them to past attacks changes nothing clear.
+- **Shops gain little.** For them, 10 districts by past attacks hold 56 % of
+  210, against 50 % for the most populated, which is within chance.
 
 ### Suspects under 18
 

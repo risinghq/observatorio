@@ -10,11 +10,12 @@ import { placeName, PlacesContext } from "../places.ts";
 import { useRising } from "../rising/useRising.ts";
 import { GoContext, queryString, type Query } from "../router.ts";
 import css from "./SummaryPage.module.css";
+import { WatchDistricts } from "./WatchDistricts.tsx";
 import { WatchTimes } from "./WatchTimes.tsx";
 
-/** What fits on one printed page together with the districts. */
-const COMPANIES_SHOWN = 15;
-const DISTRICTS_SHOWN = 12;
+/** With both lists full, every section still fits on one printed page. */
+const COMPANIES_SHOWN = 8;
+const DISTRICTS_SHOWN = 10;
 
 /** One page to read or print: where extortion rises and which companies were hit. */
 export function SummaryPage({ query }: { query: Query }) {
@@ -64,7 +65,8 @@ export function SummaryPage({ query }: { query: Query }) {
         </header>
         <Districts place={place} />
         <Companies place={place} />
-        <WatchTimes place={place} />
+        {["", "07", "15"].includes(place.slice(0, 2)) && <WatchDistricts />}
+        <WatchTimes />
       </article>
     </div>
   );
