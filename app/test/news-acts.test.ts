@@ -1133,6 +1133,13 @@ test("a group shows whom it appears with, how, and who accuses it", async () => 
   tell(9, "2026-04-01", "Correo", [by(x), by(y, "mencionado")]);
   tell(10, "2026-04-01", "RPP", [by(x, "autor")]);
   tell(11, "2026-06-01", "Policía Nacional", [by(x)]);
+  // Two outlets that print one text are one accuser.
+  tell(12, "2026-05-01", "Correo", [by(x)]);
+  tell(13, "2026-05-01", "RPP", [by(x)]);
+  const agency = Array.from({ length: 60 }, (_, n) => `palabra${n}`).join(" ");
+  news
+    .query("UPDATE articles SET text = text || ' ' || ? WHERE id IN (12, 13)")
+    .run(agency);
   buildActs(news, PLACES);
   const { groups } = await get("/groups");
   const [equis, ye] = [x, y].map(
@@ -1145,7 +1152,7 @@ test("a group shows whom it appears with, how, and who accuses it", async () => 
     ["rival", y, 1],
   ]);
   expect(backing).toEqual([
-    ["uno", 2],
+    ["uno", 3],
     ["oficial", 1],
     ["varios", 1],
   ]);
@@ -1153,7 +1160,7 @@ test("a group shows whom it appears with, how, and who accuses it", async () => 
     (await get(`/acts?group=${equis}&${filter}`)).acts.map((a: any) => a.id);
   expect(await acts(`with=rival-${ye}`)).toEqual([7]);
   expect(await acts("backing=varios")).toEqual([9]);
-  expect(await acts("backing=uno")).toEqual([7, 5]);
+  expect(await acts("backing=uno")).toEqual([12, 7, 5]);
 
   // Los Ye is accused in one act, and only named or attacked in the others.
   const { total } = await get(`/acts/summary?group=${ye}&accused=1`);

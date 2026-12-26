@@ -115,6 +115,30 @@ An analyst downloads one page from its story, or a ZIP from Descargar: the Excel
 file and up to 5,000 pages, which its sheet "Noticias" links. A page opens
 offline with its text, but its images and styles stay on the outlet's site.
 
+## Facebook posts
+
+Some local outlets publish only on Facebook. `scripts/import-posts.ts` stores
+their posts as stories, from a folder that holds `PAGE/POST/post.json`:
+
+```sh
+cd app
+bun scripts/import-posts.ts --db ~/.local/share/observatorio/news.db \
+  --pages ~/.local/share/observatorio/pages.db \
+  --posts ~/.local/share/observatorio/posts
+```
+
+- The outlet is the page's name with "(Facebook)", and the title is the first
+  line with words.
+- The text is the post's, then that of the post it passes on, then the captions
+  of its videos.
+- `post.json` is kept as the story's original page. The images and videos stay
+  in the folder, beside it. The weekly backup does not copy them.
+- A post with under 80 characters in all is not a story. It stays in the folder.
+
+A second run adds only the new posts. The collector never asks Facebook for
+anything. The posts and their media are for the analysts: keep them out of this
+repository.
+
 ## What a story's status means
 
 | Status    | Meaning                                                  |
@@ -302,7 +326,7 @@ in the method. It is null when the press names no arm.
 `act_groups` holds the role of each group in an act and its `backing`, who gives
 it that role: `oficial` when a state body does in its own news, `varios` for two
 or more outlets, `uno` for one. Outlets that name the group in a weaker role do
-not count.
+not count, and outlets that print the same text count as one.
 
 `group=ID` keeps every act that names the group, as its victim or its rival too.
 Adding `accused=1` keeps only those the press blames it for.

@@ -3,6 +3,7 @@ import type { Database } from "bun:sqlite";
 import type { Backing } from "./acts-query.ts";
 import { mostUsed } from "./crime.ts";
 import { calledGroup, groupKey, namesWithin } from "./group-names.ts";
+import { toldApart } from "./same-text.ts";
 import { OFFICIAL } from "./sources.ts";
 
 const SCHEMA = `
@@ -153,7 +154,13 @@ function relateNames(db: Database) {
       for (const member of members) add.run(head.id, member);
 }
 
-type Link = { act: number; group: number; role: string; outlet: string };
+type Link = {
+  act: number;
+  group: number;
+  role: string;
+  outlet: string;
+  article: number;
+};
 
 /** Links the acts to the groups their stories name: all of them, or some. */
 export function linkGroups(db: Database, acts?: number[]) {
@@ -169,7 +176,7 @@ export function linkGroups(db: Database, acts?: number[]) {
   );
   const links = db
     .query<Omit<Link, "group"> & { name: string }, [string | null]>(
-      `SELECT act_id act, name, role, outlet FROM act_members
+      `SELECT act_id act, name, role, outlet, article_id article FROM act_members
        JOIN incident_groups USING (incident_id) JOIN incidents ON incidents.id = incident_id
        JOIN articles ON articles.id = article_id WHERE act_id IS NOT NULL AND ${some}`,
     )
@@ -181,11 +188,15 @@ export function linkGroups(db: Database, acts?: number[]) {
   const add = db.query(
     "INSERT INTO act_groups (act_id, group_id, role, backing) VALUES (?, ?, ?, ?)",
   );
+  // The texts are compared before the transaction, which holds the lock.
+  const settled = [
+    ...Map.groupBy(links, (l) => `${l.act} ${l.group}`).values(),
+  ].map(
+    (said) => [said[0]!.act, said[0]!.group, ...settleRole(db, said)] as const,
+  );
   db.transaction(() => {
     db.query(`DELETE FROM act_groups WHERE ${some}`).run(only);
-    const pairs = Map.groupBy(links, (l) => `${l.act} ${l.group}`);
-    for (const said of pairs.values())
-      add.run(said[0]!.act, said[0]!.group, ...settleRole(said));
+    for (const row of settled) add.run(...row);
     relateNames(db);
   }).immediate();
 }
@@ -193,13 +204,14 @@ export function linkGroups(db: Database, acts?: number[]) {
 const accuses = (role: string) => role === "autor" || role === "presunto_autor";
 
 /** The strongest role the stories give a group in an act, and who gives it. */
-function settleRole(said: Link[]): [role: string, backing: Backing] {
+function settleRole(
+  db: Database,
+  said: Link[],
+): [role: string, backing: Backing] {
   const role = ROLE_RANK.find((r) => said.some((l) => l.role === r))!;
-  const outlets = new Set(
-    said
-      .filter((l) => l.role === role || (accuses(role) && accuses(l.role)))
-      .map((l) => l.outlet),
+  const givers = said.filter(
+    (l) => l.role === role || (accuses(role) && accuses(l.role)),
   );
-  if ([...outlets].some((o) => OFFICIAL.has(o))) return [role, "oficial"];
-  return [role, outlets.size > 1 ? "varios" : "uno"];
+  if (givers.some((l) => OFFICIAL.has(l.outlet))) return [role, "oficial"];
+  return [role, toldApart(db, givers) ? "varios" : "uno"];
 }
