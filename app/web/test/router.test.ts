@@ -5,7 +5,8 @@ import { parsePlace, placeUrl, type Place } from "../src/router.ts";
 describe("router", () => {
   test("every place survives a trip through its URL", () => {
     const places: Place[] = [
-      { page: "inicio" },
+      { page: "hoy" },
+      { page: "seguimiento", query: { place: "1501,0701" } },
       { page: "explorar" },
       { page: "explorar", query: { place: "1301", from: "2026-01-01" } },
       { page: "explorar", query: { q: "La Nueva Jauría", ver: "noticias" } },
@@ -38,10 +39,18 @@ describe("router", () => {
       page: "explorar",
       query: { q: "cupos", ver: "noticias" },
     });
+    expect(parsePlace("/empresas", "?place=13")).toEqual({
+      page: "seguimiento",
+      query: { place: "13" },
+    });
+    expect(parsePlace("/resumen", "?place=13")).toEqual({
+      page: "hoy",
+      query: { place: "13" },
+    });
   });
 
   test("a path the app does not know opens the main screen", () => {
     for (const path of ["/red", "/hechos/abc", "/hechos/0", "/noticias"])
-      expect(parsePlace(path, "")).toEqual({ page: "inicio" });
+      expect(parsePlace(path, "")).toEqual({ page: "hoy" });
   });
 });

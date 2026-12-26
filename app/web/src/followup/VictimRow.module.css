@@ -1,0 +1,97 @@
+.victim {
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.victim > summary {
+  display: grid;
+  grid-template-columns: var(--victim-columns);
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: var(--control);
+  padding-block: var(--space-2);
+  list-style: none;
+  cursor: pointer;
+}
+
+.victim > summary::-webkit-details-marker {
+  display: none;
+}
+
+.victim > summary:hover,
+.victim[open] {
+  background: var(--surface-chosen);
+}
+
+.name {
+  font-weight: 650;
+}
+
+.place {
+  color: var(--ink-2);
+}
+
+.until {
+  display: grid;
+  line-height: 1.3;
+}
+
+.until span {
+  color: var(--ink-2);
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.detail dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.detail dt {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.detail dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
+}
+
+.links a {
+  padding-block: var(--space-2);
+}
+
+@media screen and (max-width: 60rem) {
+  .victim > summary {
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    padding-block: var(--space-3) var(--space-2);
+  }
+
+  .until {
+    grid-area: 1 / 2 / span 2 / 3;
+    text-align: end;
+  }
+
+  .line {
+    grid-column: 1 / -1;
+  }
+}
+
+@media print {
+  .victim {
+    break-inside: avoid;
+  }
+}

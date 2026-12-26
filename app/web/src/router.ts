@@ -1,15 +1,16 @@
 import { createContext, useCallback, useEffect, useState } from "react";
 
+import { rememberedArea } from "./area.ts";
+
 // Every screen, with its filters, has a URL: a link in a report or a chat opens
 // the same view, and the browser's back button steps back through it.
 
 const SCREENS = [
-  "inicio",
+  "hoy",
+  "seguimiento",
   "explorar",
   "informe",
-  "resumen",
   "grupos",
-  "empresas",
   "alzas",
   "donde",
   "victimas",
@@ -18,10 +19,16 @@ const SCREENS = [
   "usuarios",
 ] as const;
 /**
- * "inicio" is what is new and "explorar" the lists. "hechos" and "noticias"
- * are one act or story.
+ * "hoy" is what is new and "explorar" the lists. "hechos" and "noticias" are
+ * one act or story.
  */
 export type Page = (typeof SCREENS)[number] | "hechos" | "noticias";
+
+/** What took the place of a page that is gone. */
+const RENAMED: Record<string, Page | undefined> = {
+  empresas: "seguimiento",
+  resumen: "hoy",
+};
 
 export type Query = Record<string, string>;
 export type Place = { page: Page; id?: number; query?: Query };
@@ -29,22 +36,26 @@ export type Place = { page: Page; id?: number; query?: Query };
 export type Go = (place: Place) => void;
 
 /**
- * The place an address names. Groups, acts and the search had pages of their
- * own once, and the lists were at "/". A saved link to one opens the same
- * filters in the lists.
+ * The place an address names. A saved link to a page that is gone opens the
+ * one that took its place, with the same filters.
  */
 export function parsePlace(pathname: string, search: string): Place {
   const [name, last] = pathname.split("/").filter(Boolean);
   const id = last && /^[1-9]\d*$/.test(last) ? Number(last) : undefined;
   if (id && (name === "hechos" || name === "noticias"))
     return { page: name, id };
+
   const query: Query = Object.fromEntries(new URLSearchParams(search));
   if (id && name === "grupos")
     return { page: "explorar", query: { ...query, group: String(id) } };
   if (name === "buscar" && query.q) query.ver = "noticias";
-  const page = SCREENS.find((s) => s === name) ?? "inicio";
-  if (!Object.keys(query).length) return { page };
-  return { page: page === "inicio" ? "explorar" : page, query };
+
+  const filtered = Object.keys(query).length > 0;
+  const page =
+    RENAMED[name ?? ""] ??
+    SCREENS.find((s) => s === name) ??
+    (filtered ? "explorar" : "hoy");
+  return filtered ? { page, query } : { page };
 }
 
 /** The filters with some changed. What speaks of a group goes when it does. */
@@ -64,11 +75,15 @@ export function queryString(query: Record<string, string | undefined>): string {
 
 export function placeUrl({ page, id, query = {} }: Place): string {
   if (id) return `/${page}/${id}`;
-  return (page === "inicio" ? "/" : `/${page}`) + queryString(query);
+  return `/${page}${queryString(query)}`;
 }
 
+/** The bare address opens each reader's own area. */
 function current(): Place {
-  return parsePlace(window.location.pathname, window.location.search);
+  const { pathname, search } = window.location;
+  if (pathname === "/" && !search)
+    return { page: "hoy", query: { place: rememberedArea() } };
+  return parsePlace(pathname, search);
 }
 
 /** The place in the address bar, and `go` to change it. */

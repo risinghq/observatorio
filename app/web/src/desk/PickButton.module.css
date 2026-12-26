@@ -14,3 +14,9 @@
   color: var(--accent);
   font-weight: 600;
 }
+
+@media (pointer: coarse) {
+  .pick {
+    min-height: var(--control);
+  }
+}

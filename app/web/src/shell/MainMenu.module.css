@@ -1,0 +1,9 @@
+.theme {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-block: 1px solid var(--line);
+  margin-block: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}

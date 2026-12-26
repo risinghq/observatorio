@@ -1,0 +1,39 @@
+.ranked {
+  counter-reset: rank;
+}
+
+.ranked li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.ranked li::before {
+  counter-increment: rank;
+  content: counter(rank);
+  color: var(--ink-2);
+}
+
+.ranked a {
+  padding-block: var(--space-2);
+}
+
+.note {
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+@media screen and (max-width: 60rem) {
+  .ranked a {
+    padding-block: var(--space-3);
+  }
+}
+
+@media print {
+  .ranked a {
+    padding-block: 0;
+  }
+}

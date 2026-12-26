@@ -1,0 +1,103 @@
+.axis,
+.line {
+  position: relative;
+  min-width: 0;
+}
+
+.axis {
+  height: 1.75rem;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.axis span,
+.axis b {
+  position: absolute;
+  bottom: var(--space-1);
+  white-space: nowrap;
+}
+
+.axis b {
+  padding-inline: var(--space-1);
+  background: var(--today);
+  color: var(--on-today);
+  line-height: 1.35;
+}
+
+.line {
+  height: 1.5rem;
+}
+
+.week,
+.now {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.now {
+  width: 2px;
+  background: var(--today);
+}
+
+.care {
+  position: absolute;
+  inset-block: 0.25rem;
+  border: 1px solid var(--care-line);
+  background: var(--care);
+}
+
+.care[data-state="pronto"] {
+  border-style: dashed;
+  border-width: 2px;
+  background: none;
+}
+
+.care[data-state="despues"] {
+  border-color: var(--line-strong);
+  background: none;
+}
+
+.hit {
+  position: absolute;
+  inset-block-start: 0.375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+
+.hit[data-threat] {
+  background: none;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.key i {
+  position: static;
+}
+
+.key .care {
+  width: 1.75rem;
+  height: 0.75rem;
+}
+
+/* A sheet is too narrow for the date of every week. */
+@media print {
+  .axis span:nth-child(2) {
+    display: none;
+  }
+}

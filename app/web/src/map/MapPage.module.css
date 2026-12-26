@@ -84,7 +84,7 @@
 
 .spark polyline {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--police);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
@@ -121,7 +121,7 @@
 .bar i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--police);
 }
 
 .shifts li > span:last-child {

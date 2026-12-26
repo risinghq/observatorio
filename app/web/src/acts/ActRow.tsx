@@ -52,7 +52,9 @@ export function ActRow({
       </div>
       <p className={css.summary}>{act.summary}</p>
       {children}
-      <GroupList groups={act.groups} />
+      <div className={css.groups}>
+        <GroupList groups={act.groups} />
+      </div>
       {open && (
         <>
           <ActDetails act={act} />

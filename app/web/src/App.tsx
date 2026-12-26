@@ -2,21 +2,20 @@ import { lazy, Suspense, useMemo } from "react";
 
 import { ActPage } from "./acts/ActPage.tsx";
 import { hasRole, useApi } from "./api.ts";
+import { areaOf, rememberArea, rememberedArea } from "./area.ts";
 import { MeContext } from "./auth/me.ts";
 import type { Session, User } from "./auth/session.ts";
 import { Users } from "./auth/Users.tsx";
 import { Brief } from "./brief/Brief.tsx";
-import { CompaniesPage } from "./companies/CompaniesPage.tsx";
 import { CoveragePage } from "./coverage/CoveragePage.tsx";
 import { DeskContext, useDesk } from "./desk/desk.ts";
-import { News } from "./desk/News.tsx";
 import { Explore } from "./explore/Explore.tsx";
+import { FollowUpPage } from "./followup/FollowUpPage.tsx";
 import { GroupsPage } from "./groups/GroupsPage.tsx";
-import { Link } from "./Link.tsx";
-import { Menu } from "./Menu.tsx";
 import { NextPage } from "./next/NextPage.tsx";
 import { PatternsPage } from "./patterns/PatternsPage.tsx";
 import { PlacesContext } from "./places.ts";
+import { RisingPage } from "./rising/RisingPage.tsx";
 import {
   GoContext,
   queryString,
@@ -24,11 +23,14 @@ import {
   withFilters,
   type Place,
 } from "./router.ts";
-import { RisingPage } from "./rising/RisingPage.tsx";
 import { Search } from "./search/Search.tsx";
+import { AreaPicker } from "./shell/AreaPicker.tsx";
+import { MainMenu } from "./shell/MainMenu.tsx";
+import { ReportButton } from "./shell/ReportButton.tsx";
+import { Sections } from "./shell/Sections.tsx";
 import { StoryPage } from "./stories/StoryPage.tsx";
-import { SummaryPage } from "./summary/SummaryPage.tsx";
-import { TopBar } from "./TopBar.tsx";
+import { TodayPage } from "./today/TodayPage.tsx";
+import { BarActions, TopBar } from "./TopBar.tsx";
 
 const MapPage = lazy(() => import("./map/MapPage.tsx"));
 
@@ -45,7 +47,10 @@ export function App({
   // Without a login there is one user, so nobody to manage.
   const manages = session.login && hasRole(me, "admin");
   const place: Place =
-    asked.page === "usuarios" && !manages ? { page: "inicio" } : asked;
+    asked.page === "usuarios" && !manages
+      ? { page: "hoy", query: { place: rememberedArea() } }
+      : asked;
+  const area = areaOf(place) ?? rememberedArea();
 
   const { data } = useApi<{ places: { ubigeo: string; name: string }[] }>(
     "/places",
@@ -55,12 +60,22 @@ export function App({
     [data],
   );
 
+  const moveTo = (code: string) => {
+    rememberArea(code);
+    go(
+      areaOf(place) === null
+        ? { page: "hoy", query: { place: code } }
+        : { page: place.page, query: { ...place.query, place: code } },
+    );
+  };
+
   return (
     <GoContext value={go}>
       <PlacesContext value={places}>
-        <TopBar
-          home
-          search={
+        <TopBar home={area}>
+          <Sections page={place.page} area={area} />
+          <AreaPicker area={area} onPick={moveTo} />
+          <BarActions>
             <Search
               // On the lists a choice joins the filters in force.
               onPick={(sets) =>
@@ -73,64 +88,13 @@ export function App({
                 })
               }
             />
-          }
-        >
-          {desk.picks.length > 0 && (
-            <Link
-              to={{ page: "informe", query: { hechos: desk.picks.join() } }}
-            >
-              Informe ({desk.picks.length})
-            </Link>
-          )}
-          <Menu label="Menú">
-            {(close) => (
-              <>
-                <Link to={{ page: "inicio" }} onFollow={close}>
-                  Novedades
-                </Link>
-                <Link to={{ page: "explorar" }} onFollow={close}>
-                  Todos los hechos
-                </Link>
-                <Link to={{ page: "resumen" }} onFollow={close}>
-                  Resumen semanal de extorsión
-                </Link>
-                <Link to={{ page: "grupos" }} onFollow={close}>
-                  Grupos nuevos y en crecimiento
-                </Link>
-                <Link to={{ page: "empresas" }} onFollow={close}>
-                  Empresas de transporte atacadas
-                </Link>
-                <Link
-                  to={{ page: "victimas", query: { days: "365" } }}
-                  onFollow={close}
-                >
-                  Víctimas y horas
-                </Link>
-                <Link to={{ page: "alzas" }} onFollow={close}>
-                  Distritos donde sube la extorsión
-                </Link>
-                <Link to={{ page: "donde" }} onFollow={close}>
-                  Dónde puede repetirse
-                </Link>
-                <Link to={{ page: "mapa" }} onFollow={close}>
-                  Denuncias oficiales
-                </Link>
-                <Link to={{ page: "cobertura" }} onFollow={close}>
-                  Cobertura de la prensa
-                </Link>
-                {manages && (
-                  <Link to={{ page: "usuarios" }} onFollow={close}>
-                    Usuarios
-                  </Link>
-                )}
-                {session.login && (
-                  <button type="button" onClick={logout}>
-                    Salir
-                  </button>
-                )}
-              </>
-            )}
-          </Menu>
+            <ReportButton picks={desk.picks} />
+            <MainMenu
+              area={area}
+              manages={manages}
+              logout={session.login ? logout : undefined}
+            />
+          </BarActions>
         </TopBar>
         <main>
           {desk.error && (
@@ -152,18 +116,16 @@ export function App({
 function Screen({ place, me }: { place: Place; me: User }) {
   const { page, id, query = {} } = place;
   switch (page) {
-    case "inicio":
-      return <News />;
+    case "hoy":
+      return <TodayPage place={query.place ?? ""} />;
+    case "seguimiento":
+      return <FollowUpPage query={query} />;
     case "explorar":
       return <Explore query={query} me={me} />;
     case "informe":
       return <Brief query={query} />;
-    case "resumen":
-      return <SummaryPage query={query} />;
     case "grupos":
       return <GroupsPage query={query} />;
-    case "empresas":
-      return <CompaniesPage query={query} />;
     case "alzas":
       return <RisingPage query={query} />;
     case "donde":

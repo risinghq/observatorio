@@ -25,7 +25,7 @@ export function Legend({
         const to = cuts[k];
         return (
           <li key={colour}>
-            <i style={{ background: colour }} />
+            <i style={{ background: `var(${colour})` }} />
             {to === undefined
               ? `${from} o más`
               : k === 0
@@ -36,12 +36,12 @@ export function Legend({
       })}
       {measure === "rate" && (
         <li>
-          <i style={{ background: FEW }} />
+          <i style={{ background: `var(${FEW})` }} />
           Menos de {MIN_REPORTS} denuncias
         </li>
       )}
       <li>
-        <i style={{ background: NONE }} />
+        <i style={{ background: `var(${NONE})` }} />
         Sin denuncias
       </li>
     </ul>

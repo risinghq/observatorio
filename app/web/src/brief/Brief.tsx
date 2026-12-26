@@ -7,6 +7,7 @@ import {
   type Status,
   type Summary,
 } from "../api.ts";
+import { rememberedArea } from "../area.ts";
 import { DeskContext } from "../desk/desk.ts";
 import { changesOf, comparable } from "../explore/changes.ts";
 import { plainTitle, titleParts } from "../explore/title.ts";
@@ -80,7 +81,7 @@ export function Brief({ query }: { query: Query }) {
     go(
       left.length
         ? { page: "informe", query: { hechos: left.join() } }
-        : { page: "inicio" },
+        : { page: "hoy", query: { place: rememberedArea() } },
     );
   };
 
@@ -88,10 +89,12 @@ export function Brief({ query }: { query: Query }) {
     <div className={css.page}>
       <div className={css.actions}>
         {hechos ? (
-          <Link to={{ page: "inicio" }}>Volver a Novedades</Link>
+          <Link to={{ page: "hoy", query: { place: rememberedArea() } }}>
+            Volver a Hoy
+          </Link>
         ) : (
           <Link to={{ page: "explorar", query: filters }}>
-            Volver a los hechos
+            Volver a los casos
           </Link>
         )}
         <button
@@ -115,7 +118,7 @@ export function Brief({ query }: { query: Query }) {
             className="link"
             onClick={() => {
               clearPicks();
-              go({ page: "inicio" });
+              go({ page: "hoy", query: { place: rememberedArea() } });
             }}
           >
             Empezar otro informe

@@ -187,13 +187,19 @@ export function breaks(values: number[], classes = 5): number[] {
   return cuts;
 }
 
-/** Light to dark, for the classes between `breaks`. */
-export const RAMP = ["#fde8c8", "#fdbb84", "#fc8d59", "#e34a33", "#b30000"];
-export const NONE = "#f2f2ef";
+/** Colour tokens from few to many, for the classes between `breaks`. */
+export const RAMP = [
+  "--ramp-1",
+  "--ramp-2",
+  "--ramp-3",
+  "--ramp-4",
+  "--ramp-5",
+];
+export const NONE = "--ramp-none";
 /** A district whose rate stays out for having few reports. */
-export const FEW = "#d4d4d0";
+export const FEW = "--ramp-few";
 
-/** Zero has its own colour; the darkest class is always in use. */
+/** Zero has its own colour; the strongest class is always in use. */
 export function rampColour(value: number, cuts: number[]): string {
   if (value === 0) return NONE;
   const k = cuts.filter((cut) => value >= cut).length;

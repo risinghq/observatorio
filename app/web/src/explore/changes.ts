@@ -1,6 +1,6 @@
 import type { Count, Summary } from "../api.ts";
 import { crimeName } from "../format.ts";
-import { areaCounts, areaName, type Places } from "../places.ts";
+import { areaCounts, areaName, isDistrict, type Places } from "../places.ts";
 import type { Query } from "../router.ts";
 
 const SHOWN = 6;
@@ -55,7 +55,7 @@ export function changesOf(
     ...(query.crime
       ? []
       : pairs("crime", summary.crimes, before.crimes, crimeName)),
-    ...(place.length > 4
+    ...(isDistrict(place)
       ? []
       : pairs(
           "place",
