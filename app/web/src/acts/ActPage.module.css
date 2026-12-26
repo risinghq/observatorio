@@ -41,6 +41,10 @@
   gap: calc(2 * var(--space-6)) var(--space-8);
 }
 
+.across {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 60rem) {
   .known {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -53,18 +57,26 @@
 }
 
 @media print {
-  .page {
-    gap: var(--space-6);
-  }
-
+  /* A grid that crosses to the next sheet prints its rows over each other. */
+  .page,
   .known {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) var(--space-6);
+    display: block;
   }
 
-  .head,
-  .attack {
-    grid-column: 1 / -1;
+  .page > * + *,
+  .known > * + * {
+    margin-top: var(--space-6);
+  }
+
+  /* Hundreds of sources never fit on one sheet, so these start where they are. */
+  .page .long > * {
+    display: block;
+    break-inside: auto;
+  }
+
+  .long > * > :first-child {
+    margin-bottom: var(--space-2);
+    break-after: avoid;
   }
 
   .actions {

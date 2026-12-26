@@ -54,12 +54,13 @@ of fact. On a phone the same row stacks. Controls are `--control` high.
 
 Start a new screen from the one closest to it:
 
-| Screen kind             | Start from    |
-| ----------------------- | ------------- |
-| Several short answers   | `today`       |
-| People or places by day | `followup`    |
-| A map beside its answer | `place`       |
-| Cases                   | `acts/ActRow` |
+| Screen kind             | Start from       |
+| ----------------------- | ---------------- |
+| Several short answers   | `today`          |
+| People or places by day | `followup`       |
+| A map beside its answer | `place`          |
+| A long list of cases    | `acts/CaseTable` |
+| A few cases in a page   | `acts/ActRow`    |
 
 | Need                      | Use               | Instead of                |
 | ------------------------- | ----------------- | ------------------------- |

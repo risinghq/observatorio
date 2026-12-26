@@ -359,6 +359,8 @@ const ANSWERS: [RegExp, unknown][] = [
     /^\/acts\/summary\?from=2026-08-01/,
     { ...RISE, total: 11, before: { ...RISE.before, total: 4 } },
   ],
+  [/^\/acts\/summary\?group=1&accused=1$/, { ...SUMMARY, total: 9 }],
+  [/^\/acts\/summary\?group=1$/, { ...SUMMARY, total: 10 }],
   [/^\/acts\/summary/, SUMMARY],
   [
     /^\/acts\/5$/,
@@ -508,11 +510,27 @@ describe("web ui", () => {
 
     await button("Más filtros").click();
     await button(/^Los Pulpos/).click();
-    await shows(heading("9 casos que la prensa atribuye a Los Pulpos"));
+    await shows(heading("10 casos en que aparece Los Pulpos"));
     expect(query()).toEqual({ group: "1" });
-    await shows(page.getByText("En 1 más aparece sin ser el autor."));
+    await page
+      .getByRole("link", { name: "Ver la página de Los Pulpos" })
+      .click();
     await shows(page.getByText("También escrito: Pulpos de Trujillo."));
     expect(el.textContent).not.toContain("Corregir");
+  });
+
+  test("the cases a group is accused of are a filter that can be taken out", async () => {
+    open("/casos?group=1");
+    await button("Ver solo donde lo acusan").click();
+    await shows(heading("9 casos en que la prensa acusa a Los Pulpos"));
+    expect(query()).toEqual({ group: "1", accused: "1" });
+    expect(requests.map((r) => r.url)).toContain(
+      "/acts?group=1&accused=1&page=0",
+    );
+
+    await button("Quitar Solo donde lo acusan").click();
+    await shows(heading("10 casos en que aparece Los Pulpos"));
+    expect(query()).toEqual({ group: "1" });
   });
 
   test("the first screen tells what is new, until it is marked as seen", async () => {
@@ -852,7 +870,7 @@ describe("web ui", () => {
     await button(/^Los Pulpos/).click();
     await until(() => expect(query()).toEqual({ group: "1" }));
 
-    await button("Ver 1 caso").click();
+    await button("Ver 10 casos").click();
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
     await expect.element(button("Filtros")).toHaveFocus();
     await shows(button("Quitar Los Pulpos"));

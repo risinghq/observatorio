@@ -94,6 +94,8 @@
 
 @media print {
   .tools,
+  .results,
+  .figures:not([open]),
   .panel {
     display: none;
   }

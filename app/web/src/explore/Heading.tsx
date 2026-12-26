@@ -1,12 +1,12 @@
 import { useContext, type RefObject } from "react";
 
 import type { GroupInfo, Summary } from "../api.ts";
-import { plural } from "../format.ts";
+import { formatCount, plural } from "../format.ts";
+import { Link } from "../Link.tsx";
 import { Source } from "../parts/Heading.tsx";
 import { PlacesContext } from "../places.ts";
 import type { Query } from "../router.ts";
-import { Family } from "./Family.tsx";
-import { chosenGroup, everyDay, finding, periodText } from "./finding.ts";
+import { accusedOnly, everyDay, finding, periodText } from "./finding.ts";
 import css from "./Heading.module.css";
 import { Scope } from "./Scope.tsx";
 
@@ -18,7 +18,6 @@ export function Heading({
   summary,
   stories,
   change,
-  onEdit,
 }: {
   titleRef: RefObject<HTMLHeadingElement | null>;
   query: Query;
@@ -28,11 +27,10 @@ export function Heading({
   /** Whether the list is of stories, which say themselves how many they are. */
   stories: boolean;
   change: (values: Query) => void;
-  /** Absent when no group is chosen or the reader may not correct it. */
-  onEdit?: () => void;
 }) {
   const places = useContext(PlacesContext);
-  const named = summary && !query.family && chosenGroup(query, summary);
+  const accused =
+    summary?.groups.find((g) => g.id === info?.group.id)?.acts ?? 0;
   return (
     <header className={css.heading}>
       <h1 ref={titleRef} tabIndex={-1} aria-live="polite">
@@ -55,23 +53,43 @@ export function Heading({
           </button>
         )}
       </div>
-      {named && named.mentions > 0 && (
-        <p className={css.note}>
-          En {named.mentions} más aparece sin ser el autor.
-        </p>
-      )}
-      {info && <Family info={info} query={query} change={change} />}
-      {info && (info.spellings.length > 0 || onEdit) && (
-        <p className={css.note}>
-          {info.spellings.length > 0 &&
-            `También escrito: ${info.spellings.map((s) => s.name).join(", ")}. `}
-          {onEdit && (
-            <button type="button" className="link" onClick={onEdit}>
-              Corregir este grupo
-            </button>
+      {info && (
+        <div className={css.about}>
+          {summary && !accusedOnly(query) && !query.family && (
+            <Accusation
+              acts={accused}
+              total={summary.total}
+              onPick={() => change({ accused: "1" })}
+            />
           )}
-        </p>
+          <Link to={{ page: "grupos", id: info.group.id }}>
+            Ver la página de {info.group.name}
+          </Link>
+        </div>
       )}
     </header>
+  );
+}
+
+/** In how many cases of the list the press accuses the group. */
+function Accusation({
+  acts,
+  total,
+  onPick,
+}: {
+  acts: number;
+  total: number;
+  onPick: () => void;
+}) {
+  if (!total) return null;
+  if (!acts) return <p>La prensa no lo acusa en ninguno.</p>;
+  if (acts === total) return <p>La prensa lo acusa en todos.</p>;
+  return (
+    <p>
+      La prensa lo acusa en {formatCount(acts)}.{" "}
+      <button type="button" className="link" onClick={onPick}>
+        Ver solo donde lo acusan
+      </button>
+    </p>
   );
 }

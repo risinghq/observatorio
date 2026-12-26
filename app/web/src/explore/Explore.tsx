@@ -1,10 +1,8 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 
-import { hasRole, useApi, type GroupInfo, type Summary } from "../api.ts";
-import type { User } from "../auth/session.ts";
+import { useApi, type GroupInfo, type Summary } from "../api.ts";
 import { FollowButton } from "../desk/FollowButton.tsx";
 import { plural } from "../format.ts";
-import { GroupEdit } from "../groups/GroupEdit.tsx";
 import { Link } from "../Link.tsx";
 import { setRange } from "../period.ts";
 import { PlacesContext } from "../places.ts";
@@ -35,17 +33,16 @@ const RESULTS = [
  * The cases a search leaves. Every count is a filter and every filter is in the
  * address. The filters open beside the list, or over it on a phone.
  */
-export function Explore({ query, me }: { query: Query; me: User }) {
+export function Explore({ query }: { query: Query }) {
   const go = useContext(GoContext);
   const places = useContext(PlacesContext);
   const wide = useMedia("(min-width: 60rem)");
   const panel = useId();
   const [filtering, setFiltering] = useState(false);
   const [counting, setCounting] = useState(false);
-  const [editing, setEditing] = useState(false);
 
   const { ver, ...filters } = query;
-  const { data, error, loading, reload } = useApi<Summary>(
+  const { data, error, loading } = useApi<Summary>(
     `/acts/summary${queryString(filters)}`,
   );
   const info = useApi<GroupInfo>(
@@ -59,10 +56,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
   const change = (values: Query) =>
     go({ page: "casos", query: withFilters(query, values) });
   /** The news obey none of these, so the cases come to the front. */
-  const narrow = (values: Query) => {
-    setEditing(false);
-    change({ ver: "", ...values });
-  };
+  const narrow = (values: Query) => change({ ver: "", ...values });
   const clear = () => go({ page: "casos" });
 
   const period = periodText(shown);
@@ -106,24 +100,7 @@ export function Explore({ query, me }: { query: Query; me: User }) {
         summary={stories || loading ? null : data}
         stories={stories}
         change={change}
-        onEdit={
-          info.data && hasRole(me, "analyst")
-            ? () => setEditing(!editing)
-            : undefined
-        }
       />
-      {editing && info.data && (
-        <GroupEdit
-          key={info.data.group.id}
-          info={info.data}
-          onDone={(to) => {
-            if (to !== info.data?.group.id)
-              return narrow({ group: String(to) });
-            info.reload();
-            reload();
-          }}
-        />
-      )}
 
       <div className={css.controls}>
         <div className={css.tools}>
@@ -191,12 +168,14 @@ export function Explore({ query, me }: { query: Query; me: User }) {
         )}
         <section className={css.list} aria-label="Resultados">
           {filters.q && (
-            <Segmented
-              label="Buscar en"
-              options={RESULTS}
-              value={stories ? "noticias" : "casos"}
-              onPick={(v) => change({ ver: v === "noticias" ? v : "" })}
-            />
+            <div className={css.results}>
+              <Segmented
+                label="Buscar en"
+                options={RESULTS}
+                value={stories ? "noticias" : "casos"}
+                onPick={(v) => change({ ver: v === "noticias" ? v : "" })}
+              />
+            </div>
           )}
           {stories ? (
             <StoryList query={filters} />

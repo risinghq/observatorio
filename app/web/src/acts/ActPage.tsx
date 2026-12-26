@@ -25,6 +25,9 @@ import { History } from "./History.tsx";
 import { Separated } from "./Separated.tsx";
 import { SimilarActs } from "./SimilarActs.tsx";
 
+/** Groups that fit beside the attack. More of them take the whole width. */
+const BESIDE = 5;
+
 /**
  * One case at its own address: what is known, how sure it is and what looks
  * like it. An analyst corrects here which stories tell one case.
@@ -62,6 +65,7 @@ export function ActPage({ id }: { id: number }) {
 
   const facts = attackFacts(act, detail);
   const where = act.ubigeo && placeName(places, act.ubigeo);
+  const manyGroups = act.groups.length > BESIDE;
   return (
     <article className={css.page}>
       <div className={css.known}>
@@ -105,7 +109,7 @@ export function ActPage({ id }: { id: number }) {
         <Part title="Qué tan seguro es">
           <Facts facts={certainty(data)} />
         </Part>
-        <div className={css.attack}>
+        <div className={manyGroups ? css.across : css.attack}>
           <Part title="Víctimas y ataque">
             {facts.length ? (
               <Facts facts={facts} />
@@ -114,18 +118,22 @@ export function ActPage({ id }: { id: number }) {
             )}
           </Part>
         </div>
-        <Part title="A quién acusa la prensa">
-          <Accused groups={act.groups} sources={sources} />
-        </Part>
+        <div className={manyGroups ? `${css.long} ${css.across}` : css.long}>
+          <Part title="A quién acusa la prensa">
+            <Accused groups={act.groups} sources={sources} />
+          </Part>
+        </div>
       </div>
 
-      <Part title="Qué se contó y cuándo" aside={<Source of="prensa" />}>
-        <History
-          steps={steps}
-          sources={sources}
-          onTakeOut={corrects && sources.length > 1 ? takeOut : undefined}
-        />
-      </Part>
+      <div className={css.long}>
+        <Part title="Qué se contó y cuándo" aside={<Source of="prensa" />}>
+          <History
+            steps={steps}
+            sources={sources}
+            onTakeOut={corrects && sources.length > 1 ? takeOut : undefined}
+          />
+        </Part>
+      </div>
 
       {/* The key asks again once the case has other stories. */}
       <SimilarActs

@@ -34,7 +34,8 @@ export function titleParts(
   const { company, trade, shift, setting, way } = query;
   const { motive, vehicle, attackers, demand } = query;
   // These speak of the chosen group.
-  const { family, backing, with: other } = Number(group) ? query : {};
+  const chosen: Query = Number(group) ? query : {};
+  const { accused, family, backing, with: other } = chosen;
   return [
     hechos && {
       filter: "hechos",
@@ -44,6 +45,7 @@ export function titleParts(
       filter: "group",
       text: group === "any" ? "Con algún grupo" : (info?.group.name ?? "Grupo"),
     },
+    accused && { filter: "accused", text: "Solo donde lo acusan" },
     family && { filter: "family", text: "Y los que llevan su nombre" },
     backing && {
       filter: "backing",

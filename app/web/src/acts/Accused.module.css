@@ -10,7 +10,8 @@
 
 .groups {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-2) var(--space-6);
 }
 
 .groups a {
@@ -48,6 +49,18 @@
 
 /* Nobody can open the quotes on paper, and an accusation needs its source. */
 @media print {
+  .accused {
+    display: block;
+  }
+
+  .accused > * + * {
+    margin-top: var(--space-3);
+  }
+
+  .quotes figure {
+    break-inside: avoid;
+  }
+
   .quotes::details-content {
     display: block;
     content-visibility: visible;

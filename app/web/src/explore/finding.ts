@@ -21,41 +21,37 @@ export function finding(
   places: Places,
 ): string {
   const { crime, group, place, q, moved } = query;
-  const count = summary && attributed(query, summary);
+  const count = summary && summary.total;
   return [
     count === null ? "Casos" : countWord(count),
     moved && (count === 0 || count === 1 ? "anterior" : "anteriores"),
     crime && `de ${crimeName(crime).toLowerCase()}`,
     organisedOnly(query) && "de crimen organizado",
     moved && "con novedades",
+    place && `en ${placeName(places, place)}`,
     group && groupText(query, info),
     q && `con «${q}»`,
-    place && `en ${placeName(places, place)}`,
   ]
     .filter(Boolean)
     .join(" ");
 }
-
-/** A group counts what the press says it did, not where it is only named. */
-function attributed(query: Query, summary: Summary): number {
-  const own = !query.family && chosenGroup(query, summary);
-  return own ? own.acts : summary.total;
-}
-
-export const chosenGroup = ({ group }: Query, { groups }: Summary) =>
-  groups.find((g) => g.id === Number(group));
 
 function countWord(count: number): string {
   if (!count) return "Ningún caso";
   return `${formatCount(count)} ${count === 1 ? "caso" : "casos"}`;
 }
 
-function groupText({ group, family }: Query, info: GroupInfo | null): string {
-  if (group === "any") return "que nombran a un grupo";
+/** Whether the list leaves out the cases that only mention the group. */
+export const accusedOnly = ({ accused, backing }: Query) =>
+  !!(accused || backing);
+
+function groupText(query: Query, info: GroupInfo | null): string {
+  if (query.group === "any") return "con algún grupo";
   const name = info?.group.name ?? "este grupo";
-  return family
+  if (accusedOnly(query)) return `en que la prensa acusa a ${name}`;
+  return query.family
     ? `con ${name} y los que llevan su nombre`
-    : `que la prensa atribuye a ${name}`;
+    : `en que aparece ${name}`;
 }
 
 /** "Últimos 180 días", or nothing when every day counts. */
