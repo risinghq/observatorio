@@ -71,7 +71,7 @@ const reader = new IncidentReader(db, readerFor(ask, opts, log), {
 });
 if (opts.reread) {
   log(`${reader.requeue()} stories to read again`);
-  log(`${reader.requeueByTitle()} skipped stories with a crime in the title`);
+  log(`${reader.requeueLeftOut()} stories an older filter left out`);
 }
 log(`${reader.dropNames()} stored incidents lost a person's name`);
 log(`${cleanReasons(db)} stored reasons lost a name`);

@@ -1,6 +1,7 @@
 import { limaDate } from "./article.ts";
+import { type GivenStory, keepGiven } from "./given.ts";
 import type { PageStore } from "./pages.ts";
-import type { NewsStore, Story } from "./store.ts";
+import type { NewsStore } from "./store.ts";
 
 /** A Facebook post as it was read, in `posts/PAGE/POST/post.json`. */
 type Post = {
@@ -61,13 +62,10 @@ function storyOf(post: Post, captions: string[]) {
     text: [written, ...said.map((s) => `Subtítulos del video: ${s}`)]
       .filter(Boolean)
       .join("\n\n"),
-  } satisfies Story & { outlet: string };
+  } satisfies GivenStory;
 }
 
-/**
- * Stores a post as a story, and the post's own data as the story's page. No
- * collector asks Facebook for either.
- */
+/** Stores a post as a story, and the post's own data as the story's page. */
 export function keepPost(
   store: NewsStore,
   pages: PageStore,
@@ -75,17 +73,5 @@ export function keepPost(
   captions: string[],
 ): "stored" | "known" | "incomplete" | "not stored" {
   const story = storyOf(JSON.parse(new TextDecoder().decode(raw)), captions);
-  if (!story) return "incomplete";
-  const { outlet, url } = story;
-  const saved = store.db.query<
-    { id: number; status: string; published: string | null },
-    [string]
-  >("SELECT id, status, published FROM articles WHERE url = ?");
-  if (saved.get(url)) return "known";
-
-  store.addListing(outlet, "posts", [story], false);
-  const { id, status, published } = saved.get(url)!;
-  if (status !== "stored") return "not stored";
-  pages.keep({ id, outlet, url, published }, raw, "application/json");
-  return "stored";
+  return story ? keepGiven(store, pages, "posts", story, raw) : "incomplete";
 }

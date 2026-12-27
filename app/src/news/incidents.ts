@@ -312,9 +312,12 @@ export const crimeStories = (db: Database): number[] =>
     .all()
     .map((r) => r.id);
 
-/** La Banda de Shilcayo is a district of San Martín. */
+/**
+ * The words of a crime, or of a body found, which is often the first report of a
+ * killing. La Banda de Shilcayo is a district of San Martín.
+ */
 const CRIME_TERMS =
-  /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?(?! de shilcayo)|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*)\b/g;
+  /\b(sicari\w*|extorsi\w*|asesin\w*|homicid\w*|secuestr\w*|narcotr\w*|droga\w*|cocaina|marihuana|bandas?(?! de shilcayo)|organizaci(?:on|ones) criminal(?:es)?|crimen organizado|asalt\w*|robo|robos|robar\w*|robaron|balacera|balead\w*|balazos|disparos?|trata de personas|mineria ilegal|tala ilegal|contrabando|lavado de activos|dinamita\w*|explosivos?|granadas?|incaut\w*|decomis\w*|delincuen\w*|hampones|cupos|gota a gota|feminicidi\w*|sendero luminoso|violacion sexual|armas? de fuego|cabecilla\w*|apunal\w+|punaladas?|acuchill\w+|degoll\w+|descuartiz\w+|estrangul\w+|parricid\w+|ultimad[oa]s?|linchad[oa]s?|armas? blancas?|(?:lo|la|los|las) mat(?:o|aron)|mat(?:o|aron|an|a) a|(?:hallad|encontrad)[oa]s? (?:muert[oa]s?|sin vida)|(?:hallan|encuentran) (?:muert[oa]s?|sin vida|cadaver\w*|cuerpo)|cadaver(?:es)?|restos humanos|muerte violenta|(?<!se )quit(?:o|aron) la vida)\b/g;
 
 /** NFKD also turns the styled letters of social posts, as in "𝗥𝗢𝗕𝗢", into plain ones. */
 const unaccented = (story: string) =>
@@ -454,21 +457,26 @@ export class IncidentReader {
       .run(READING_VERSION).changes;
   }
 
-  /** Queues the stories left out before a crime word in the title was enough. */
-  requeueByTitle(): number {
+  /** Queues the stories an older filter left out and this one keeps. */
+  requeueLeftOut(): number {
     const queue = this.db.query(
       "UPDATE readings SET status = 'waiting' WHERE article_id = ?",
     );
-    const leftOut = this.db
-      .query<{ id: number; title: string }, []>(
-        `SELECT a.id, title FROM readings r JOIN articles a ON a.id = r.article_id
-         WHERE r.status = 'unrelated'`,
-      )
-      .all()
-      .filter((story) => titleTellsCrime(story.title));
+    const unrelated = this.db.query<
+      { id: number; title: string; text: string },
+      []
+    >(
+      `SELECT a.id, title, text FROM readings r JOIN articles a ON a.id = r.article_id
+       WHERE r.status = 'unrelated'`,
+    );
+    // The stories are read one at a time: their texts do not fit in memory.
+    const leftOut: number[] = [];
+    for (const story of unrelated.iterate()) {
+      if (tellsCrime(story)) leftOut.push(story.id);
+    }
 
     this.db.transaction(() => {
-      for (const { id } of leftOut) queue.run(id);
+      for (const id of leftOut) queue.run(id);
     })();
     return leftOut.length;
   }
