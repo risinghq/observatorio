@@ -70,7 +70,7 @@ test("one crime word is enough in the title but not in the text", () => {
   db.query(
     "UPDATE readings SET status = 'unrelated' WHERE article_id = 4",
   ).run();
-  expect(reader.requeueByTitle()).toBe(1);
+  expect(reader.requeueLeftOut()).toBe(1);
   expect(status()).toContain("4 waiting 0");
   expect(status()).toContain("2 unrelated 0");
 });
@@ -82,7 +82,10 @@ test.each([
   ["𝗥𝗢𝗕𝗢 en el mercado", "waiting"],
   ["¡Robo! Vecinos alertan", "waiting"],
   ["Suben a 1500 los inscritos", "unrelated"],
-])("a crime word is found however a post writes it: %s", (title, sorted) => {
+  ["Hallan sin vida a joven en Huancayo", "waiting"],
+  ["Apuñalan a cambista en Juliaca", "waiting"],
+  ["Empresario se quitó la vida", "unrelated"],
+])("the title says whether a story tells a crime: %s", (title, sorted) => {
   const { reader, status, add } = corpus(async () => []);
   add(4, title, "Vecinos dieron aviso.");
   reader.sort();

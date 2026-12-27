@@ -147,6 +147,24 @@ A second run adds only the new posts. The collector never asks Facebook for
 anything. The posts and their media are for the analysts: keep them out of this
 repository.
 
+## Printed issues
+
+`scripts/import-editions.ts` stores the stories of a printed newspaper, from a
+folder with one JSON file per issue. The file is named after the day,
+`2026-09-29.json`, and lists the stories, each with `url`, `outlet`,
+`published`, `title` and `text`:
+
+```sh
+cd app
+bun scripts/import-editions.ts --db ~/.local/share/observatorio/news.db \
+  --pages ~/.local/share/observatorio/pages.db \
+  --stories ~/.local/share/observatorio/editions/diario-del-cusco/stories
+```
+
+The address is that of the PDF, with the page and the place of the story on it:
+`#pagina-13-nota-2`. Issues from before `--from` are skipped, and a second run
+adds only the new stories.
+
 ## What a story's status means
 
 | Status    | Meaning                                                  |
@@ -165,10 +183,11 @@ bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 
 `app/scripts/incidents.ts` first sorts the stored stories. One is worth reading
 when its title has a crime word, or when title and text together have two
-different ones. Any other is `unrelated` and never reaches a model. The rest
-wait in `readings`, and a model reads them in batches of ten, newest first.
-`--batches` ends the run after that many batches. `--since` leaves the stories
-published before a day waiting.
+different ones. The words for a body found count too ("hallan sin vida",
+"cadáver"), since that is often how a killing is first reported. Any other is
+`unrelated` and never reaches a model. The rest wait in `readings`, and a model
+reads them in batches of ten, newest first. `--batches` ends the run after that
+many batches. `--since` leaves the stories published before a day waiting.
 
 Social posts often disguise crime words, as in "s1cario" or "r0b0", or write
 them in styled letters. The filter looks for its words in the text as written
@@ -207,7 +226,7 @@ to the prompt or its fields, raise `READING_VERSION` and run once with
 `--reread`: the stories an older version read go back to the queue, and their
 old incidents stay until the new ones replace them. `readings.first_read` keeps
 the first time, so a story read again is not new to an analyst. `--reread` also
-queues the `unrelated` stories whose title has a crime word.
+queues the `unrelated` stories that the current filter keeps.
 
 ### The answer key
 
