@@ -183,11 +183,12 @@ bun scripts/incidents.ts --db ~/.local/share/observatorio/news.db
 
 `app/scripts/incidents.ts` first sorts the stored stories. One is worth reading
 when its title has a crime word, or when title and text together have two
-different ones. The words for a body found count too ("hallan sin vida",
-"cadáver"), since that is often how a killing is first reported. Any other is
-`unrelated` and never reaches a model. The rest wait in `readings`, and a model
-reads them in batches of ten, newest first. `--batches` ends the run after that
-many batches. `--since` leaves the stories published before a day waiting.
+different ones. One word is enough in a Facebook post. The words for a body
+found count too ("hallan sin vida", "cadáver"), since that is often how a
+killing is first reported. Any other is `unrelated` and never reaches a model.
+The rest wait in `readings`, and a model reads them in batches of ten, newest
+first. `--batches` ends the run after that many batches. `--since` leaves the
+stories published before a day waiting.
 
 Social posts often disguise crime words, as in "s1cario" or "r0b0", or write
 them in styled letters. The filter looks for its words in the text as written
