@@ -75,6 +75,16 @@ test("one crime word is enough in the title but not in the text", () => {
   expect(status()).toContain("2 unrelated 0");
 });
 
+test("one crime word is enough in the text of a Facebook post", () => {
+  const { db, reader, status, add } = corpus(async () => []);
+  add(4, "Tragedia en Motupe", "Un ingeniero fue atacado por sicarios.");
+  db.query("UPDATE articles SET url = ? WHERE id = 4").run(
+    "https://www.facebook.com/100000000000001/posts/4",
+  );
+  reader.sort();
+  expect(status()).toContain("4 waiting 0");
+});
+
 test.each([
   ["Cae s1cario en Pucallpa", "waiting"],
   ["Investigan as3sin4t0", "waiting"],

@@ -355,13 +355,21 @@ function crimeTerms(story: string): number {
 }
 
 const MIN_TERMS = 2;
+/** A Facebook post is as short as a headline, so its one word is seldom in passing. */
+const MIN_POST_TERMS = 1;
+
+type Sortable = { id: number; url: string; title: string; text: string };
+
+const isFacebookPost = (url: string) =>
+  url.startsWith("https://www.facebook.com/");
 
 const titleTellsCrime = (title: string) => crimeTerms(title) > 0;
 
 /** Whether a model should read a story. One word in its text is mostly in passing. */
-const tellsCrime = (story: { title: string; text: string }) =>
-  titleTellsCrime(story.title) ||
-  crimeTerms(`${story.title}\n${story.text}`) >= MIN_TERMS;
+const tellsCrime = ({ url, title, text }: Sortable) =>
+  titleTellsCrime(title) ||
+  crimeTerms(`${title}\n${text}`) >=
+    (isFacebookPost(url) ? MIN_POST_TERMS : MIN_TERMS);
 
 const GANG_WORDS =
   /\b(bandas?(?! de shilcayo)|organizaci(?:on|ones) criminal(?:es)?|cabecillas?|megabanda|mafias?|hampones|clan|carteles?|sendero|mrta|remanentes|faccion|lugarteniente|integrantes? de)\b/;
@@ -462,11 +470,8 @@ export class IncidentReader {
     const queue = this.db.query(
       "UPDATE readings SET status = 'waiting' WHERE article_id = ?",
     );
-    const unrelated = this.db.query<
-      { id: number; title: string; text: string },
-      []
-    >(
-      `SELECT a.id, title, text FROM readings r JOIN articles a ON a.id = r.article_id
+    const unrelated = this.db.query<Sortable, []>(
+      `SELECT a.id, url, title, text FROM readings r JOIN articles a ON a.id = r.article_id
        WHERE r.status = 'unrelated'`,
     );
     // The stories are read one at a time: their texts do not fit in memory.
@@ -486,8 +491,8 @@ export class IncidentReader {
     const add = this.db.query(
       "INSERT INTO readings (article_id, status, read_at) VALUES (?, ?, ?)",
     );
-    const next = this.db.query<{ id: number; title: string; text: string }, []>(
-      `SELECT id, title, text FROM articles a WHERE status = 'stored'
+    const next = this.db.query<Sortable, []>(
+      `SELECT id, url, title, text FROM articles a WHERE status = 'stored'
        AND NOT EXISTS (SELECT 1 FROM readings WHERE article_id = a.id) LIMIT 1000`,
     );
     let sorted = 0;
